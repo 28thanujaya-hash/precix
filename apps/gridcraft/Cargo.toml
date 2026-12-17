@@ -4,8 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-default-run = "gridcraft"
-description = "GridCraft desktop app"
+default-run = "precix"
+description = "PreciX desktop app"
+autobins = false
 
 [lints]
 workspace = true
@@ -79,3 +80,7 @@ objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std
 [[test]]
 name = "mac_menu_appkit"
 harness = false
+
+[[bin]]
+name = "precix"
+path = "src/main.rs"

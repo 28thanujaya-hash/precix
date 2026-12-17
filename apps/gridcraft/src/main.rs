@@ -614,7 +614,7 @@ fn main() -> eframe::Result<()> {
     // The updater is a stable-only service: a nightly is installed, replaced and updated by the
     // Launcher, so it never checks for one, never prompts and never writes craft-update's state.
     if !nightly {
-        app.start_update_check();
+        // PreciX does not download GridCraft updates.
     }
     load_prefs(&mut app);
     // Stamp the startup workbook's author from the persisted user name.
