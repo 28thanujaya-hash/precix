@@ -1,4 +1,5 @@
 name: Pre3 Windows installer
+# PreciX installer build. This is the only workflow for this repository.
 
 on:
   workflow_dispatch:
