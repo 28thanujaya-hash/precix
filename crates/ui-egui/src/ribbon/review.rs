@@ -7,6 +7,7 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("spelling", json!({}));
     }
+    super::controls::run_button(app, ui, Icon::Spell, "Thesaurus...", "review.thesaurus");
     let __k = big_button(ui, Icon::Calc, "Workbook\nStatistics", "Workbook Statistics", false);
     control_keytip(app, ui, &__k, "statistics");
     if __k.clicked() {
@@ -29,9 +30,10 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "review.deleteComment", json!({}));
     }
     ui.vertical(|ui| {
-        for (icon, label, tip, id) in
-            [(Icon::Left, "Previous", "Previous Comment", "review.previousComment"), (Icon::Right, "Next", "Next Comment", "review.nextComment")]
-        {
+        for (icon, label, tip, id) in [
+            (Icon::Left, "Previous Comment", "Previous Comment", "review.previousComment"),
+            (Icon::Right, "Next Comment", "Next Comment", "review.nextComment"),
+        ] {
             if small_button(ui, icon, label, tip, false).clicked() {
                 act(app, id, json!({}));
                 app.grid.ensure_visible = true;

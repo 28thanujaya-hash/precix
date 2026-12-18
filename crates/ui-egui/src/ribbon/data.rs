@@ -145,4 +145,12 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Function, "Solver", "Solver", false).clicked() {
         app.open_dialog("solver", json!({}));
     }
+    sep(ui);
+    super::controls::run_button(app, ui, Icon::Filter, "Advanced...", "data.advancedFilter");
+    super::controls::run_button(app, ui, Icon::Table, "Consolidate...", "data.consolidate");
+    super::controls::run_button(app, ui, Icon::Table, "From\nTable/Range", "data.fromTableRange");
+    super::controls::run_button(app, ui, Icon::Folder, "From\nText/CSV", "data.fromTextCsv");
+    super::controls::run_button(app, ui, Icon::Settings, "Properties", "file.properties");
+    super::controls::run_button(app, ui, Icon::Sheet, "Queries &\nConnections", "data.queriesConnections");
+    super::controls::run_button(app, ui, Icon::Redo, "Refresh\nAll", "data.refreshAll");
 }

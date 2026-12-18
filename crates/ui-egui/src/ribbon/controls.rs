@@ -25,6 +25,16 @@ pub(super) fn act(app: &mut SheetApp, id: &str, params: serde_json::Value) {
     app.run_or_alert(id, params);
 }
 
+/// A ribbon button named `label` (a newline is a line break; accessibility reads it as a space)
+/// that runs `id` with no parameters.
+pub(super) fn run_button(app: &mut SheetApp, ui: &mut Ui, icon: super::Icon, label: &str, id: &str) {
+    let button = super::big_button(ui, icon, label, label, false);
+    control_keytip(app, ui, &button, id);
+    if button.clicked() {
+        act(app, id, serde_json::json!({}));
+    }
+}
+
 /// Keytips are painted, not focusable widgets: the grid retains keyboard focus.
 pub(super) fn keytip(app: &SheetApp, ui: &Ui, sequence: &str, at: egui::Pos2) {
     let Some(rest) = app

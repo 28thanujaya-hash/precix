@@ -27,7 +27,7 @@ mod title_bar;
 mod view;
 
 use automate::automate;
-use contextual::{chart_design, table_design};
+use contextual::{chart_design, format_tab, pivot_analyze, pivot_design, shape_format, slicer_tab, table_design};
 pub(crate) use controls::{ComboResult, editable_combo};
 use controls::{act, keytip};
 use data::data;
@@ -156,6 +156,11 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                             "Automate" => automate(app, ui),
                             "Table Design" => table_design(app, ui),
                             "Chart Design" => chart_design(app, ui),
+                            "Format" => format_tab(app, ui),
+                            "Shape Format" => shape_format(app, ui),
+                            "Slicer" => slicer_tab(app, ui),
+                            "PivotTable Analyze" => pivot_analyze(app, ui),
+                            "Design" => pivot_design(app, ui),
                             crate::paper_view::TAB => crate::paper_view::ribbon_tab(app, ui),
                             _ => home(app, ui),
                         }
@@ -275,9 +280,12 @@ fn theme_choices(app: &mut SheetApp, ui: &mut Ui) {
     }
 }
 
-const CONTEXTUAL_TABS: [&str; 3] = ["Table Design", "Chart Design", crate::paper_view::TAB];
+const CONTEXTUAL_TABS: &[&str] =
+    &["Table Design", "Chart Design", "Format", "Shape Format", "Slicer", "PivotTable Analyze", "Design", crate::paper_view::TAB];
 
 fn contextual_tabs(app: &SheetApp) -> Vec<&'static str> {
+    let chart = app.selected_chart();
+    let kind = app.selected_object.map(|object| object.kind);
     let mut v = Vec::new();
     if let Some(d) = app.session.active()
         && let Some(sh) = d.wb.active()
@@ -285,12 +293,23 @@ fn contextual_tabs(app: &SheetApp) -> Vec<&'static str> {
         if sh.table_at(d.selection.active).is_some() {
             v.push("Table Design");
         }
-        if app.selected_chart().is_some_and(|id| sh.charts.iter().any(|c| c.id == id)) {
+        let cell = d.selection.active;
+        if sh.pivots.iter().any(|pivot| pivot.last_range.is_some_and(|range| range.contains(cell))) {
+            v.push("PivotTable Analyze");
+            v.push("Design");
+        }
+        if chart.is_some_and(|id| sh.charts.iter().any(|c| c.id == id)) {
             v.push("Chart Design");
+            v.push("Format");
         }
         if app.grid.hf_edit.is_some() {
             v.push(crate::paper_view::TAB);
         }
+    }
+    match kind {
+        Some(gridcraft_engine::model::ObjKind::Shape) | Some(gridcraft_engine::model::ObjKind::Image) => v.push("Shape Format"),
+        Some(gridcraft_engine::model::ObjKind::Slicer) => v.push("Slicer"),
+        _ => {}
     }
     v
 }

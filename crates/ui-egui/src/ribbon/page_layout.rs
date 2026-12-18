@@ -141,4 +141,22 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     if r.clicked() {
         act(app, "view.rightToLeft", json!({"on": !rtl}));
     }
+    sep(ui);
+    for (icon, label, id) in [
+        (Icon::Theme, "Colors", "pageLayout.themeColors"),
+        (Icon::Theme, "Fonts", "pageLayout.themeFonts"),
+        (Icon::Theme, "Effects", "pageLayout.themeEffects"),
+    ] {
+        super::controls::run_button(app, ui, icon, label, id);
+    }
+    super::controls::run_button(app, ui, Icon::Picture, "Background...", "pageLayout.background");
+    super::controls::run_button(app, ui, Icon::Settings, "Page Setup", "pageLayout.pageSetup");
+    for (label, key, value) in [("Width", "width", json!(1)), ("Height", "height", json!(1)), ("Scale", "scale", json!(100))] {
+        let button = big_button(ui, Icon::PageLayout, label, label, false);
+        if button.clicked() {
+            act(app, "pageLayout.scaleToFit", json!({ key: value }));
+        }
+    }
+    sep(ui);
+    super::contextual::arrange_group(app, ui);
 }

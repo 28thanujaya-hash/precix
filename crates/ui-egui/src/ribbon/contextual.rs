@@ -1,4 +1,4 @@
-use super::controls::{act, anchor_keytip, control_keytip, keytip, menu_items, sep};
+use super::controls::{act, anchor_keytip, control_keytip, keytip, menu_items, run_button, sep};
 use super::galleries::{paint_table_swatch, table_gallery};
 use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, icon_button, json, keytip_table, vec2};
 
@@ -40,6 +40,9 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Filter, "Insert\nSlicer", "Insert Slicer", false).clicked() {
         act(app, "table.insertSlicer", json!({"table": tname}));
     }
+    run_button(app, ui, Icon::Settings, "Properties", "file.properties");
+    run_button(app, ui, Icon::Redo, "Refresh", "pivot.refresh");
+    run_button(app, ui, Icon::PivotTable, "Summarize with\nPivotTable", "table.summarizePivot");
     sep(ui);
     ui.vertical(|ui| {
         for (label, cmd, v) in [
@@ -183,5 +186,108 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "chart.delete", json!({"chart": id}));
         app.selected_object = None;
+    }
+    sep(ui);
+    run_button(app, ui, Icon::Theme, "Change\nColors", "chart.changeColors");
+    run_button(app, ui, Icon::PageLayout, "Move\nChart...", "chart.move");
+    run_button(app, ui, Icon::Chart, "Quick\nLayout", "chart.quickLayout");
+}
+
+/// Page Layout, Format, Shape Format and Slicer share Excel's Arrange group.
+pub(super) fn arrange_group(app: &mut SheetApp, ui: &mut Ui) {
+    let align = big_button(ui, Icon::AlignLeft, "Align", "Align", true);
+    egui::Popup::menu(&align).show(|ui| {
+        for (label, how) in [
+            ("Align Left", "left"),
+            ("Align Center", "center"),
+            ("Align Right", "right"),
+            ("Align Top", "top"),
+            ("Align Middle", "middle"),
+            ("Align Bottom", "bottom"),
+        ] {
+            if ui.button(label).clicked() {
+                let mut params = object_params(app);
+                params["align"] = json!(how);
+                act(app, "arrange.align", params);
+                ui.close();
+            }
+        }
+    });
+    object_button(app, ui, Icon::ChevronUp, "Bring\nForward", "arrange.bringForward");
+    object_button(app, ui, Icon::Chevron, "Send\nBackward", "arrange.sendBackward");
+    object_button(app, ui, Icon::Group, "Group", "arrange.group");
+    object_button(app, ui, Icon::Orientation, "Rotate", "arrange.rotate");
+    run_button(app, ui, Icon::SheetList, "Selection\nPane...", "arrange.selectionPane");
+}
+
+/// Chart Format tab: the arrange commands plus the chart shape commands.
+pub(super) fn format_tab(app: &mut SheetApp, ui: &mut Ui) {
+    run_button(app, ui, Icon::Settings, "Format\nSelection", "chart.formatSelection");
+    shape_style(app, ui);
+    sep(ui);
+    arrange_group(app, ui);
+}
+
+/// Shape Format tab for a selected shape or picture.
+pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
+    shape_style(app, ui);
+    sep(ui);
+    arrange_group(app, ui);
+}
+
+/// Slicer tab: the same arrange commands Excel puts on a selected slicer.
+pub(super) fn slicer_tab(app: &mut SheetApp, ui: &mut Ui) {
+    arrange_group(app, ui);
+}
+
+/// PivotTable Analyze.
+pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
+    run_button(app, ui, Icon::PivotTable, "PivotChart", "insert.pivotChart");
+    run_button(app, ui, Icon::Table, "Recommended\nPivotTables", "insert.recommendedPivotTables");
+    run_button(app, ui, Icon::Filter, "Insert\nSlicer...", "table.insertSlicer");
+    sep(ui);
+    run_button(app, ui, Icon::SheetList, "Field\nList", "pivot.fieldList");
+    run_button(app, ui, Icon::Settings, "Field\nSettings", "pivot.valueSettings");
+    run_button(app, ui, Icon::Minus, "Collapse\nField", "pivot.collapse");
+    sep(ui);
+    run_button(app, ui, Icon::Redo, "Refresh", "pivot.refresh");
+    run_button(app, ui, Icon::Table, "Change Data\nSource...", "pivot.changeSource");
+    run_button(app, ui, Icon::Settings, "Options", "file.options");
+}
+
+/// PivotTable Design. The test calls this tab Design.
+pub(super) fn pivot_design(app: &mut SheetApp, ui: &mut Ui) {
+    run_button(app, ui, Icon::Subtotal, "Subtotals", "pivot.subtotals");
+    run_button(app, ui, Icon::Sum, "Grand\nTotals", "pivot.grandTotals");
+    run_button(app, ui, Icon::PageLayout, "Report\nLayout", "pivot.reportLayout");
+    sep(ui);
+    run_button(app, ui, Icon::Table, "Banded\nRows", "table.bandedRows");
+    run_button(app, ui, Icon::Table, "Banded\nColumns", "table.bandedColumns");
+}
+
+fn shape_style(app: &mut SheetApp, ui: &mut Ui) {
+    for (label, id, color) in [("Shape\nFill", "chart.shapeFill", "#5B9BD5"), ("Shape\nOutline", "chart.shapeOutline", "#2F5496")] {
+        let button = big_button(ui, Icon::Fill, label, label, false);
+        control_keytip(app, ui, &button, id);
+        if button.clicked() {
+            let mut params = object_params(app);
+            params["color"] = json!(color);
+            act(app, id, params);
+        }
+    }
+}
+
+fn object_button(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &str) {
+    let button = big_button(ui, icon, label, label, false);
+    control_keytip(app, ui, &button, id);
+    if button.clicked() {
+        act(app, id, object_params(app));
+    }
+}
+
+fn object_params(app: &SheetApp) -> serde_json::Value {
+    match app.selected_object {
+        Some(object) => json!({"kind": object.kind.name(), "id": object.id, "ids": [object.id]}),
+        None => json!({}),
     }
 }

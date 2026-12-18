@@ -10,6 +10,8 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "insert.pivotTable", json!({}));
     }
+    super::controls::run_button(app, ui, Icon::Chart, "PivotChart", "insert.pivotChart");
+    super::controls::run_button(app, ui, Icon::Table, "Recommended\nPivotTables", "insert.recommendedPivotTables");
     let __k = big_button(ui, Icon::Table, "Table", "Table", false);
     control_keytip(app, ui, &__k, "insert.table");
     if __k.clicked() {
@@ -268,6 +270,12 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
 
 pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     let tool = app.session.draw_tool.clone();
+    super::controls::run_button(app, ui, Icon::Shapes, "Lasso\nSelect", "draw.lasso");
+    let __k = big_button(ui, Icon::Pen, "Pen", "Draw with ink", false);
+    if __k.clicked() {
+        let on = tool == "pen" && app.session.draw_color.eq_ignore_ascii_case("#000000");
+        act(app, "draw.pen", json!({"on": !on, "color": "#000000", "width": 2.0}));
+    }
     let __k = big_button(ui, Icon::Shapes, "Select\nObjects", "Select and move ink and shapes", false);
     control_keytip(app, ui, &__k, "draw.lasso");
     if __k.clicked() {
