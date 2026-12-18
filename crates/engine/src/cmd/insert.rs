@@ -122,7 +122,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Sparklines",
             ["Insert", "Sparklines"],
             None,
-            "{range: \"B2:M2\", location: \"N2\", type?: line|column|winLoss, markers?, color?: hex} or {update: true, type?, markers?, color?: hex} on the sparkline in the active cell"
+            "{range: \"B2:M2\", location: \"N2\", type?: line|column|winLoss, markers?, color?: hex} or {update: true, type?, markers?, color?: hex} on the sparkline in the active cell",
             has_doc,
             insert_sparkline
         ),
