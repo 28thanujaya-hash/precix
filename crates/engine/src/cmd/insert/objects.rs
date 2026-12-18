@@ -10,6 +10,37 @@ pub(super) fn compiled() -> bool {
 }
 
 pub(super) fn insert_sparkline(s: &mut Session, p: &Json) -> Result<Json> {
+    if bool_param(p, "update").unwrap_or(false) {
+        let (sheet, cell) = {
+            let d = s.doc()?;
+            (d.wb.active_sheet(), d.selection.active)
+        };
+        let kind = str_param(p, "type").map(|t| match t {
+            "column" => SparklineKind::Column,
+            "winLoss" => SparklineKind::WinLoss,
+            _ => SparklineKind::Line,
+        });
+        let markers = bool_param(p, "markers");
+        let color = str_param(p, "color").and_then(Color::from_hex);
+        return edit(s, |cx| {
+            let line = cx
+                .sheet_mut(sheet)?
+                .sparklines
+                .iter_mut()
+                .find(|x| x.cell == cell)
+                .ok_or_else(|| bad("insert.sparkline", "no sparkline in the active cell"))?;
+            if let Some(k) = kind {
+                line.kind = k;
+            }
+            if let Some(m) = markers {
+                line.markers = m;
+            }
+            if let Some(c) = color {
+                line.color = c;
+            }
+            Ok(json!({"cell": cell.a1()}))
+        });
+    }
     let src = str_param(p, "range").ok_or_else(|| bad("insert.sparkline", "missing `range`"))?.to_string();
     let loc = cell_param(s, p, "location")?.ok_or_else(|| bad("insert.sparkline", "missing `location`"))?;
     let kind = match str_param(p, "type") {

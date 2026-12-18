@@ -81,4 +81,5 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Validation, "Allow Edit\nRanges", "Allow Edit Ranges", false).clicked() {
         app.open_dialog("allowEditRanges", json!({}));
     }
+    super::missing::review(app, ui);
 }

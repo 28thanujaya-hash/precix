@@ -37,6 +37,15 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!("slicer.selectAll", "Clear Slicer Filter", [], None, "{slicer?: id}", has_doc, slicer_select_all),
         cmd!("slicer.clear", "Clear Slicer Filter", [], None, "{slicer?: id}", has_doc, slicer_select_all),
         cmd!("slicer.delete", "Delete Slicer", [], None, "{slicer?: id}", has_doc, slicer_delete),
+        cmd!(
+            "slicer.set",
+            "Slicer Settings",
+            ["Slicer", "Slicer"],
+            None,
+            "{slicer?: id, caption?, columns?: 1, width?, height?}",
+            has_doc,
+            slicer_set
+        ),
     ]
 }
 
@@ -230,6 +239,31 @@ fn slicer_select_all(s: &mut Session, p: &Json) -> Result<Json> {
         reapply_slicer(&mut cx.wb, sheet, id);
         cx.structural = true;
         Ok(Json::Null)
+    })
+}
+
+fn slicer_set(s: &mut Session, p: &Json) -> Result<Json> {
+    let (idx, id) = find_slicer(s, p)?;
+    let sheet = s.doc()?.wb.active_sheet();
+    let caption = str_param(p, "caption").map(str::to_string);
+    let columns = u32_param(p, "columns");
+    let width = f64_param(p, "width");
+    let height = f64_param(p, "height");
+    edit(s, |cx| {
+        let sl = cx.sheet_mut(sheet)?.slicers.get_mut(idx).ok_or_else(|| bad("slicer.set", "no slicer"))?;
+        if let Some(c) = &caption {
+            sl.caption = c.clone();
+        }
+        if let Some(n) = columns {
+            sl.columns = n.clamp(1, 10);
+        }
+        if let Some(w) = width {
+            sl.anchor.width = w.clamp(20.0, 2000.0) as f32;
+        }
+        if let Some(h) = height {
+            sl.anchor.height = h.clamp(20.0, 2000.0) as f32;
+        }
+        Ok(json!({"slicer": id}))
     })
 }
 

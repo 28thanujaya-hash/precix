@@ -96,4 +96,5 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("about", json!({}));
     }
+    super::missing::automate(app, ui);
 }

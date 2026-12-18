@@ -153,4 +153,5 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     super::controls::run_button(app, ui, Icon::Settings, "Properties", "file.properties");
     super::controls::run_button(app, ui, Icon::Sheet, "Queries &\nConnections", "data.queriesConnections");
     super::controls::run_button(app, ui, Icon::Redo, "Refresh\nAll", "data.refreshAll");
+    super::missing::data(app, ui);
 }

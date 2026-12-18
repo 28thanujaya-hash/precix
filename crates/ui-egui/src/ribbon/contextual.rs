@@ -191,6 +191,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     run_button(app, ui, Icon::Theme, "Change\nColors", "chart.changeColors");
     run_button(app, ui, Icon::PageLayout, "Move\nChart...", "chart.move");
     run_button(app, ui, Icon::Chart, "Quick\nLayout", "chart.quickLayout");
+    super::missing::chart_design(app, ui);
 }
 
 /// Page Layout, Format, Shape Format and Slicer share Excel's Arrange group.
@@ -226,6 +227,7 @@ pub(super) fn format_tab(app: &mut SheetApp, ui: &mut Ui) {
     shape_style(app, ui);
     sep(ui);
     arrange_group(app, ui);
+    super::missing::format_chart(app, ui);
 }
 
 /// Shape Format tab for a selected shape or picture.
@@ -233,11 +235,13 @@ pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
     shape_style(app, ui);
     sep(ui);
     arrange_group(app, ui);
+    super::missing::shape_format(app, ui);
 }
 
 /// Slicer tab: the same arrange commands Excel puts on a selected slicer.
 pub(super) fn slicer_tab(app: &mut SheetApp, ui: &mut Ui) {
     arrange_group(app, ui);
+    super::missing::slicer(app, ui);
 }
 
 /// PivotTable Analyze.
@@ -253,6 +257,7 @@ pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
     run_button(app, ui, Icon::Redo, "Refresh", "pivot.refresh");
     run_button(app, ui, Icon::Table, "Change Data\nSource...", "pivot.changeSource");
     run_button(app, ui, Icon::Settings, "Options", "file.options");
+    super::missing::pivot_analyze(app, ui);
 }
 
 /// PivotTable Design. The test calls this tab Design.
@@ -263,6 +268,7 @@ pub(super) fn pivot_design(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     run_button(app, ui, Icon::Table, "Banded\nRows", "table.bandedRows");
     run_button(app, ui, Icon::Table, "Banded\nColumns", "table.bandedColumns");
+    super::missing::pivot_design(app, ui);
 }
 
 fn shape_style(app: &mut SheetApp, ui: &mut Ui) {

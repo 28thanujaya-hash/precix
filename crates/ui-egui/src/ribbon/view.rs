@@ -169,6 +169,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     super::controls::run_button(app, ui, Icon::Plus, "Unhide...", "view.unhideWindow");
     super::controls::run_button(app, ui, Icon::Script, "Macros", "view.macros");
     super::controls::run_button(app, ui, Icon::Settings, "Options", "file.options");
+    super::missing::view(app, ui);
 }
 
 /// View › Switch Windows: the open workbooks, the active one checked and unsaved ones marked;

@@ -266,6 +266,7 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
             }
         });
     });
+    super::missing::insert(app, ui);
 }
 
 pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
@@ -306,4 +307,5 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "draw.inkToShape", json!({}));
     }
+    super::missing::draw(app, ui);
 }

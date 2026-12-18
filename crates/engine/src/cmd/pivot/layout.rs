@@ -116,11 +116,20 @@ pub(super) fn group(s: &mut Session, p: &Json) -> Result<Json> {
 
 pub(super) fn collapse(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "pivot.collapse";
-    let field = str_param(p, "field").ok_or_else(|| bad(C, "missing `field`"))?.to_string();
+    let given = str_param(p, "field").map(str::to_string);
     let on = bool_param(p, "collapse").unwrap_or(true);
     let items: Option<Vec<String>> =
         p.get("items").and_then(Json::as_array).map(|a| a.iter().take(100_000).filter_map(|x| x.as_str().map(str::to_string)).collect());
     update(s, p, |pt, src, wb| {
+        let field = match &given {
+            Some(name) => name.clone(),
+            None => pt
+                .rows
+                .first()
+                .or(pt.columns.first())
+                .map(|f| f.source_col.clone())
+                .ok_or_else(|| bad(C, "missing `field`"))?,
+        };
         let field = stored_name(pt, &field, "axes");
         let all = match &items {
             Some(v) => v.clone(),

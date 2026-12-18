@@ -141,7 +141,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Expand/Collapse Field",
             ["PivotTable Analyze", "Active Field"],
             None,
-            "{pivot?, field, items?: [labels] (default: all), collapse?: true, replace?}",
+            "{pivot?, field?: name (default: the first row field, else the first column field), items?: [labels] (default: all), collapse?: true, replace?}"
             has_doc,
             collapse
         ),

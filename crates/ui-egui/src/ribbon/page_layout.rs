@@ -159,4 +159,5 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     }
     sep(ui);
     super::contextual::arrange_group(app, ui);
+    super::missing::page_layout(app, ui);
 }
