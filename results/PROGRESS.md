@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Home tab. Checked Bold (WORKS) and attempted Italic, Underline options, Strikethrough, Subscript and Superscript (NOT SURE because app screenshots time out before a frame appears). The screenshot helper was changed to use the documented control screenshot API; that API and Windows screen capture both failed. Next: restore screenshot capture and continue PreseW Home from the live ribbon list. No whole tab is finished yet. PreseW first, then PrezoP, then unchecked PreciX buttons.
+Status: not finished. PreseW, Home tab. Bold is checked (WORKS). Italic, Underline options, Strikethrough, Subscript and Superscript must be pressed again, because the pictures failed. The picture problem is now fixed in `tools/press-presew.ps1`. Next: press those 5 again, then the rest of the Home tab.

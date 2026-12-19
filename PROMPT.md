@@ -73,6 +73,8 @@ Working PowerShell tools are in `C:\Pre3\codex-check\tools`. Use PowerShell 7 (`
 
   Then run `pwsh -NoProfile -File tools/press-presew.ps1 roots/lists/presew-home.ps1 presew-home`. `L` prints every button on a tab. `T` presses one. In PreseW a menu choice comes after the number 0. In PrezoP the menu choice comes straight after the button name: `T text Home Select 'Select All'`. The pictures go to `roots\presew-home\shots` (`-a` before, `-b` after, `-menu` with the menu open).
   Setups: PreseW `para table pic shape chart hf eq`. PrezoP `text table chart pic art mas han not`. PreciX `plain table chart shape picture slicer pivot`. Add your own to a copy when you need more (comments, animations, SmartArt, and so on). In PreciX some buttons, such as Bold, are not found by name. Find their true name with `Els` or press them with `Send 'ui.click'` on the place you see in the screenshot.
+- **Pictures of PreseW:** `ui.screenshot` does not work for PreseW on this laptop. Do not spend time on it. `press-presew.ps1` draws the document page instead (`ui.render`), so you can see every change in the document. For menus, boxes, side panes and view changes, use the control list from `Els`, the open dialogs and the app state, and write down what you saw there. That is enough proof. PrezoP and PreciX window pictures do work.
+- Do not change the `press-*.ps1` files. Make a copy in `roots` if you need something different.
 - `sheet.ps1 <shots folder> <out.png> <names>`: puts many screenshots on one page, so that you can look at them quickly.
 
 The control commands are described in `C:\Pre3\presew\docs\control-protocol.md`, and the same file in `prezop` and `precix`. `engine.commands` lists every command and what it needs.
