@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Home tab. Bold is checked (WORKS). Italic, Underline options, Strikethrough, Subscript and Superscript must be pressed again, because the pictures failed. The picture problem is now fixed in `tools/press-presew.ps1`. Next: press those 5 again, then the rest of the Home tab.
+Status: not finished. PreseW, Home tab. 36 Home controls are recorded. Next: check styles and editing groups, then resolve uncertain results where the app exposes usable choices.
