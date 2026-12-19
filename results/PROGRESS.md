@@ -1,3 +1,3 @@
 # Progress
 
-Not started. Begin with PreseW, Home tab.
+Status: not finished. No button checked yet. Begin with PreseW, Home tab, using `tools/press-presew.ps1`.
