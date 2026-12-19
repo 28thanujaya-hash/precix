@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Layout tab. Home, Insert, Draw and Design are complete: 63, 30, 14 and 16 controls. Layout has 15 results. Indent Left, Spacing Before, Line Numbers and Fit One Page worked. Next: check object positioning controls with a shape selected.
+Status: not finished. PreseW, Layout tab. Layout has 24 results. Group was pressed twice with two selected shapes and did nothing; Group options still needs a check with two selected shapes. Next: check Group options with two shapes, then identify any remaining Layout controls from the ribbon list.
