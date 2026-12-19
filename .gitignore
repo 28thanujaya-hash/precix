@@ -1,0 +1,8 @@
+/*
+!/.gitignore
+!/PROMPT.md
+!/results/
+/results/*
+!/results/*.md
+!/results/claude-precix-*.txt
+!/tools/
