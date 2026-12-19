@@ -172,6 +172,14 @@ impl SheetApp {
         if id == "insert.recommendedCharts" && params.get("type").is_none() {
             return self.open_dialog("recommendedCharts", json!({}));
         }
+        // View › Macros opens the Macros box. Programmatic `run` still returns the script list.
+        if id == "view.macros" && params.as_object().is_none_or(|o| o.is_empty()) {
+            return self.open_dialog("macros", json!({}));
+        }
+        // View › Options opens the Options page. Programmatic `run` still returns the settings.
+        if id == "file.options" && params.as_object().is_none_or(|o| o.is_empty()) {
+            return self.open_backstage(backstage::Page::Options);
+        }
         // Switch Windows with no window named (key tip, command search) opens the View tab's
         // list to choose from; programmatic callers of `run` get the list back.
         if id == "view.switchWindows" && ["window", "doc"].iter().all(|k| params.get(*k).is_none_or(Json::is_null)) {
