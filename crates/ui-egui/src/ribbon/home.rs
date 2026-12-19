@@ -577,7 +577,6 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
-    super::controls::run_button(app, ui, Icon::Plus, "Add\u{2011}ins", "home.addIns");
     super::missing::home(app, ui);
 }
 

@@ -1,6 +1,7 @@
 use super::controls::{act, anchor_keytip, control_keytip, keytip, menu_items, run_button, sep};
 use super::galleries::{paint_table_swatch, table_gallery};
-use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, icon_button, json, keytip_table, vec2};
+use super::missing::object_params;
+use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, big_split_button, icon_button, json, keytip_table, vec2};
 
 /// Draws the Table Design tab: rename, resize, remove duplicates, convert to range, slicer, table options and the style strip.
 pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
@@ -40,8 +41,9 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Filter, "Insert\nSlicer", "Insert Slicer", false).clicked() {
         act(app, "table.insertSlicer", json!({"table": tname}));
     }
-    run_button(app, ui, Icon::Settings, "Properties", "file.properties");
-    run_button(app, ui, Icon::Redo, "Refresh", "pivot.refresh");
+    if big_button(ui, Icon::Settings, "Properties", "Workbook Properties", false).clicked() {
+        app.open_dialog("workbookProperties", json!({}));
+    }
     run_button(app, ui, Icon::PivotTable, "Summarize with\nPivotTable", "table.summarizePivot");
     sep(ui);
     ui.vertical(|ui| {
@@ -188,43 +190,111 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
         app.selected_object = None;
     }
     sep(ui);
-    run_button(app, ui, Icon::Theme, "Change\nColors", "chart.changeColors");
-    run_button(app, ui, Icon::PageLayout, "Move\nChart...", "chart.move");
-    run_button(app, ui, Icon::Chart, "Quick\nLayout", "chart.quickLayout");
-    super::missing::chart_design(app, ui);
-}
-
-/// Page Layout, Format, Shape Format and Slicer share Excel's Arrange group.
-pub(super) fn arrange_group(app: &mut SheetApp, ui: &mut Ui) {
-    let align = big_button(ui, Icon::AlignLeft, "Align", "Align", true);
-    egui::Popup::menu(&align).show(|ui| {
-        for (label, how) in [
-            ("Align Left", "left"),
-            ("Align Center", "center"),
-            ("Align Right", "right"),
-            ("Align Top", "top"),
-            ("Align Middle", "middle"),
-            ("Align Bottom", "bottom"),
+    let colors = big_button(ui, Icon::Theme, "Change\nColors", "Change Colors", true);
+    egui::Popup::menu(&colors).show(|ui| {
+        for (label, palette) in [
+            ("Colorful", "colorful"),
+            ("Monochromatic", "monochrome"),
+            ("Accent 1", "accent1"),
+            ("Accent 2", "accent2"),
+            ("Accent 3", "accent3"),
+            ("Accent 4", "accent4"),
+            ("Accent 5", "accent5"),
+            ("Accent 6", "accent6"),
         ] {
-            if ui.button(label).clicked() {
-                let mut params = object_params(app);
-                params["align"] = json!(how);
-                act(app, "arrange.align", params);
+            if ui.button(app.ui.language.tr(label)).clicked() {
                 ui.close();
+                act(app, "chart.changeColors", json!({"chart": id, "palette": palette}));
             }
         }
     });
-    object_button(app, ui, Icon::ChevronUp, "Bring\nForward", "arrange.bringForward");
-    object_button(app, ui, Icon::Chevron, "Send\nBackward", "arrange.sendBackward");
-    object_button(app, ui, Icon::Group, "Group", "arrange.group");
-    object_button(app, ui, Icon::Orientation, "Rotate", "arrange.rotate");
+    if big_button(ui, Icon::PageLayout, "Move\nChart...", "Move Chart", false).clicked() {
+        app.open_dialog("moveChart", json!({}));
+    }
+    let layouts = big_button(ui, Icon::Chart, "Quick\nLayout", "Quick Layout", true);
+    egui::Popup::menu(&layouts).show(|ui| {
+        for n in 1..=6 {
+            if ui.button(app.ui.language.tr_fill("Layout {n}", &[("n", &n.to_string())])).clicked() {
+                ui.close();
+                act(app, "chart.quickLayout", json!({"chart": id, "layout": n}));
+            }
+        }
+    });
+    super::missing::chart_design(app, ui);
+}
+
+/// Page Layout, Format, Shape Format and Slicer share Excel's Arrange group. What needs a selected
+/// object is grey without one.
+pub(super) fn arrange_group(app: &mut SheetApp, ui: &mut Ui) {
+    use gridcraft_engine::model::ObjKind;
+    let peers = same_kind_ids(app);
+    ui.add_enabled_ui(peers.len() > 1, |ui| {
+        let align = big_button(ui, Icon::AlignLeft, "Align", "Lines up all the objects of this kind on the sheet", true);
+        egui::Popup::menu(&align).show(|ui| {
+            for (label, how) in [
+                ("Align Left", "left"),
+                ("Align Center", "center"),
+                ("Align Right", "right"),
+                ("Align Top", "top"),
+                ("Align Middle", "middle"),
+                ("Align Bottom", "bottom"),
+            ] {
+                if ui.button(app.ui.language.tr(label)).clicked() {
+                    let mut params = object_params(app);
+                    params["ids"] = json!(peers);
+                    params["align"] = json!(how);
+                    act(app, "arrange.align", params);
+                    ui.close();
+                }
+            }
+        });
+    });
+    ui.add_enabled_ui(app.selected_object.is_some(), |ui| {
+        object_button(app, ui, Icon::ChevronUp, "Bring\nForward", "arrange.bringForward");
+        object_button(app, ui, Icon::Chevron, "Send\nBackward", "arrange.sendBackward");
+    });
+    // Only drawn shapes turn: charts, pictures and slicers have no angle, and ink none either.
+    let turning = app.selected_object.filter(|o| o.kind == ObjKind::Shape).and_then(|o| {
+        let shapes = &app.session.active()?.wb.active()?.shapes;
+        shapes.iter().find(|s| s.id == o.id && s.kind != gridcraft_engine::model::ShapeKind::Ink).map(|s| f64::from(s.rotation))
+    });
+    ui.add_enabled_ui(turning.is_some(), |ui| {
+        let rotate = big_button(ui, Icon::Orientation, "Rotate", "Select a shape to turn it", true);
+        let Some(angle) = turning else { return };
+        egui::Popup::menu(&rotate).show(|ui| {
+            for (label, to) in [("Rotate Right 90°", angle + 90.0), ("Rotate Left 90°", angle + 270.0), ("Turn Upright", 0.0)] {
+                if ui.button(app.ui.language.tr(label)).clicked() {
+                    ui.close();
+                    let mut params = object_params(app);
+                    params["rotation"] = json!(to.rem_euclid(360.0));
+                    act(app, "object.move", params);
+                }
+            }
+        });
+    });
     run_button(app, ui, Icon::SheetList, "Selection\nPane...", "arrange.selectionPane");
+}
+
+/// The ids of every object on the sheet of the selected object's kind.
+fn same_kind_ids(app: &SheetApp) -> Vec<u32> {
+    use gridcraft_engine::model::ObjKind;
+    let Some(kind) = app.selected_object.map(|o| o.kind) else { return Vec::new() };
+    let Some(sheet) = app.session.active().and_then(|d| d.wb.active()) else { return Vec::new() };
+    match kind {
+        ObjKind::Chart => sheet.charts.iter().map(|c| c.id).collect(),
+        ObjKind::Image => sheet.images.iter().map(|c| c.id).collect(),
+        ObjKind::Slicer => sheet.slicers.iter().map(|c| c.id).collect(),
+        ObjKind::Shape => sheet.shapes.iter().map(|c| c.id).collect(),
+        ObjKind::Equation | ObjKind::Control => Vec::new(),
+    }
 }
 
 /// Chart Format tab: the arrange commands plus the chart shape commands.
 pub(super) fn format_tab(app: &mut SheetApp, ui: &mut Ui) {
-    run_button(app, ui, Icon::Settings, "Format\nSelection", "chart.formatSelection");
-    shape_style(app, ui);
+    if big_button(ui, Icon::Settings, "Format\nSelection", "Format Chart pane", false).clicked() {
+        app.grid.pane = Some("formatChart".into());
+    }
+    chart_fill(app, ui);
     sep(ui);
     arrange_group(app, ui);
     super::missing::format_chart(app, ui);
@@ -232,8 +302,11 @@ pub(super) fn format_tab(app: &mut SheetApp, ui: &mut Ui) {
 
 /// Shape Format tab for a selected shape or picture.
 pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
-    shape_style(app, ui);
-    sep(ui);
+    // A picture has no fill or outline of its own.
+    if app.selected_object.is_some_and(|o| o.kind == gridcraft_engine::model::ObjKind::Shape) {
+        shape_style(app, ui);
+        sep(ui);
+    }
     arrange_group(app, ui);
     super::missing::shape_format(app, ui);
 }
@@ -244,42 +317,163 @@ pub(super) fn slicer_tab(app: &mut SheetApp, ui: &mut Ui) {
     super::missing::slicer(app, ui);
 }
 
+/// Insert › PivotTable, with PivotChart and Recommended PivotTables in its menu: as buttons of
+/// their own they pushed Equation and Symbol off a 1400-point window.
+pub(super) fn pivot_table_button(app: &mut SheetApp, ui: &mut Ui) {
+    let (button, arrow) = big_split_button(ui, Icon::PivotTable, "PivotTable", "PivotTable");
+    control_keytip(app, ui, &button, "insert.pivotTable");
+    if button.clicked() {
+        act(app, "insert.pivotTable", json!({}));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        if ui.button(app.ui.language.tr("PivotChart")).clicked() {
+            ui.close();
+            if pivot_at_cursor(app).is_some() {
+                act(app, "insert.pivotChart", json!({}));
+            } else {
+                app.open_dialog("recommendedPivots", json!({"chart": true}));
+            }
+        }
+        if ui.button(app.ui.language.tr("Recommended PivotTables")).clicked() {
+            ui.close();
+            app.open_dialog("recommendedPivots", json!({}));
+        }
+    });
+}
+
+fn pivot_at_cursor(app: &SheetApp) -> Option<gridcraft_engine::model::PivotTable> {
+    let d = app.session.active()?;
+    let cell = d.selection.active;
+    d.wb.active()?.pivots.iter().find(|p| p.last_range.is_some_and(|r| r.contains(cell))).cloned()
+}
+
 /// PivotTable Analyze.
 pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
+    let Some(pivot) = pivot_at_cursor(app) else { return };
     run_button(app, ui, Icon::PivotTable, "PivotChart", "insert.pivotChart");
-    run_button(app, ui, Icon::Table, "Recommended\nPivotTables", "insert.recommendedPivotTables");
-    run_button(app, ui, Icon::Filter, "Insert\nSlicer...", "table.insertSlicer");
-    sep(ui);
-    run_button(app, ui, Icon::SheetList, "Field\nList", "pivot.fieldList");
-    run_button(app, ui, Icon::Settings, "Field\nSettings", "pivot.valueSettings");
-    run_button(app, ui, Icon::Minus, "Collapse\nField", "pivot.collapse");
+    if big_button(ui, Icon::SheetList, "Field\nList", "Shows or hides the field list", false).clicked() {
+        app.grid.pivot_pane_hidden = !app.grid.pivot_pane_hidden;
+    }
+    let settings = big_button(ui, Icon::Settings, "Field\nSettings", "Field Settings", false);
+    if settings.clicked() {
+        app.open_dialog("pivotValueField", json!({}));
+    }
+    for (icon, label, collapse) in [(Icon::Minus, "Collapse\nField", true), (Icon::Plus, "Expand\nField", false)] {
+        let button = big_button(ui, icon, label, label, true);
+        egui::Popup::menu(&button).show(|ui| {
+            for field in pivot.rows.iter().chain(&pivot.columns) {
+                if ui.button(field.caption.as_deref().unwrap_or(&field.source_col)).clicked() {
+                    ui.close();
+                    act(app, "pivot.collapse", json!({"pivot": pivot.name, "field": field.source_col, "collapse": collapse}));
+                }
+            }
+        });
+    }
     sep(ui);
     run_button(app, ui, Icon::Redo, "Refresh", "pivot.refresh");
-    run_button(app, ui, Icon::Table, "Change Data\nSource...", "pivot.changeSource");
-    run_button(app, ui, Icon::Settings, "Options", "file.options");
+    for (icon, label, tip, box_name) in [
+        (Icon::Table, "Change Data\nSource...", "Change Data Source", "pivotSource"),
+        (Icon::Settings, "Options", "PivotTable Options", "pivotOptions"),
+    ] {
+        if big_button(ui, icon, label, tip, false).clicked() {
+            app.open_dialog(box_name, json!({}));
+        }
+    }
     super::missing::pivot_analyze(app, ui);
 }
 
 /// PivotTable Design. The test calls this tab Design.
 pub(super) fn pivot_design(app: &mut SheetApp, ui: &mut Ui) {
-    run_button(app, ui, Icon::Subtotal, "Subtotals", "pivot.subtotals");
-    run_button(app, ui, Icon::Sum, "Grand\nTotals", "pivot.grandTotals");
-    run_button(app, ui, Icon::PageLayout, "Report\nLayout", "pivot.reportLayout");
-    sep(ui);
-    run_button(app, ui, Icon::Table, "Banded\nRows", "table.bandedRows");
-    run_button(app, ui, Icon::Table, "Banded\nColumns", "table.bandedColumns");
-    super::missing::pivot_design(app, ui);
+    for (icon, label, rows) in [
+        (
+            Icon::Subtotal,
+            "Subtotals",
+            vec![
+                ("Do Not Show Subtotals", "pivot.subtotals", json!({"mode": "none"})),
+                ("Show at Bottom of Group", "pivot.subtotals", json!({"mode": "bottom"})),
+                ("Show at Top of Group", "pivot.subtotals", json!({"mode": "top"})),
+            ],
+        ),
+        (
+            Icon::Sum,
+            "Grand\nTotals",
+            vec![
+                ("Off for Rows and Columns", "pivot.grandTotals", json!({"mode": "off"})),
+                ("On for Rows and Columns", "pivot.grandTotals", json!({"mode": "on"})),
+                ("On for Rows Only", "pivot.grandTotals", json!({"mode": "rows"})),
+                ("On for Columns Only", "pivot.grandTotals", json!({"mode": "columns"})),
+            ],
+        ),
+        (
+            Icon::PageLayout,
+            "Report\nLayout",
+            vec![
+                ("Compact Form", "pivot.reportLayout", json!({"layout": "compact"})),
+                ("Outline Form", "pivot.reportLayout", json!({"layout": "outline"})),
+                ("Tabular Form", "pivot.reportLayout", json!({"layout": "tabular"})),
+            ],
+        ),
+        (
+            Icon::Table,
+            "PivotTable\nStyles",
+            vec![
+                ("Light", "pivot.style", json!({"style": "PivotStyleLight16"})),
+                ("Medium", "pivot.style", json!({"style": "PivotStyleMedium9"})),
+                ("Dark", "pivot.style", json!({"style": "PivotStyleDark2"})),
+            ],
+        ),
+    ] {
+        let button = big_button(ui, icon, label, label, true);
+        egui::Popup::menu(&button).show(|ui| menu_items(app, ui, &rows));
+    }
 }
 
-fn shape_style(app: &mut SheetApp, ui: &mut Ui) {
-    for (label, id, color) in [("Shape\nFill", "chart.shapeFill", "#5B9BD5"), ("Shape\nOutline", "chart.shapeOutline", "#2F5496")] {
-        let button = big_button(ui, Icon::Fill, label, label, false);
-        control_keytip(app, ui, &button, id);
-        if button.clicked() {
-            let mut params = object_params(app);
-            params["color"] = json!(color);
-            act(app, id, params);
+/// Shape Fill on the chart Format tab: a colour for one series of the selected chart.
+fn chart_fill(app: &mut SheetApp, ui: &mut Ui) {
+    let Some(id) = app.selected_chart() else { return };
+    let series: Vec<String> = app
+        .session
+        .active()
+        .and_then(|d| d.wb.active()?.charts.iter().find(|c| c.id == id).map(|c| c.series.len()))
+        .map(|n| (1..=n.min(50)).map(|i| app.ui.language.tr_fill("Series {n}", &[("n", &i.to_string())])).collect())
+        .unwrap_or_default();
+    let button = big_button(ui, Icon::Fill, "Shape\nFill", "Shape Fill", true);
+    control_keytip(app, ui, &button, "chart.shapeFill");
+    egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        let memory = egui::Id::unique(("gridcraft.chart_fill_series", id));
+        let mut chosen: usize = ui.data(|d| d.get_temp(memory)).unwrap_or(0).min(series.len().saturating_sub(1));
+        if series.len() > 1 {
+            for (i, name) in series.iter().enumerate() {
+                if ui.radio_value(&mut chosen, i, name).changed() {
+                    ui.data_mut(|d| d.insert_temp(memory, chosen));
+                }
+            }
+            ui.separator();
         }
+        if let Some(color) = crate::widgets::color_palette(ui, &super::controls::theme_colors(app), "Automatic") {
+            let mut params = json!({"kind": "chart", "id": id, "series": chosen});
+            if color != "none" {
+                params["color"] = json!(color);
+            }
+            act(app, "chart.shapeFill", params);
+            ui.close();
+        }
+    });
+}
+
+/// Shape Fill and Shape Outline of the selected shape, each with a colour menu.
+fn shape_style(app: &mut SheetApp, ui: &mut Ui) {
+    for (label, tip, id) in [("Shape\nFill", "Shape Fill", "chart.shapeFill"), ("Shape\nOutline", "Shape Outline", "chart.shapeOutline")] {
+        let button = big_button(ui, Icon::Fill, label, tip, true);
+        control_keytip(app, ui, &button, id);
+        egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            if let Some(color) = crate::widgets::color_palette(ui, &super::controls::theme_colors(app), "Automatic") {
+                let mut params = object_params(app);
+                params["color"] = json!(if color == "none" { "#5B9BD5" } else { &color });
+                act(app, id, params);
+                ui.close();
+            }
+        });
     }
 }
 
@@ -288,12 +482,5 @@ fn object_button(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &
     control_keytip(app, ui, &button, id);
     if button.clicked() {
         act(app, id, object_params(app));
-    }
-}
-
-fn object_params(app: &SheetApp) -> serde_json::Value {
-    match app.selected_object {
-        Some(object) => json!({"kind": object.kind.name(), "id": object.id, "ids": [object.id]}),
-        None => json!({}),
     }
 }

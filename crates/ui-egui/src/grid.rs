@@ -372,6 +372,8 @@ pub struct GridState {
     pub list_picker_items: Option<ListPickerItems>,
     /// Open task pane: comments, watch, selection, formatChart.
     pub pane: Option<String>,
+    /// The PivotTable Fields pane is turned off (PivotTable Analyze › Field List).
+    pub pivot_pane_hidden: bool,
     /// Ink stroke being drawn (sheet points).
     pub ink: Vec<[f32; 2]>,
     /// Page ranges for Page Break Preview, cached per (doc uid, revision, sheet).

@@ -123,12 +123,7 @@ pub(super) fn collapse(s: &mut Session, p: &Json) -> Result<Json> {
     update(s, p, |pt, src, wb| {
         let field = match &given {
             Some(name) => name.clone(),
-            None => pt
-                .rows
-                .first()
-                .or(pt.columns.first())
-                .map(|f| f.source_col.clone())
-                .ok_or_else(|| bad(C, "missing `field`"))?,
+            None => pt.rows.first().or(pt.columns.first()).map(|f| f.source_col.clone()).ok_or_else(|| bad(C, "missing `field`"))?,
         };
         let field = stored_name(pt, &field, "axes");
         let all = match &items {

@@ -29,7 +29,15 @@ pub(super) fn shape_fill(s: &mut Session, p: &Json) -> Result<Json> {
         let color = str_param(p, "color").and_then(Color::from_hex).unwrap_or_default();
         return with_shape(s, p, |sh| sh.fill = color);
     }
-    format_series(s, p)
+    let mut params = super::object_params(p);
+    // The ribbon names the selected chart as an object, by `kind` and `id`.
+    if str_param(p, "kind") == Some("chart")
+        && params.get("chart").is_none_or(Json::is_null)
+        && let Some(id) = p.get("id")
+    {
+        params["chart"] = id.clone();
+    }
+    format_series(s, &params)
 }
 
 pub(super) fn shape_outline(s: &mut Session, p: &Json) -> Result<Json> {
@@ -209,4 +217,37 @@ pub(super) fn rotate(s: &mut Session, p: &Json) -> Result<Json> {
         });
     }
     with_shape(s, p, |sh| std::mem::swap(&mut sh.anchor.width, &mut sh.anchor.height))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use crate::Session;
+
+    #[test]
+    fn shape_fill_colours_the_chart_named_by_kind_and_id() {
+        let mut s = Session::new();
+        s.new_workbook();
+        s.execute("range.setValues", json!({"range": "A1", "values": [["a", 1], ["b", 2]]})).unwrap();
+        let first = s.execute("insert.chart", json!({"type": "bar", "range": "A1:B2"})).unwrap()["chart"].clone();
+        s.execute("insert.chart", json!({"type": "pie", "range": "A1:B2"})).unwrap();
+        s.execute("chart.shapeFill", json!({"kind": "chart", "id": first, "color": "#FF0000"})).unwrap();
+        let charts = &s.doc().unwrap().wb.active().unwrap().charts;
+        assert!(charts[0].series[0].color.is_some(), "the named chart");
+        assert!(charts[1].series[0].color.is_none(), "not the last one");
+    }
+
+    #[test]
+    fn a_changed_shape_keeps_its_place_and_text() {
+        let mut s = Session::new();
+        s.new_workbook();
+        let id = s.execute("insert.shape", json!({"kind": "rectangle", "at": "C3", "text": "Hi"})).unwrap()["shape"].clone();
+        let before = s.doc().unwrap().wb.active().unwrap().shapes[0].clone();
+        s.execute("shape.setKind", json!({"id": id, "kind": "ellipse"})).unwrap();
+        let after = s.doc().unwrap().wb.active().unwrap().shapes[0].clone();
+        assert_eq!(after.kind, gridcraft_model::ShapeKind::Ellipse);
+        assert_eq!((after.anchor.cell, &after.text), (before.anchor.cell, &before.text));
+        assert!(s.execute("shape.setKind", json!({"id": id, "kind": "cloud"})).is_err());
+    }
 }

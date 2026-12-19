@@ -156,16 +156,47 @@ fn validate_cell_picture(data: &[u8]) -> Result<&'static str> {
     Ok(mime)
 }
 
-pub(super) fn insert_shape(s: &mut Session, p: &Json) -> Result<Json> {
-    let kind = match str_param(p, "kind").unwrap_or("rectangle") {
+fn shape_kind(name: &str) -> Option<ShapeKind> {
+    Some(match name {
+        "rectangle" => ShapeKind::Rectangle,
         "roundedRectangle" => ShapeKind::RoundedRectangle,
         "ellipse" | "oval" => ShapeKind::Ellipse,
         "triangle" => ShapeKind::Triangle,
         "line" => ShapeKind::Line,
         "arrow" => ShapeKind::Arrow,
         "textBox" => ShapeKind::TextBox,
-        _ => ShapeKind::Rectangle,
-    };
+        _ => return None,
+    })
+}
+
+/// Shape Format › Edit Shape: the shape becomes another one and keeps the rest.
+pub(super) fn shape_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
+    const CMD: &str = "shape.setKind";
+    let id = u32_param(p, "id").ok_or_else(|| bad(CMD, "missing `id`"))?;
+    let kind = str_param(p, "kind").and_then(shape_kind).ok_or_else(|| bad(CMD, "unknown shape `kind`"))?;
+    let sheet = s.doc()?.wb.active_sheet();
+    edit(s, |cx| {
+        let shape = cx.sheet_mut(sheet)?.shapes.iter_mut().find(|x| x.id == id).ok_or_else(|| bad(CMD, "no such shape"))?;
+        // Ink, icons, equations and decorative text draw their own content, not an outline.
+        if !matches!(
+            shape.kind,
+            ShapeKind::Rectangle
+                | ShapeKind::RoundedRectangle
+                | ShapeKind::Ellipse
+                | ShapeKind::Triangle
+                | ShapeKind::Line
+                | ShapeKind::Arrow
+                | ShapeKind::TextBox
+        ) {
+            return Err(bad(CMD, "only drawn shapes change to another shape"));
+        }
+        shape.kind = kind;
+        Ok(json!({"shape": id}))
+    })
+}
+
+pub(super) fn insert_shape(s: &mut Session, p: &Json) -> Result<Json> {
+    let kind = str_param(p, "kind").and_then(shape_kind).unwrap_or(ShapeKind::Rectangle);
     let d = s.doc()?;
     let id = d.wb.next_object_id();
     let at = cell_param(s, p, "at")?.unwrap_or(d.selection.active);

@@ -181,7 +181,7 @@ pub fn active_pivot(app: &SheetApp) -> Option<String> {
 
 /// Draw the field list and its drag targets, menus and report controls through pivot commands.
 pub fn show(app: &mut SheetApp, ui: &mut Ui) {
-    let Some(name) = active_pivot(app) else {
+    let Some(name) = active_pivot(app).filter(|_| !app.grid.pivot_pane_hidden) else {
         if egui::DragAndDrop::has_payload_of_type::<FieldDrag>(ui.ctx()) {
             egui::DragAndDrop::clear_payload(ui.ctx());
         }

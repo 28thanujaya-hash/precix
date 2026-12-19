@@ -239,7 +239,6 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
             act(app, "formulas.calculateSheet", json!({}));
         }
     });
-    super::missing::formulas(app, ui);
 }
 
 #[cfg(test)]

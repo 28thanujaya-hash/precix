@@ -269,7 +269,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 "formatControl" => crate::control_ui::format_dialog(app, ui, &mut d, &mut open),
                 "controlQuestion" => crate::control_ui::question_dialog(app, ui, &mut d, &mut open),
                 "agents" => {
-                    ui.label("GridCraft is fully drivable by agents. Every menu item, button and gesture is a command:");
+                    ui.label("PreciX is fully drivable by agents. Every menu item, button and gesture is a command:");
                     ui.add_space(4.0);
                     ui.monospace("gridcraft --control 7979        # JSON-lines control channel\ngridcraft-cli mcp --connect 7979   # MCP bridged to this window\ngridcraft-cli mcp                   # headless MCP server");
                     ui.add_space(4.0);
@@ -421,7 +421,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         for (label, answer) in [
                             ("Cancel", crate::SaveLossAnswer::Cancel),
                             ("Save Anyway", crate::SaveLossAnswer::Anyway),
-                            ("Save as GridCraft Workbook…", crate::SaveLossAnswer::Json),
+                            ("Save as PreciX Workbook…", crate::SaveLossAnswer::Json),
                         ] {
                             if ui.button(lang.tr(label)).clicked() && pending.clone().is_none_or(|p| app.answer_save_loss(answer, p, ui.ctx())) {
                                 open = false;
@@ -456,6 +456,8 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         open = false;
                     }
                 }
+                "customViews" => super::choices::custom_views(app, ui, &mut d, &mut open),
+                name if d.result.is_some() && super::choices::LIST_DIALOGS.contains(&name) => super::choices::list_body(app, ui, &d, &mut open),
                 _ => form(app, ui, &mut d, &mut confirm, &mut open),
             }
         });

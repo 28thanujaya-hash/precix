@@ -227,10 +227,13 @@ impl SheetApp {
     pub(crate) fn alert(&mut self, e: String) {
         // Shown in the window the user ends up in, also after a command that switched windows.
         self.follow_active_window();
-        if e.contains("is not available right now") {
-            self.toast = Some((e, now_ms()));
+        if let Some((_, why)) = e.split_once("is not available right now: ") {
+            // The reason, as a sentence: the command's id means nothing to the reader.
+            let mut letters = why.chars();
+            let why = letters.next().map(|c| c.to_uppercase().chain(letters).collect::<String>()).unwrap_or_default();
+            self.toast = Some((why, now_ms()));
         } else {
-            self.message = Some(("GridCraft".into(), clean_error(&e)));
+            self.message = Some(("PreciX".into(), clean_error(&e)));
         }
     }
 
@@ -443,7 +446,7 @@ impl SheetApp {
         for req in self.session.take_ui_requests() {
             match req {
                 UiRequest::Dialog(name, params) => self.open_dialog(&name, params),
-                UiRequest::Message(m) => self.message = Some(("GridCraft".into(), m)),
+                UiRequest::Message(m) => self.message = Some(("PreciX".into(), m)),
                 UiRequest::EditCell(text) => {
                     let text = text.map(|text| {
                         self.session

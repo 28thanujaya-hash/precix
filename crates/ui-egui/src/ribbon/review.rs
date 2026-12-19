@@ -7,7 +7,6 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("spelling", json!({}));
     }
-    super::controls::run_button(app, ui, Icon::Spell, "Thesaurus...", "review.thesaurus");
     let __k = big_button(ui, Icon::Calc, "Workbook\nStatistics", "Workbook Statistics", false);
     control_keytip(app, ui, &__k, "statistics");
     if __k.clicked() {
@@ -81,5 +80,4 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Validation, "Allow Edit\nRanges", "Allow Edit Ranges", false).clicked() {
         app.open_dialog("allowEditRanges", json!({}));
     }
-    super::missing::review(app, ui);
 }

@@ -125,7 +125,7 @@ fn insert_slicer(s: &mut Session, p: &Json) -> Result<Json> {
         Some((_, ti)) => sh.tables.get(ti),
         None => sh.table_at(d.selection.active),
     }
-    .ok_or_else(|| EngineError::Other("Select a cell inside a table first, or pass `table`.".into()))?;
+    .ok_or_else(|| EngineError::Other("Select a cell inside a table first.".into()))?;
     let column = match str_param(p, "column") {
         Some(c) => t
             .columns

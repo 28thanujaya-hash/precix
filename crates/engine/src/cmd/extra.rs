@@ -105,7 +105,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Shape Fill",
             ["Format", "Shape Styles"],
             None,
-            "{chart? | kind: shape, id?, series?, color: hex}",
+            "{chart? | kind: chart|shape, id?, series?, color: hex}",
             has_doc,
             shape_fill
         ),

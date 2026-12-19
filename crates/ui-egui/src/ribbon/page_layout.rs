@@ -142,22 +142,85 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "view.rightToLeft", json!({"on": !rtl}));
     }
     sep(ui);
-    for (icon, label, id) in [
-        (Icon::Theme, "Colors", "pageLayout.themeColors"),
-        (Icon::Theme, "Fonts", "pageLayout.themeFonts"),
-        (Icon::Theme, "Effects", "pageLayout.themeEffects"),
-    ] {
-        super::controls::run_button(app, ui, icon, label, id);
+    theme_colors_menu(app, ui);
+    theme_fonts_menu(app, ui);
+    let button = big_button(ui, Icon::Settings, "Page Setup", "Page Setup", false);
+    if button.clicked() {
+        app.open_dialog("pageSetup", json!({}));
     }
-    super::controls::run_button(app, ui, Icon::Picture, "Background...", "pageLayout.background");
-    super::controls::run_button(app, ui, Icon::Settings, "Page Setup", "pageLayout.pageSetup");
-    for (label, key, value) in [("Width", "width", json!(1)), ("Height", "height", json!(1)), ("Scale", "scale", json!(100))] {
-        let button = big_button(ui, Icon::PageLayout, label, label, false);
-        if button.clicked() {
-            act(app, "pageLayout.scaleToFit", json!({ key: value }));
+    let fit = app.session.active().and_then(|d| d.wb.active()).map(|s| (s.print.fit_to, s.print.scale)).unwrap_or((None, 100));
+    let (pages_wide, pages_tall) = fit.0.unwrap_or((0, 0));
+    for (label, wide) in [("Width", true), ("Height", false)] {
+        let button = big_button(ui, Icon::PageLayout, label, label, true);
+        egui::Popup::menu(&button).show(|ui| {
+            for n in 0..=9_u16 {
+                let name = match n {
+                    0 => app.ui.language.tr("Automatic").to_string(),
+                    1 => app.ui.language.tr("1 page").to_string(),
+                    _ => app.ui.language.tr_fill("{n} pages", &[("n", &n.to_string())]),
+                };
+                if ui.radio(n == if wide { pages_wide } else { pages_tall }, name).clicked() {
+                    ui.close();
+                    let (w, h) = if wide { (n, pages_tall) } else { (pages_wide, n) };
+                    // Both automatic: the sheet prints at its scale again.
+                    let params = if w == 0 && h == 0 { json!({"scale": fit.1}) } else { json!({"width": w, "height": h}) };
+                    act(app, "pageLayout.scaleToFit", params);
+                }
+            }
+        });
+    }
+    let button = big_button(ui, Icon::PageLayout, "Scale", "Scale", true);
+    egui::Popup::menu(&button).show(|ui| {
+        for n in [50_u16, 75, 90, 100, 125, 150, 200] {
+            if ui.radio(fit.0.is_none() && fit.1 == n, format!("{n}%")).clicked() {
+                ui.close();
+                act(app, "pageLayout.scaleToFit", json!({"scale": n}));
+            }
         }
-    }
+    });
     sep(ui);
     super::contextual::arrange_group(app, ui);
-    super::missing::page_layout(app, ui);
+}
+
+/// Colors: the colours of one theme, keeping the workbook's fonts.
+fn theme_colors_menu(app: &mut SheetApp, ui: &mut Ui) {
+    let button = big_button(ui, Icon::Theme, "Colors", "Colors", true);
+    egui::Popup::menu(&button).show(|ui| {
+        for (name, colors) in gridcraft_engine::cmd::view::themes() {
+            ui.horizontal(|ui| {
+                for c in colors.iter().skip(4).take(6) {
+                    let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                    ui.painter().rect_filled(r, 1.0, Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, *c as u8));
+                }
+                if ui.button(name).clicked() {
+                    ui.close();
+                    let colors: Vec<String> = colors.iter().map(|c| format!("#{c:06X}")).collect();
+                    act(app, "pageLayout.themeColors", json!({"colors": colors}));
+                }
+            });
+        }
+    });
+}
+
+/// Fonts: the heading and body font of the theme.
+fn theme_fonts_menu(app: &mut SheetApp, ui: &mut Ui) {
+    let now = app.session.active().map(|d| (d.wb.theme.major_font.clone(), d.wb.theme.minor_font.clone())).unwrap_or_default();
+    let button = big_button(ui, Icon::Theme, "Fonts", "Fonts", true);
+    egui::Popup::menu(&button).show(|ui| {
+        for (major, minor) in [
+            ("Aptos Display", "Aptos Narrow"),
+            ("Calibri Light", "Calibri"),
+            ("Arial", "Arial"),
+            ("Cambria", "Calibri"),
+            ("Georgia", "Georgia"),
+            ("Times New Roman", "Times New Roman"),
+            ("Verdana", "Verdana"),
+        ] {
+            let name = if major == minor { major.to_string() } else { format!("{major} / {minor}") };
+            if ui.radio(now.0 == major && now.1 == minor, name).clicked() {
+                ui.close();
+                act(app, "pageLayout.themeFonts", json!({"major": major, "minor": minor}));
+            }
+        }
+    });
 }

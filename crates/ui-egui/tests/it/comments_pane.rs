@@ -149,7 +149,7 @@ fn a_reply_draft_is_discarded_only_when_its_primary_thread_is_deleted() {
     s.execute("macro.debug", json!({"name": "Pause edit", "approve": true})).unwrap();
     comment_button(&h, PRIMARY, "Delete").click();
     h.run_steps(3);
-    assert!(h.state().toast.as_ref().is_some_and(|(text, _)| text.contains("review.deleteComment")));
+    assert!(h.state().toast.as_ref().is_some_and(|(text, _)| text.to_lowercase().contains("macro") && !text.contains("review.deleteComment")));
     assert_eq!(comment_at(&h, primary).text, PRIMARY);
     assert_eq!(reply_field(&h, PRIMARY).value().as_deref(), Some("Discard this draft"));
     h.state_mut().session.execute("macro.debug", json!({"action": "stop"})).unwrap();
