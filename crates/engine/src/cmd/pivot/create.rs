@@ -22,7 +22,7 @@ fn default_source(s: &Session) -> Result<String> {
         sel.intersection(&used).unwrap_or(sel)
     };
     if r.is_single() && sh.value(r.start).is_empty() {
-        return Err(other("The reference isn't valid. Select a cell in a range with labeled columns, or pass `source`."));
+        return Err(other("The reference isn't valid. Select a cell in a range with labeled columns."));
     }
     Ok(pv::range_text(&sh.name, r))
 }

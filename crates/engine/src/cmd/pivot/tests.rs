@@ -1588,6 +1588,19 @@ fn recommended_and_summarize() {
 }
 
 #[test]
+fn suggestions_group_by_the_label_column_not_an_empty_one() {
+    let mut s = Session::new();
+    s.new_workbook();
+    let rows = json!([["Region", "Q1", "Trend"], ["North", 5, null], ["South", 6, null], ["East", 7, null]]);
+    s.execute("range.setValues", json!({"range": "A1", "values": rows})).unwrap();
+    s.execute("insert.table", json!({"range": "A1:C4", "header": true})).unwrap();
+    s.execute("selection.set", json!({"range": "B2"})).unwrap();
+    let r = s.execute("insert.recommendedPivotTables", json!({})).unwrap();
+    assert_eq!(r["suggestions"][0]["title"], "Sum of Q1 by Region", "{r}");
+    assert!(!r["suggestions"].to_string().contains("Trend"), "{r}");
+}
+
+#[test]
 fn repeated_headers_get_numbered_names() {
     let mut s = Session::new();
     s.new_workbook();

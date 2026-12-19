@@ -376,7 +376,12 @@ pub(super) fn from_table_range(s: &mut Session, p: &Json) -> Result<Json> {
     let r = target_range(s, p)?;
     let d = s.doc()?;
     let sh = d.wb.active().ok_or(EngineError::NoDocument)?;
-    let r = if r.is_single() { crate::selection::current_region(sh, r.start) } else { r };
+    // A cell in a table means that table: the region around it can reach a title above it.
+    let r = match sh.tables.iter().find(|t| t.range.contains(r.start)) {
+        Some(t) if r.is_single() => t.range,
+        None if r.is_single() => crate::selection::current_region(sh, r.start),
+        _ => r,
+    };
     let text = crate::display::range_text(&d.wb, d.wb.active_sheet(), r);
     from_csv(s, &json!({"text": text, "delimiter": "\t", "sheet": format!("{} (2)", sh.name).chars().take(31).collect::<String>()}))
 }
@@ -405,6 +410,21 @@ mod tests {
         let mut s = Session::new();
         s.new_workbook();
         s
+    }
+
+    #[test]
+    fn from_table_range_takes_the_table_not_the_title_above_it() {
+        use gridcraft_core::{CellRef, Value};
+        let mut s = s();
+        for (cell, input) in [("A1", "Title"), ("A2", "Region"), ("B2", "Q1"), ("A3", "North"), ("B3", "5")] {
+            s.execute("cell.set", json!({"cell": cell, "input": input})).unwrap();
+        }
+        s.execute("insert.table", json!({"range": "A2:B3", "header": true})).unwrap();
+        s.execute("selection.set", json!({"range": "B3"})).unwrap();
+        s.execute("data.fromTableRange", json!({})).unwrap();
+        let sh = s.doc().unwrap().wb.active().unwrap();
+        assert_eq!(sh.value(CellRef::parse("A1").unwrap()), Value::text("Region"), "the header row comes first");
+        assert_eq!(sh.value(CellRef::parse("B2").unwrap()), Value::Number(5.0));
     }
 
     #[test]

@@ -91,15 +91,21 @@ fn suggestions(wb: &Workbook, src: &pv::Source) -> Vec<Json> {
     let records = src.rows.len().max(1);
     let is_num = |i: usize| src.numeric.get(i).copied().unwrap_or(false);
     let is_date = |i: usize| src.dates.get(i).copied().unwrap_or(false);
+    // A column with nothing in it (sparklines, say) is no category.
+    let has_data = |i: usize| src.rows.iter().any(|r| r.get(i).is_some_and(|v| *v != gridcraft_core::Value::Empty));
     // Category columns: text with repeats.
-    let cats: Vec<usize> = (0..n)
+    let mut cats: Vec<usize> = (0..n)
         .filter(|&i| {
-            !is_num(i) && {
+            !is_num(i) && has_data(i) && {
                 let d = distinct(i);
                 d >= 1 && (d < records || records <= 2) && d <= 1000
             }
         })
         .collect();
+    // A summary table lists each label once: its first text column is the category.
+    if cats.is_empty() {
+        cats.extend((0..n).find(|&i| !is_num(i) && !is_date(i) && has_data(i) && distinct(i) <= 1000));
+    }
     let nums: Vec<usize> = (0..n).filter(|&i| is_num(i) && !is_date(i)).collect();
     let dates: Vec<usize> = (0..n).filter(|&i| is_date(i)).collect();
     let mut out = vec![];

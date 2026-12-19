@@ -274,7 +274,7 @@ fn find_pivot(s: &Session, p: &Json) -> Result<(usize, usize)> {
     if !sh.pivots.is_empty() {
         return Ok((active, sh.pivots.len() - 1));
     }
-    Err(EngineError::Disabled("pivot".into(), "select a cell in a PivotTable (or pass `pivot`)".into()))
+    Err(EngineError::Disabled("pivot".into(), "select a cell in a PivotTable".into()))
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! Ribbon buttons for commands that had none on their tab.
 //!
-//! Every button here does something. A feature the app does not have gets no button.
+//! A button here either does its job or, for a feature the app does not have yet, stays grey and
+//! says so: the ribbon shows what is still to be built.
 
 use serde_json::{Value, json};
 
@@ -237,6 +238,122 @@ fn edit_shape(app: &mut SheetApp, ui: &mut Ui) {
                 ui.close();
                 act(app, "shape.setKind", json!({"id": app.selected_object.map(|o| o.id), "kind": kind}));
             }
+        }
+    });
+}
+
+/// The buttons of `tab` whose feature the app does not have yet.
+fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
+    match tab {
+        "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
+        "Insert" => &[
+            (Icon::Checkbox, "Forms"),
+            (Icon::Sparkline, "First\nPoint"),
+            (Icon::Sparkline, "Last\nPoint"),
+            (Icon::Sparkline, "High\nPoint"),
+            (Icon::Sparkline, "Low\nPoint"),
+            (Icon::Sparkline, "Negative\nPoints"),
+        ],
+        "Draw" => &[
+            (Icon::Shapes, "Lasso\nSelect"),
+            (Icon::Pen, "Action\nPen"),
+            (Icon::Redo, "Can't\nRepeat"),
+            (Icon::Pen, "Ink\nReplay"),
+            (Icon::Function, "Ink to\nMath"),
+        ],
+        "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Picture, "Background..."), (Icon::Group, "Group")],
+        "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
+        "Data" => &[
+            (Icon::Picture, "From\nPicture"),
+            (Icon::Sheet, "Workbook\nLinks"),
+            (Icon::Note, "Convert to\nLinked Data"),
+            (Icon::Folder, "Existing\nConnections"),
+            (Icon::Folder, "Recent\nSources"),
+        ],
+        "Review" => {
+            &[(Icon::Book, "Thesaurus..."), (Icon::Settings, "Check\nPerformance"), (Icon::Pen, "Hide\nInk"), (Icon::Lock, "Unshare\nWorkbook")]
+        }
+        "View" => &[
+            (Icon::Table, "Split"),
+            (Icon::PageLayout, "Reset Window\nPosition"),
+            (Icon::Sheet, "Synchronous\nScrolling"),
+            (Icon::Book, "Switch\nSheet View"),
+            (Icon::Book, "Keep"),
+            (Icon::Minus, "Exit"),
+            (Icon::Search, "Focus\nCell"),
+            (Icon::Sheet, "Navigation"),
+        ],
+        "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
+        "Help" => &[
+            (Icon::Comment, "Community"),
+            (Icon::Comment, "Contact\nSupport"),
+            (Icon::Book, "Excel\nBlog"),
+            (Icon::Note, "Feedback"),
+            (Icon::Sheet, "Get Excel\nMobile App"),
+            (Icon::Book, "Show\nTraining"),
+            (Icon::Note, "What's\nNew"),
+        ],
+        "Table Design" => &[(Icon::Redo, "Refresh")],
+        "Format" => &[
+            (Icon::Fill, "Shape\nOutline"),
+            (Icon::Group, "Group"),
+            (Icon::Shapes, "Shape\nEffects"),
+            (Icon::Fill, "Text\nFill"),
+            (Icon::Pen, "Text\nOutline"),
+            (Icon::Settings, "Text\nEffects"),
+            (Icon::Fill, "Text\nStyles"),
+            (Icon::Note, "Alt\nText"),
+        ],
+        "Shape Format" => &[
+            (Icon::Group, "Group"),
+            (Icon::Shapes, "Shape\nEffects"),
+            (Icon::Pen, "Edit\nPoints"),
+            (Icon::Fill, "Text\nFill"),
+            (Icon::Pen, "Text\nOutline"),
+            (Icon::Settings, "Text\nEffects"),
+            (Icon::Fill, "Text\nStyles"),
+            (Icon::Note, "Alt\nText"),
+            (Icon::Picture, "Place\nin Cell"),
+            (Icon::Picture, "Change\nPicture"),
+            (Icon::Picture, "Reset\nPicture"),
+            (Icon::Picture, "Compress\nPictures"),
+            (Icon::Shapes, "Picture\nBorder"),
+            (Icon::Picture, "Picture\nStyles"),
+            (Icon::Shapes, "Picture\nEffects"),
+            (Icon::Picture, "Artistic\nEffects"),
+            (Icon::Picture, "Corrections"),
+            (Icon::Picture, "Transparency"),
+            (Icon::Picture, "Remove\nBackground"),
+        ],
+        "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],
+        "PivotTable Analyze" => &[
+            (Icon::Filter, "Insert\nSlicer..."),
+            (Icon::Filter, "Filter\nConnections"),
+            (Icon::Sheet, "Move\nPivotTable"),
+            (Icon::Settings, "PivotTable\nName"),
+            (Icon::Settings, "PivotField\nName"),
+        ],
+        "Design" => &[
+            (Icon::Table, "Banded\nRows"),
+            (Icon::Table, "Banded\nColumns"),
+            (Icon::Table, "Blank\nRows"),
+            (Icon::Table, "Column\nHeaders"),
+            (Icon::Table, "Row\nHeaders"),
+        ],
+        _ => &[],
+    }
+}
+
+/// The grey buttons at the end of the open tab, for features still to be built.
+pub(super) fn not_built_yet(app: &SheetApp, ui: &mut Ui) {
+    let buttons = unbuilt(app.ui.ribbon_tab.as_str());
+    if buttons.is_empty() {
+        return;
+    }
+    sep(ui);
+    ui.add_enabled_ui(false, |ui| {
+        for (icon, label) in buttons {
+            big_button(ui, *icon, label, label, false).on_disabled_hover_text(app.ui.language.tr("Not built yet"));
         }
     });
 }

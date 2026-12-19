@@ -166,6 +166,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                             crate::paper_view::TAB => crate::paper_view::ribbon_tab(app, ui),
                             _ => home(app, ui),
                         }
+                        missing::not_built_yet(app, ui);
                     });
                 });
                 scroll_arrows(ui, &t, tab.as_str(), scroll);
