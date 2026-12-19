@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Home tab. 36 Home controls are recorded. Next: check styles and editing groups, then resolve uncertain results where the app exposes usable choices.
+Status: not finished. PreseW, Insert tab. Home is complete: 64 controls recorded. Insert has 10 controls recorded so far. Cover Page, Blank Page and Page Break worked; the next step is to test the remaining Insert tools and resolve the open table/icon/diagram choices.
