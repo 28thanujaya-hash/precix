@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Table Design context tab, after Next row. All main PreseW tabs, Citations, Help and Header & Footer are complete. Table Design has 15 results saved. Next: check More, Styles, Shading, Shading options and Borders.
+Status: not finished. PreseW, Table Layout context tab, after Eraser. Table Design and the listed main PreseW tabs are complete. Five Table Layout results are saved. Next: check Delete, Insert Above, Insert Below, Insert Left and Insert Right.
