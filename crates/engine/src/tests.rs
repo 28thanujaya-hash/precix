@@ -8577,6 +8577,22 @@ fn rotate_rejects_flip_param_instead_of_swapping_size() {
 }
 
 #[test]
+fn rotate_swaps_a_slicer_the_same_way_as_a_shape() {
+    let mut s = s();
+    s.execute("range.setValues", json!({"range": "A1", "values": [["Region"], ["East"]]})).unwrap();
+    s.execute("insert.table", json!({"range": "A1:A2", "name": "Sales"})).unwrap();
+    let id = s.execute("insert.slicer", json!({"table": "Sales", "column": "Region", "at": "D2"})).unwrap()["slicer"].clone();
+    s.execute("slicer.set", json!({"slicer": id, "width": 180.0, "height": 80.0})).unwrap();
+    let size = |s: &Session| {
+        let a = &s.doc().unwrap().wb.active().unwrap().slicers[0].anchor;
+        (a.width, a.height)
+    };
+    assert_eq!(size(&s), (180.0, 80.0));
+    s.execute("arrange.rotate", json!({"kind": "slicer", "id": id})).unwrap();
+    assert_eq!(size(&s), (80.0, 180.0));
+}
+
+#[test]
 fn box_whisker_quartile_methods_survive_xlsx() {
     use gridcraft_model::QuartileMethod;
     let mut s = s();

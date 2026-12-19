@@ -166,10 +166,43 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     super::controls::run_button(app, ui, Icon::Book, "Custom\nViews...", "view.customViews");
     super::controls::run_button(app, ui, Icon::PageLayout, "Split", "view.split");
     super::controls::run_button(app, ui, Icon::Minus, "Hide", "view.hideWindow");
-    super::controls::run_button(app, ui, Icon::Plus, "Unhide...", "view.unhideWindow");
+    unhide_windows(app, ui);
     super::controls::run_button(app, ui, Icon::Script, "Macros", "view.macros");
     super::controls::run_button(app, ui, Icon::Settings, "Options", "file.options");
     super::missing::view(app, ui);
+}
+
+/// View › Unhide. Excel lists the hidden windows and asks which one to show. With none hidden,
+/// the click says so instead of succeeding silently.
+fn unhide_windows(app: &mut SheetApp, ui: &mut Ui) {
+    let hidden: Vec<(u64, String)> = app
+        .session
+        .windows()
+        .iter()
+        .filter(|w| w.hidden)
+        .filter_map(|w| app.session.window_title(w.id).map(|title| (w.id, title)))
+        .collect();
+    let anchor = big_button(ui, Icon::Plus, "Unhide...", "Unhide", !hidden.is_empty());
+    anchor.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Unhide..."));
+    control_keytip(app, ui, &anchor, "view.unhideWindow");
+    if invoke(app, "view.unhideWindow") {
+        act(app, "view.unhideWindow", json!({}));
+    }
+    if hidden.is_empty() {
+        if anchor.clicked() {
+            app.message = Some(("Unhide".into(), "There are no hidden windows.".into()));
+        }
+        return;
+    }
+    egui::Popup::menu(&anchor).open_memory(popup_command(false, anchor.clicked())).show(|ui| {
+        for (id, title) in &hidden {
+            let label = theme::available_text(ui, title);
+            if ui.add(egui::Button::new(label).min_size(vec2(220.0, 22.0))).clicked() {
+                act(app, "view.unhideWindow", json!({"window": id}));
+                ui.close();
+            }
+        }
+    });
 }
 
 /// View › Switch Windows: the open workbooks, the active one checked and unsaved ones marked;

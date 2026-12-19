@@ -192,5 +192,21 @@ pub(super) fn rotate(s: &mut Session, p: &Json) -> Result<Json> {
     if p.get("flip").is_some_and(|f| !f.is_null()) {
         return Err(bad("arrange.rotate", "`flip` is not supported: shapes have no flip state"));
     }
+    // A slicer has no shape body. Excel's Arrange › Rotate on the Slicer tab still turns it:
+    // swap the box, the same quarter-turn a shape gets.
+    if kind_param(p, "arrange.rotate")? == ObjKind::Slicer {
+        let si = s.doc()?.wb.active_sheet();
+        let id = u32_param(p, "id");
+        return edit(s, |cx| {
+            let slicers = &mut cx.sheet_mut(si)?.slicers;
+            let sl = match id {
+                Some(id) => slicers.iter_mut().find(|x| x.id == id),
+                None => slicers.last_mut(),
+            }
+            .ok_or_else(|| bad("arrange.rotate", "no such slicer"))?;
+            std::mem::swap(&mut sl.anchor.width, &mut sl.anchor.height);
+            Ok(Json::Null)
+        });
+    }
     with_shape(s, p, |sh| std::mem::swap(&mut sh.anchor.width, &mut sh.anchor.height))
 }
