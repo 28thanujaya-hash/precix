@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Insert tab. Home is complete: 64 controls recorded. Insert has 10 controls recorded so far. Cover Page, Blank Page and Page Break worked; the next step is to test the remaining Insert tools and resolve the open table/icon/diagram choices.
+Status: not finished. PreseW, Draw tab. Home and Insert are complete: 63 Home controls and 30 Insert controls recorded. Draw has 5 results. Pen and Eraser are confirmed with a real ink stroke; next check Highlighter, Add Pen, Color, Thickness and Drawing Canvas.
