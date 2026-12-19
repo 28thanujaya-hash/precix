@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Developer tab, after Design Mode. Home, Insert, Draw, Design, Layout, References, Mailings, Review and View are complete. Developer has 10 results saved. Next: test Properties on an inserted content control.
+Status: not finished. PreseW, context tabs. Home, Insert, Draw, Design, Layout, References, Mailings, Review, View, Developer, Citations and Help are complete. Help has 4 results saved. Next: check the context tabs, starting with Header & Footer.
