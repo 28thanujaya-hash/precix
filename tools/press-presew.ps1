@@ -5,8 +5,8 @@ $listPath=(Resolve-Path $ListFile).Path; $runName=$RunName; $theExe=$Exe
 . "$PSScriptRoot\lib.ps1"
  $k=0
 Add-Type -AssemblyName System.Drawing
-function Grab($f){ $proc.Refresh(); $r=[W.R+RECT]::new(); [void][W.R]::GetWindowRect((Big),[ref]$r); $b=[Drawing.Bitmap]::new($r.R-$r.L,$r.B-$r.T); $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L,$r.T,0,0,$b.Size); $b.Save("$S\roots\$name\shots\$f.png"); $g.Dispose(); $b.Dispose() }
-function St { $i=(Send 'ui.inspect').result; $dr=Send 'document.inspect'; $d=J $dr.result 9999999; [pscustomobject]@{doc=if($dr.ok){[string]$d.GetHashCode()}else{$dr.error};status=J $i.status 300;dlgs=J @($i.dialogs|%{$_.key}) 300;ui=J $i.ui 5000;sel=J $dr.result.selection 200;docs=@($i.documents).Count} }
+function Grab($f){ $r=Send 'ui.screenshot' @{path="$S\roots\$runName\shots\$f.png"}; if(-not $r.ok){"shot failed: $($r.error)"} }
+function St { $i=(Send 'ui.inspect').result; [pscustomobject]@{doc=J $i.status 300;status=J $i.status 300;dlgs=J @($i.dialogs|%{$_.key}) 300;ui=J $i.ui 2500;sel=J $i.selection 200;docs=@($i.documents).Count} }
 $script:b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$S\tools\sample.png"))
 function Setup($c){ switch($c){
  'para'{$r=Cmd 'select.text' @{text='Studio'}}
