@@ -1,3 +1,3 @@
 # Progress
 
-Status: not finished. PreseW, Draw tab. Home and Insert are complete: 63 Home controls and 30 Insert controls recorded. Draw has 5 results. Pen and Eraser are confirmed with a real ink stroke; next check Highlighter, Add Pen, Color, Thickness and Drawing Canvas.
+Status: not finished. PreseW, Design tab. Home, Insert and Draw are complete: 63, 30 and 14 controls. Draw results are saved in `presew.md`. Next: read the Design controls from the running app and check them.
