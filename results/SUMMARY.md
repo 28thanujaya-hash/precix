@@ -2,10 +2,10 @@
 
 ## PreseW
 
-- Checked: 107 (WORKS 47, MESSAGE ONLY 2, ERROR 0, NO CHOICE 0, WRONG 1, NOTHING 0, GREY OK 1, NOT BUILT 1, REPEAT 0, NOT SURE 55)
-- Not WORKS or GREY OK: Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options, Font Color options, Font settings, Bullets options, Multilevel List options, Phonetic Guide, Sort, Show/Hide ¶, Justify, Left-to-Right Text Direction, Right-to-Left Text Direction, Shading options, Borders, Paragraph settings, Paragraph Tools, More, Next row, Styles settings, Find, Paste options, Copy, Format, Clipboard settings, Fonts, Options, Font Color, Add-ins, Editor, Dictate (message only), Shapes, Table, Pictures, Icons, Diagram, Chart, 3D Models, Link, Bookmark, Cross-reference, Comment, Quick Parts, Decorative Text, Drop Cap, Date & Time, Object, Equation (wrong), Equation options, Online Videos... (message only), Select (Draw), Lasso, Pencil, Color, Thickness, Drawing Canvas, Ink to Math, Ink Replay.
+- Checked: 138 (WORKS 62, MESSAGE ONLY 2, ERROR 0, NO CHOICE 0, WRONG 1, NOTHING 0, GREY OK 1, NOT BUILT 1, REPEAT 0, NOT SURE 71)
+- Not WORKS or GREY OK: Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options, Font Color options, Font settings, Bullets options, Multilevel List options, Phonetic Guide, Sort, Show/Hide ¶, Justify, Left-to-Right Text Direction, Right-to-Left Text Direction, Shading options, Borders, Paragraph settings, Paragraph Tools, More, Next row, Styles settings, Find, Paste options, Copy, Format, Clipboard settings, Fonts, Options, Font Color, Add-ins, Editor, Dictate (message only), Shapes, Table, Pictures, Icons, Diagram, Chart, 3D Models, Link, Bookmark, Cross-reference, Comment, Quick Parts, Decorative Text, Drop Cap, Date & Time, Object, Equation (wrong), Equation options, Online Videos... (message only), Select (Draw), Lasso, Pencil, Color, Thickness, Drawing Canvas, Ink to Math, Ink Replay, Colors, Effects, Set as Default, Page Color, Page Borders, Text Direction, Margins, Orientation, Size, Columns, Breaks, Hyphenation, Page Setup settings, Indent Right, Spacing After.
 - Still to be built: Ink to Math (stayed grey with a selected handwritten math expression).
-- Not checked yet: PreseW Design and later tabs; all PrezoP tabs; all unchecked PreciX buttons and later tabs.
+- Not checked yet: the rest of PreseW Layout and later tabs; all PrezoP tabs; all unchecked PreciX buttons and later tabs.
 
 ## PrezoP
 
