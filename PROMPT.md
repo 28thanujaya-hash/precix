@@ -8,6 +8,8 @@ You are checking three Windows desktop programs. Check every button on every rib
 
 The owner is not a programmer. Write the report in short, simple English.
 
+**The owner's rule: your findings are your own.** Press every button on every tab of all three programs yourself, and reach your own conclusion. Nobody gives you a list of buttons that work or do not work, and you must not look for one. Judge only by what you set up, pressed and saw. Others will check your conclusions afterwards.
+
 ## 1. The one rule that matters most
 
 **Check the purpose of the button, not only that it can be pressed.**
@@ -36,7 +38,7 @@ Also press the buttons that need a selection with nothing selected. They should 
 
 ## 2. What to open
 
-Use only these private copies. They are Cursor's last PreseW and PrezoP, and Claude's first PreciX fix.
+Use only these private copies. 
 
 | App | File | Version | Git save |
 |---|---|---|---|
@@ -44,7 +46,9 @@ Use only these private copies. They are Cursor's last PreseW and PrezoP, and Cla
 | PrezoP | `C:\Pre3\codex-check\apps\prezop\prezop.exe` | 0.20.0 | 77c5a8b2 |
 | PreciX | `C:\Pre3\codex-check\apps\precix\precix.exe` | 0.20.1 | 74ecbde2 |
 
-Order: PreseW first, then PrezoP, then PreciX. The PreciX list of 105 buttons was already pressed by Claude (see `results\claude-precix-before.txt` and `claude-precix-after.txt`), so for PreciX begin with the buttons that are not in those files.
+Order: PreseW first, then PrezoP, then PreciX.
+
+
 
 A newer build may appear later as `C:\Pre3\codex-check\apps\<app>-new\`. After you finish the first round, look for these folders. If there is one, press again every button you marked wrong, using the new copy, and fill in the "After" column.
 
@@ -112,7 +116,7 @@ Never guess. If you did not see it work, do not write WORKS. Do not count a butt
 
 ## 5. Where to save (very important)
 
-Claude may stop at any time, so you must keep your own records. Save everything in `C:\Pre3\codex-check\results`:
+You may be stopped at any time, so keep your own records. Save everything in `C:\Pre3\codex-check\results`:
 
 - `presew.md`, `prezop.md`, `precix.md`: one table for each tab, with these columns: Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build).
 - `PROGRESS.md`: the app, tab and button you are on now, what is finished and what is next. **Update it and the table after every 5 buttons at most.** Never keep results only in your memory.
@@ -124,7 +128,7 @@ A small helper on this laptop sends the `.md` files in `results` to GitHub every
 
 ## 6. What you must not do
 
-- Do not change anything outside `C:\Pre3\codex-check`. The folders `C:\Pre3\presew`, `prezop` and `precix` are for reading only. Claude is working in them.
+- Do not change anything outside `C:\Pre3\codex-check`. The folders `C:\Pre3\presew`, `prezop` and `precix` are for reading only. Do not read notes or test results in them.
 - Do not fix code, build, install, use Git, or download anything.
 - Do not close, press or type in the owner's own open windows. PreseW, PrezoP and PreciX windows that were open before you started belong to the owner. Only stop an app that your own script started, by its process number.
 - Do not open the owner's files. Use only new files and the sample files.
@@ -142,7 +146,7 @@ A small helper on this laptop sends the `.md` files in `results` to GitHub every
 
 ## 8. When are you finished
 
-You are finished when every button on every tab of all three apps has one result word, `SUMMARY.md` adds up, and `PROGRESS.md` says DONE. Until then keep going, without asking questions. If something blocks you, write it in `PROGRESS.md`, skip it, and go to the next button.
+The button stage is finished when every button on every tab of all three apps has one result word and `SUMMARY.md` adds up. Then write BUTTONS FINISHED in `PROGRESS.md`. See section 12 for the next stages. Until then keep going, without asking questions. If something blocks you, write it in `PROGRESS.md`, skip it, and go to the next button.
 
 ## 9. Carry on from 20 December
 
@@ -151,9 +155,9 @@ You stopped in PreseW, Table Layout, after Eraser. Continue there. Do not press 
 **Order**
 1. PreseW: the rest of Table Layout (Delete, Insert Above, Insert Below, Insert Left, Insert Right, and all after them). Then Picture Format, Shape Format, Chart Design, Format (chart), SmartArt Design, Equation, Outlining.
 2. PreseW: look again at the buttons marked NOT SURE. Change the setup so that the result can be seen, then give a clear word. If you still cannot tell after two tries, leave NOT SURE and go on.
-3. PreseW: press these again with a careful setup, because Claude and you did not agree: Group (two shapes with wrapping "In Front of Text"), Cross-reference (one press of Insert only), Repeating Section, Different First Page (a file with two pages in one section), Rules (open the menu).
-4. PrezoP, from the first tab to the last.
-5. PreciX, from the first tab to the last. Begin with the buttons that are not in the two `claude-precix` files.
+3. PreseW: every button must have a row that comes from your own press. If you find a tab or button without one, press it.
+4. PrezoP, from the first tab to the last. All buttons, also the grey ones. Start with an empty results file.
+5. PreciX, from the first tab to the last. All buttons, also the grey ones. Start with an empty results file.
 
 **Buttons to judge like Word**
 - Equation with words selected turns those words into maths. That is right, and it is WORKS. With nothing selected it must put a new equation in the file.
@@ -162,23 +166,18 @@ You stopped in PreseW, Table Layout, after Eraser. Continue there. Do not press 
 
 **How to write it down**
 - Give every tab its own `## Tab name` heading in the results file. Many PreseW tabs after Mailings are under the Mailings heading now: put the missing headings in, and do not change the rows.
-- In "What I set up" and "What happened", write exactly what you selected, what you pressed and what changed. Different AIs judged the same button differently, so the owner will decide from your words and pictures.
+- In "What I set up" and "What happened", write exactly what you selected, what you pressed and what changed. The owner and others will check your conclusions from your words and pictures.
 
 **Light on the laptop**
 - The laptop has only 8 GB of memory. Run one app at a time, close it after each list, and never start a second one. Before you start an app, look at the free memory. If it is under 700 MB, wait two minutes and look again.
-- Claude is fixing PreseW in its own folder. Keep testing the copies in `apps`.
+- Keep testing the copies in `apps`.
 
 **Too many NOT SURE results in Table Layout.** The table was empty, so nothing could be seen. This is a setup fault, not a button fault. For every tab, put real content in first:
 - Tables: words in every cell, rows of different heights and columns of different widths. For Merge Cells select two cells first. For Table Row Height and Table Column Width type a new number and press Enter, then measure the cell in the picture. For Repeat Header Rows use a table longer than one page.
 - Then do the NOT SURE buttons in Table Layout again, in step 2 of the order above.
 - Opening a box is not enough for WORKS. Fill in the box, press OK, and check what changed.
 
-**PrezoP: give your own verdict.** Another Claude filled in `results/prezop.md` (the rows with pictures in `roots/c-pz1-...`). Claude is already fixing the wrong ones in GitHub, so your verdict shows if the list was right. You test the old build in `apps`, so a button may still be wrong there. When you come to PrezoP:
-- Press again every button marked ERROR, WRONG, MESSAGE ONLY (32 buttons) and NOT SURE (129 buttons). Make your own setup with real content. Do not copy the earlier answer.
-- Write each one in a new file, `results/prezop-verdict.md`, with these columns: Tab | Button | Claude said | Codex says | What I set up | What happened | Screenshot file. Do not change Claude's rows in `prezop.md`.
-- Then press the buttons listed as "Not pressed yet" and add them to `prezop.md`.
-
-**Before you write WRONG, check your own setup.** Example: Cross-reference in PreseW was marked WRONG because the caption text showed twice. The caret was still at the end of the caption itself, so the second text was the reference. `select.text` had not found the sentence. Always check that each setup command answered ok, and look at the picture from before the press.
+**Before you write WRONG, check your own setup.** Example: if a setup step did not find your sentence, the cursor is still in the old place, and the result looks wrong although the button is right. Always check that each setup command answered ok, and look at the picture from before the press.
 
 ## 10. How to settle a NOT SURE button
 
@@ -233,11 +232,10 @@ The list file has one Case for each button: name, content to start with, tab, st
 
 - The steps and what they do are written at the top of `tools/steps.ps1`. The contents you can start with are in `tools/setups-presew.ps1`, `setups-prezop.ps1` and `setups-precix.ps1`. Read both before you start. If you need other content, add it to a copy in `roots`, or use `Run 'command' @{...}; Mark` at the start of the steps. `Mark` is important: it starts the comparison after your extra setup.
 - First run with `Names` to see the real choices. Then run again and choose one by its name, or by its number with `PickNew`.
-- **Faults in our own setup that looked like broken buttons** (Claude pressed these again):
-  - LaTeX: in single quotes write one backslash, `TypeText '\frac{1}{2} '`, with a space at the end, in an empty equation. Two backslashes make plain text.
-  - Different First Page: the change is `sections[0].props.titlePage: False => True`. The headers list does not change. That is WORKS.
-  - Rules opens a menu (If, Merge Record, Next Record, Skip Record If). Use `Names` after the click, then choose Next Record.
-  - Eraser in a table: Word's Eraser also merges two cells when you click the border between them. Do that, then look for the merged cell.
+- **How to finish the action and read the result:**
+  - In PowerShell single quotes, write one backslash, not two.
+  - Some buttons open a menu. Use `Names` after the click, then choose.
+  - Some buttons turn on a tool that waits for a click on the page. Make that click, and judge what happens then.
   - Before you write NOTHING, read the whole FILE CHANGED list, not only the part you expected to change.
 - **THE PAGE PICTURE CHANGED** means the page looks different although the file list shows nothing new. This happens with text effects such as Text Fill. Open both pictures, say what is different, and write WORKS if it is the right change.
 - **FILE CHANGED** lists the exact values before and after. If they are the right values, the button WORKS. "The file did not change" after a full action means NOTHING, if the setup was right.
@@ -251,3 +249,13 @@ The list file has one Case for each button: name, content to start with, tab, st
 - A grey button gets GREY OK or NOT BUILT, not NOT SURE. Two shapes are in the setup `shapes`, so "no second object" is not a reason either.
 
 **New order of work:** finish the tab you are on with this tool. Then do all NOT SURE buttons in PreseW again with it, tab by tab, before the rest of the order in section 9. Write the changed values in "What happened".
+
+## 12. The whole plan, in this order
+
+1. **Buttons (now).** Press every button of all three programs and write your own conclusions. Another AI then presses the doubtful ones and compares. It may ask you to press some again: those are listed in `results/PRESS-AGAIN.md`, if that file exists. Press them again with the setup described there and give your own answer.
+2. **Code (later).** When the buttons are confirmed, you write all the code for the confirmed faults. Do not start by yourself. New instructions for this stage will be written here first.
+3. **Names and crashes (last).** When the code is finished:
+   - Find every place where a user can still see an old program or company name: window titles, menus, tooltips, boxes, messages, file properties, templates, the author name in new files, web addresses, the installer, shortcuts, and folder names. The old names may appear only in the credits. Write down each place.
+   - Look for code that can crash, hang, lose work or fail without a message. Write down each place, how to make it happen, and how sure you are.
+
+If the buttons of one stage are finished and the next stage is not open yet, say so in `PROGRESS.md`. Do not write DONE before a person or the checking AI has confirmed the buttons.

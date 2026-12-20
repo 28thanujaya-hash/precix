@@ -1,3 +1,3 @@
 # PreciX button check
 
-No additional buttons checked yet. Existing Claude lists must be compared before starting.
+Nothing pressed yet. Read the start of PROMPT.md and section 9 again before you begin: every button on every tab is pressed here, and the conclusions are your own.

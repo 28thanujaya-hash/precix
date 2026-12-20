@@ -1,3 +1,7 @@
+# READ FIRST (20 December, 2 PM)
+
+PROMPT.md has changed. Read its first page and section 9 again. `prezop.md` and `precix.md` are empty on purpose. After PreseW, press every button on every tab in PrezoP and then in PreciX, also the grey ones, and reach your own conclusions. There are no earlier lists to compare with or begin from. Any older line below that says so is cancelled.
+
 # Progress
 
 Status: not finished. PreseW Table Layout is complete. PreseW Picture Format is complete for this pass: 33 live controls have result rows. Next: Shape Format; 5 Shape Format buttons have initial results.
@@ -9,8 +13,8 @@ Started again 20 Dec 2026, 9:30 AM. Free memory later rose above 700 MB. Read `P
 ## Handover
 
 - Continue with PreseW Shape Format, then Chart Design, Format (chart), SmartArt Design, Equation and Outlining. After those, do the PreseW NOT SURE retests and specified disagreement retests from section 9.
-- Then PrezoP: begin with “Not pressed yet” and retest NOT SURE buttons using real choices.
-- Then PreciX: begin with buttons missing from the two Claude lists.
+- Then PrezoP: every button, from the first tab.
+- Then PreciX: every button, from the first tab.
 - Keep all work inside this folder, avoid owner windows and check memory before starting an app.
 
 Picture Format complete for this pass: 33 live controls have rows in esults/presew.md. The two grey grouping controls are Grey OK for a single selected picture. Next: finish Shape Format (live inventory saved; five buttons tested), then Chart Design, Format (chart), SmartArt Design, Equation and Outlining. Remaining NOT SURE buttons and requested retests still need the section 9 follow-up.
@@ -160,3 +164,13 @@ Draw/Design/Layout retest batches: Color WORKS; #E97132 was stored and the new s
 Results headings are now split into Review, View, Developer, Help, Header & Footer and Table Design, as required. Totals still match all 550 PreseW table rows. Next unresolved areas by ribbon order: Home Format, Layout Hyphenation, Review, then contextual tabs; keep testing in batches of five.
 
 Review retest batches 1–2: Previous and Next comment navigation WORKS after adding comments on two separate words; the caret moved between the comment anchors. Translate and Block Authors stayed grey with selected text and are NOT BUILT. Reviewing Pane did not appear after two presses and is NOTHING. Thesaurus remains NOT SURE after no synonym pane appeared. Tracked-change navigation still needs a clearer selected-change indicator. Next continue Review uncertainty, then Developer and Help.
+
+Picture Format repair retest batches 1–2: Alt Text, Rotate, Shape Height, Shape Width, Selection Pane, Position, Wrap Text, Align and Bring Forward were tested with pictures in the Picture Format tab and recorded with their own screenshot paths. The picture Color row was restored to the prior Sepia test. I am correcting other cross-tab rows by section before more retests.
+
+Shape Format retest batch 1: Shape Fill and Shape Outline WORKS with explicit colors, Quick Styles WORKS with Intense, and Format Object opens a real pane with fill/line/layout controls. Shape Effects opened a Shadow submenu but needs one actual offset choice. These updates are scoped to the Shape Format section; continue with Text Fill/Outline, Alt Text, and object positioning in this tab.
+
+Shape Format retest batch 2: Shape Effects WORKS after choosing Shadow > Offset: Bottom Right. Format Object WORKS after opening its pane and changing outline width to 3 points. Text Fill visibly changed text to orange. Text Outline changed the text to bold blue, but a separate outline edge was not clear and remains NOT SURE. Text Effects still needs a shadow offset choice. These Shape Format row edits are tab-scoped.
+
+Shape Format retest batch 3: Size and Position WORKS after height changed from 72 to 3 points; Alt Text WORKS when marking the shape decorative; Text Effects WORKS with a visible bottom-right shadow. Draw Text Box changed the existing rectangle into a text box rather than adding a separate one, so it is WRONG. Styles now exposes eight named choices and needs a choice. I also restored the Outlining Promote row, which a repeated button name had overwritten.
+
+Shape Format retest batch 4: Styles WORKS after choosing Solid Accent; the text changed visibly. Shape Height and Shape Width changed to 288 and 360 points. Wrap Text changed from inFrontOfText to square. Position showed named corner/edge options and changed the anchor, but no specific named position was chosen, so it remains NOT SURE.
