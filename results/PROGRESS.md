@@ -63,3 +63,9 @@ Home retest batch 2: Bullets options, Multilevel List options and Sort are WORKS
 Home retest batch 3: Font settings and Phonetic Guide are now WORKS. Font settings changed the selected word to 18 pt bold; Phonetic Guide stored “vih-zit-ers” as a ruby reading. The dialogs closed when Enter was used in their input fields, and the saved document values confirm both actions.
 
 Home retest batch 4: Show/Hide ¶, Justify, both text directions and Shading options are now WORKS. View marks changed to true, justification was applied to the long paragraph, bidi changed in both directions, and #156082 was applied as shading.
+
+Home retest batch 4: Borders added a visible bottom line; More opened the style gallery and Heading 1 changed the paragraph style. Paragraph settings and Paragraph Tools still need a real value/choice. Next also repeat Next row with a style choice.
+
+Home retest batch 5: Paragraph settings now applies Spacing after 12; Paragraph Tools removed repeated spaces; Next row showed more styles and applied Heading 2. All three are WORKS with saved page/document evidence.
+
+Home retest batch 6: Copy inserted the copied word at the new caret, Paste options applied Merge Formatting, and Clipboard settings opened a pane containing the copied word. Find still needs a query choice; Format still needs a confirmed formatting change.

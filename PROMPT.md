@@ -233,6 +233,12 @@ The list file has one Case for each button: name, content to start with, tab, st
 
 - The steps and what they do are written at the top of `tools/steps.ps1`. The contents you can start with are in `tools/setups-presew.ps1`, `setups-prezop.ps1` and `setups-precix.ps1`. Read both before you start. If you need other content, add it to a copy in `roots`, or use `Run 'command' @{...}; Mark` at the start of the steps. `Mark` is important: it starts the comparison after your extra setup.
 - First run with `Names` to see the real choices. Then run again and choose one by its name, or by its number with `PickNew`.
+- **Faults in our own setup that looked like broken buttons** (Claude pressed these again):
+  - LaTeX: in single quotes write one backslash, `TypeText '\frac{1}{2} '`, with a space at the end, in an empty equation. Two backslashes make plain text.
+  - Different First Page: the change is `sections[0].props.titlePage: False => True`. The headers list does not change. That is WORKS.
+  - Rules opens a menu (If, Merge Record, Next Record, Skip Record If). Use `Names` after the click, then choose Next Record.
+  - Eraser in a table: Word's Eraser also merges two cells when you click the border between them. Do that, then look for the merged cell.
+  - Before you write NOTHING, read the whole FILE CHANGED list, not only the part you expected to change.
 - **THE PAGE PICTURE CHANGED** means the page looks different although the file list shows nothing new. This happens with text effects such as Text Fill. Open both pictures, say what is different, and write WORKS if it is the right change.
 - **FILE CHANGED** lists the exact values before and after. If they are the right values, the button WORKS. "The file did not change" after a full action means NOTHING, if the setup was right.
 - **SCREEN STATE** and **NOW ON SCREEN** show panes, boxes and view changes. Use them for buttons that should not change the file.
