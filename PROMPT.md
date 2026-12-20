@@ -167,3 +167,15 @@ You stopped in PreseW, Table Layout, after Eraser. Continue there. Do not press 
 **Light on the laptop**
 - The laptop has only 8 GB of memory. Run one app at a time, close it after each list, and never start a second one. Before you start an app, look at the free memory. If it is under 700 MB, wait two minutes and look again.
 - Claude is fixing PreseW in its own folder. Keep testing the copies in `apps`.
+
+**Too many NOT SURE results in Table Layout.** The table was empty, so nothing could be seen. This is a setup fault, not a button fault. For every tab, put real content in first:
+- Tables: words in every cell, rows of different heights and columns of different widths. For Merge Cells select two cells first. For Table Row Height and Table Column Width type a new number and press Enter, then measure the cell in the picture. For Repeat Header Rows use a table longer than one page.
+- Then do the NOT SURE buttons in Table Layout again, in step 2 of the order above.
+- Opening a box is not enough for WORKS. Fill in the box, press OK, and check what changed.
+
+**PrezoP: give your own verdict.** Another Claude filled in `results/prezop.md` (the rows with pictures in `roots/c-pz1-...`). The owner wants your verdict before anything is changed there. When you come to PrezoP:
+- Press again every button marked ERROR, WRONG, MESSAGE ONLY (32 buttons) and NOT SURE (129 buttons). Make your own setup with real content. Do not copy the earlier answer.
+- Write each one in a new file, `results/prezop-verdict.md`, with these columns: Tab | Button | Claude said | Codex says | What I set up | What happened | Screenshot file. Do not change Claude's rows in `prezop.md`.
+- Then press the buttons listed as "Not pressed yet" and add them to `prezop.md`.
+
+**Before you write WRONG, check your own setup.** Example: Cross-reference in PreseW was marked WRONG because the caption text showed twice. The caret was still at the end of the caption itself, so the second text was the reference. `select.text` had not found the sentence. Always check that each setup command answered ok, and look at the picture from before the press.

@@ -1,5 +1,24 @@
 # PreseW button check
 
+## Picture Format
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Corrections | Change picture sharpness or contrast | Inserted the sample picture; opened Corrections and chose Sharpen | The Corrections menu showed six choices and closed after Sharpen; picture state changed | WORKS | `roots/presew-picture-format-03/shots/01-Corrections-a.png`, `01-Corrections-menu.png`, `01-Corrections-b.png` | Not checked |
+| Color | Change picture color | Inserted the sample picture; opened Color and chose Sepia | The Color menu showed saturation and color choices; it closed after Sepia and the picture changed | WORKS | `roots/presew-picture-format-03/shots/02-Color-a.png`, `02-Color-menu.png`, `02-Color-b.png` | Not checked |
+| Transparency | Set picture transparency | Inserted the sample picture; chose 50% | The picture changed to 50% transparency | WORKS | `roots/presew-picture-format-03/shots/03-Transparency-a.png`, `03-Transparency-menu.png`, `03-Transparency-b.png` | Not checked |
+| Artistic Effects | Apply a picture effect | Inserted the sample picture; opened Artistic Effects and tried Blur | The menu opened, but the script did not find Blur to choose it | NOT SURE | `roots/presew-picture-format-04/shots/01-ArtisticEffects-a.png`, `01-ArtisticEffects-menu.png`, `01-ArtisticEffects-b.png` | Not checked |
+| Picture Effects | Apply an effect such as a shadow | Inserted the sample picture; chose Shadow | The effects menu showed Shadow, Reflection, Glow, Soft Edges and Bevel. It closed after Shadow | WORKS | `roots/presew-picture-format-04/shots/02-PictureEffects-a.png`, `02-PictureEffects-menu.png`, `02-PictureEffects-b.png` | Not checked |
+| Compress Pictures... | Reduce picture file size | Inserted the sample picture and pressed Compress Pictures... | The command was accepted; no status message appeared | NOT SURE | `roots/presew-picture-format-04/shots/03-CompressPictures-a.png`, `03-CompressPictures-b.png` | Not checked |
+| Change Picture | Replace the selected picture | Inserted the sample picture and pressed Change Picture | The app reported: “bad parameters: path or data required” | ERROR | `roots/presew-picture-format-04/shots/04-ChangePicture-a.png`, `04-ChangePicture-b.png` | Not checked |
+| Reset Picture | Restore the picture to its original state | Inserted the sample picture and pressed Reset Picture | The command was accepted; no status message appeared | NOT SURE | `roots/presew-picture-format-04/shots/05-ResetPicture-a.png`, `05-ResetPicture-b.png` | Not checked |
+| Alt Text | Add words that describe the picture | Inserted the sample picture and pressed Alt Text | The command was accepted; no status message appeared | NOT SURE | `roots/presew-picture-format-05/shots/02-AltText-a.png`, `02-AltText-b.png` | Not checked |
+| Position | Choose the picture's page position | Inserted the sample picture and pressed Position | The document state changed; the menu choice was not recorded | NOT SURE | `roots/presew-picture-format-05/shots/03-Position-a.png`, `03-Position-b.png` | Not checked |
+| Wrap Text | Choose how text flows around the picture | Inserted the sample picture and pressed Wrap Text | No status or visible change was recorded | NOT SURE | `roots/presew-picture-format-05/shots/04-WrapText-a.png`, `04-WrapText-b.png` | Not checked |
+| Rotate | Turn the picture | Inserted the sample picture and pressed Rotate | No status or visible change was recorded | NOT SURE | `roots/presew-picture-format-05/shots/05-Rotate-a.png`, `05-Rotate-b.png` | Not checked |
+
+The remaining Picture Format buttons are not checked yet; see `results/PROGRESS.md`.
+
 ## Home
 
 | Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
