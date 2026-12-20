@@ -74,7 +74,10 @@ pub(crate) fn render(wb: &Workbook, si: usize, sp: &Sparkline, (w, h): (f32, f32
         v => vec![v.as_f64()],
     };
     let col = sp.color.resolve(&wb.theme).unwrap_or([0x2B, 0x7C, 0xD3]);
-    gridcraft_chart::render_sparkline(sp.kind, &vals, [col[0], col[1], col[2], 255], sp.markers, w, h)
+    let mut prims = gridcraft_chart::render_sparkline(sp.kind, &vals, [col[0], col[1], col[2], 255], sp.markers, w, h);
+    let points = gridcraft_chart::PointColors::of(&sp.points, |c| c.resolve(&wb.theme).map(|[r, g, b]| [r, g, b, 255]));
+    prims.extend(gridcraft_chart::render_sparkline_points(sp.kind, &vals, &points, sp.markers, w, h));
+    prims
 }
 
 /// `v` rounded to 1/64 px. A cell's on-screen width is the difference of its two edges, so it

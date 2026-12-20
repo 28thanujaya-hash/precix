@@ -152,6 +152,8 @@ pub(crate) struct QuadrantPaint<'a> {
     pub(crate) tokens: &'a Tokens,
     /// The row to tint, when "Highlight the active cell's row" is on.
     pub(crate) active_row: Option<u32>,
+    /// The column tinted by Focus Cell.
+    pub(crate) active_col: Option<u32>,
     /// Laid-out sparklines kept between frames.
     pub(crate) sparks: crate::sparkcache::Sparks<'a>,
 }

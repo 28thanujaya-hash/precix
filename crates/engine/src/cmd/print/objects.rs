@@ -252,6 +252,8 @@ fn draw_sparklines(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, b: &Bloc
         let (x, y, w, h) = b.drawn_rect(RangeRef::cell(sp.cell));
         let (wpx, hpx) = (w / b.k, h / b.k);
         let mut prims = gridcraft_chart::render_sparkline_vector(sp.kind, &vals, [color[0], color[1], color[2], 255], sp.markers, wpx, hpx);
+        let points = gridcraft_chart::PointColors::of(&sp.points, |c| rgb_of(c, wb).map(|[r, g, b]| [r, g, b, 255]));
+        prims.extend(gridcraft_chart::render_sparkline_points(sp.kind, &vals, &points, sp.markers, wpx, hpx));
         if sh.right_to_left {
             for prim in &mut prims {
                 match prim {

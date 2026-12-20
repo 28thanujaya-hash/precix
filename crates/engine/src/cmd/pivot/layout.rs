@@ -293,6 +293,48 @@ pub(super) fn change_source(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
+/// Draws the report again at another cell of its sheet and clears where it was.
+pub(super) fn move_to(s: &mut Session, p: &Json) -> Result<Json> {
+    let to = str_param(p, "to").ok_or_else(|| bad("pivot.move", "missing `to`"))?;
+    let at = gridcraft_core::RangeRef::parse(to.trim()).ok_or_else(|| bad("pivot.move", format!("not a cell: `{to}`")))?.start;
+    update(s, p, move |pt, _, _| {
+        pt.anchor = at;
+        Ok(json!({"to": at.a1()}))
+    })
+}
+
+pub(super) fn rename(s: &mut Session, p: &Json) -> Result<Json> {
+    let name = str_param(p, "name").map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| bad("pivot.rename", "missing `name`"))?.to_string();
+    let (si, pi) = find_pivot(s, p)?;
+    let taken = s
+        .doc()?
+        .wb
+        .sheets
+        .iter()
+        .enumerate()
+        .any(|(i, sh)| sh.pivots.iter().enumerate().any(|(j, x)| (i, j) != (si, pi) && x.name.eq_ignore_ascii_case(&name)));
+    if taken {
+        return Err(other("A PivotTable with that name already exists."));
+    }
+    edit(s, |cx| {
+        let Some((sheet, old)) = cx.wb.sheet(si).and_then(|sh| sh.pivots.get(pi).map(|pt| (sh.name.clone(), pt.name.clone()))) else {
+            return Err(other("There's no such PivotTable."));
+        };
+        let linked = |c: &Chart| c.pivot.as_deref().is_some_and(|l| pv::links_to(l, &sheet, &old));
+        for i in 0..cx.wb.sheets.len() {
+            if cx.wb.sheet(i).is_some_and(|sh| sh.charts.iter().any(linked)) {
+                for c in cx.sheet_mut(i)?.charts.iter_mut().filter(|c| linked(c)) {
+                    c.pivot = Some(pv::chart_link(&sheet, &name));
+                }
+            }
+        }
+        if let Some(pt) = cx.sheet_mut(si)?.pivots.get_mut(pi) {
+            pt.name = name.clone();
+        }
+        Ok(json!({"name": name}))
+    })
+}
+
 pub(super) fn delete(s: &mut Session, p: &Json) -> Result<Json> {
     let (si, pi) = find_pivot(s, p)?;
     edit(s, |cx| {

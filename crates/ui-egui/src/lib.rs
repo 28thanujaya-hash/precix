@@ -133,6 +133,12 @@ pub struct UiState {
     /// Tint the active cell's whole row (File ▸ Options ▸ General), on every sheet and workbook, so
     /// the eye keeps its place across a wide table. A preference: nothing goes into the file.
     pub highlight_active_row: bool,
+    /// View › Focus Cell: tint the active cell's whole row and column.
+    #[serde(default)]
+    pub focus_cell: bool,
+    /// Review › Hide Ink: leave out the pen strokes when drawing the sheet.
+    #[serde(default)]
+    pub hide_ink: bool,
     /// AutoSave (the title-bar switch): save saved-to-file .xlsx workbooks shortly after every
     /// change. A preference like the rest of this struct — it stays on across restarts (#1901).
     pub autosave: bool,
@@ -186,6 +192,8 @@ impl Default for UiState {
             autocomplete: true,
             edit_directly_in_cells: true,
             highlight_active_row: false,
+            focus_cell: false,
+            hide_ink: false,
             autosave: false,
             recent: vec![],
             keytip_invoke: None,

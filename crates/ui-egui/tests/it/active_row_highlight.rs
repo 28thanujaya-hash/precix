@@ -148,3 +148,19 @@ fn with_frozen_panes_the_band_crosses_the_frozen_columns() {
     assert_eq!(bands.len(), 2, "the frozen columns' pane and the scrolling one: {bands:?}");
     assert_eq!(bands[0].top(), bands[1].top());
 }
+
+/// View › Focus Cell tints the column as well as the row.
+#[test]
+fn focus_cell_tints_the_row_and_the_column() {
+    let mut h = harness(book("C5"));
+    h.state_mut().run("view.focusCell", json!({"on": true})).unwrap();
+    h.run_steps(2);
+    let bands = tinted(&h);
+    assert_eq!(bands.len(), 2, "{bands:?}");
+    let app = h.state();
+    let sheet = app.session.active().unwrap().wb.active().unwrap();
+    let geo = Geo::new(sheet, app.grid.rect.unwrap(), app.view().scroll);
+    let cell = geo.cell_rect(sheet, CellRef::parse("C5").unwrap());
+    assert_eq!((bands[0].top(), bands[0].bottom()), (cell.top(), cell.bottom()));
+    assert_eq!((bands[1].left(), bands[1].right()), (cell.left(), cell.right()));
+}

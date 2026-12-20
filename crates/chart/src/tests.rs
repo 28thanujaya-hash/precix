@@ -2657,3 +2657,23 @@ fn narrow_style_9_bars_retain_visible_fill() {
         assert!(narrow_bars.iter().all(Option::is_none), "Narrow style 9 bars must omit the 1 px white outline: {narrow_bars:?}");
     }
 }
+
+#[test]
+fn sparkline_points_pick_out_the_right_values() {
+    let vals = [Some(3.0), Some(-2.0), None, Some(9.0), Some(4.0)];
+    let on = |c: u8| Some([c, 0, 0, 255]);
+    let points = crate::PointColors { first: on(1), last: on(2), high: on(3), low: on(4), negative: on(5), markers: None };
+    let fills = |kind| -> Vec<u8> {
+        crate::render_sparkline_points(kind, &vals, &points, false, 60.0, 16.0)
+            .iter()
+            .filter_map(|p| match p {
+                Prim::Circle { fill: Some(c), .. } | Prim::Rect { fill: Some(c), .. } => Some(c[0]),
+                _ => None,
+            })
+            .collect()
+    };
+    // First, lowest (which is also the negative one), highest, last.
+    assert_eq!(fills(SparklineKind::Line), [1, 4, 3, 2]);
+    assert_eq!(fills(SparklineKind::Column), [1, 4, 3, 2]);
+    assert!(crate::render_sparkline_points(SparklineKind::Line, &vals, &crate::PointColors::default(), true, 60.0, 16.0).is_empty());
+}

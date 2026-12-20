@@ -304,6 +304,8 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
                 ("view.animations", "Animations", "{on?: bool} (toggles without it) → {on}"),
                 ("options.autoComplete", "Enable AutoComplete for cell values", "{on?: bool} (toggles without it) → {on}"),
                 ("options.editDirectlyInCells", "Edit cells on double-click", "{on?: bool} (toggles without it) → {on}"),
+                ("view.focusCell", "Focus Cell", "{on?: bool} (toggles without it) tints the active cell's row and column → {on}"),
+                ("review.hideInk", "Hide Ink", "{on?: bool} (toggles without it) → {on}"),
                 ("options.highlightActiveRow", "Highlight the active cell's row", "{on?: bool} (toggles without it) → {on}"),
                 (
                     "options.agents",

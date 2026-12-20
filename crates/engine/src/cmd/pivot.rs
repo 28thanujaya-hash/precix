@@ -29,7 +29,7 @@ mod params;
 use charts::{insert_pivot_chart, recommended};
 use create::{insert_pivot, options, show_details, summarize_table};
 use fields::{add_field, calculated_field, fields, list, move_field, remove_field, value_settings};
-use layout::{change_source, collapse, delete, filter, grand_totals, group, layout, refresh, refresh_all, sort};
+use layout::{change_source, collapse, delete, filter, grand_totals, group, layout, move_to, refresh, refresh_all, rename, sort};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -221,6 +221,24 @@ pub fn specs() -> Vec<CommandSpec> {
             "{pivot?, enableShowDetails?: bool (Data › Enable show details: off, Show Details and double-clicking a value cell list no records)} → {enableShowDetails}",
             has_doc,
             options
+        ),
+        cmd!(
+            "pivot.move",
+            "Move PivotTable",
+            ["PivotTable Analyze", "Actions"],
+            None,
+            "{pivot?, to: \"D3\" (the new top-left cell of the report body on its sheet), replace?: bool} → {range}",
+            has_doc,
+            move_to
+        ),
+        cmd!(
+            "pivot.rename",
+            "PivotTable Name",
+            ["PivotTable Analyze", "PivotTable"],
+            None,
+            "{pivot?, name} → {name}. Its PivotCharts stay linked.",
+            has_doc,
+            rename
         ),
         cmd!(
             "pivot.delete",

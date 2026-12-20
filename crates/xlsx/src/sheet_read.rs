@@ -13,7 +13,7 @@ use gridcraft_formula::Expr;
 use gridcraft_model::{
     AutoFilter, Cell, CfOperator, CfRule, CfValueKind, Comment, CondFormat, EditRange, ErrorStyle, FilterCriterion, Formula, Hyperlink, LineInfo,
     NoteBox, NoteCorner, NotePrintMode, Orientation, PageOrder, PasswordHash, Sheet, SheetProtection, Sparkline, SparklineAxis, SparklineEmpty,
-    SparklineGroup, SparklineKind, Style, Table, TableColumn, TotalsFn, Validation, ValidationKind, XmlColumnPr,
+    SparklineGroup, SparklineKind, SparklineMark, SparklinePoints, Style, Table, TableColumn, TotalsFn, Validation, ValidationKind, XmlColumnPr,
 };
 
 use crate::IoError;
@@ -1209,6 +1209,15 @@ fn read_sparkline_group(cx: &Ctx<'_>, group: &El, sheet: &mut Sheet) {
     };
     let color = group.child("colorSeries").map(|c| read_color(c, &cx.palette)).unwrap_or_default();
     let markers = group.flag("markers", false);
+    let mark = |flag: &str, color: &str| SparklineMark { on: group.flag(flag, false), color: group.child(color).map(|c| read_color(c, &cx.palette)) };
+    let points = SparklinePoints {
+        first: mark("first", "colorFirst"),
+        last: mark("last", "colorLast"),
+        high: mark("high", "colorHigh"),
+        low: mark("low", "colorLow"),
+        negative: mark("negative", "colorNegative"),
+        markers: group.child("colorMarkers").map(|c| read_color(c, &cx.palette)),
+    };
     let axis = |kind, manual| match group.attr(kind) {
         Some("individual") => Some(SparklineAxis::Individual),
         Some("group") => Some(SparklineAxis::Group),
@@ -1232,7 +1241,7 @@ fn read_sparkline_group(cx: &Ctx<'_>, group: &El, sheet: &mut Sheet) {
     for member in members.kids("sparkline") {
         let source = member.child("f").map(|f| f.text.trim().to_string()).unwrap_or_default();
         if let Some(cell) = member.child("sqref").and_then(|q| CellRef::parse(q.text.trim())) {
-            sheet.sparklines.push(Sparkline { cell, source, kind, color, markers, group: Some(settings) });
+            sheet.sparklines.push(Sparkline { cell, source, kind, color, markers, group: Some(settings), points });
         }
     }
     // Old GridCraft files and newly authored sparklines use a one-member gap group.

@@ -1215,11 +1215,18 @@ impl Dialog {
                 let placement = params.get("placement").and_then(Json::as_str).unwrap_or("overCells");
                 let mut dialog = Dialog::form(
                     "insertPicture",
-                    if placement == "cell" { "Place Picture in Cell" } else { "Place Picture over Cells" },
+                    match (params.get("replace"), placement) {
+                        (Some(_), _) => "Change Picture",
+                        (None, "cell") => "Place Picture in Cell",
+                        (None, _) => "Place Picture over Cells",
+                    },
                     "insert.picture",
                     vec![],
                     json!({"path": "", "placement": placement, "at": active}),
                 );
+                if let Some(id) = params.get("replace") {
+                    dialog.values.insert("replace".into(), id.clone());
+                }
                 dialog.view_target = app.view_key();
                 dialog
             }

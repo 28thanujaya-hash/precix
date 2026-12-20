@@ -471,7 +471,7 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
             continue;
         }
         let p = painter.with_clip_rect(*clip);
-        let active_row = app.ui.highlight_active_row.then_some(sel.active.row);
+        let active_row = (app.ui.highlight_active_row || app.ui.focus_cell).then_some(sel.active.row);
         paint_quadrant(QuadrantPaint {
             painter: &p,
             geo,
@@ -484,6 +484,7 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
             label_hit,
             tokens: t,
             active_row,
+            active_col: app.ui.focus_cell.then_some(sel.active.col),
             sparks: crate::sparkcache::Sparks::of(app, wb),
         });
         paint_selection(SelectionPaintInput { painter: &p, geo, sheet: sh, selection: sel, outline, tokens: t, app, rows: *rows, cols: *cols });

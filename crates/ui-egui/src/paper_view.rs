@@ -162,7 +162,7 @@ pub(crate) fn paint_pages(input: PagePaintInput<'_>, cf: &mut CfCache, label_hit
         }
         painted += 1;
         let pc = p.with_clip_rect(clip);
-        let active_row = app.ui.highlight_active_row.then_some(sel.active.row);
+        let active_row = (app.ui.highlight_active_row || app.ui.focus_cell).then_some(sel.active.row);
         grid::paint_quadrant(grid::QuadrantPaint {
             painter: &pc,
             geo,
@@ -175,6 +175,7 @@ pub(crate) fn paint_pages(input: PagePaintInput<'_>, cf: &mut CfCache, label_hit
             label_hit,
             tokens: t,
             active_row,
+            active_col: app.ui.focus_cell.then_some(sel.active.col),
             sparks: crate::sparkcache::Sparks::of(app, wb),
         });
         if !pg.is_data_page(i, j) {

@@ -30,7 +30,7 @@ pub use resolve::{
     default_palette, formula_is_volatile, formula_is_volatile_with, has_volatile_name, has_volatile_series, has_volatile_series_with, resolve,
     series_color,
 };
-pub use sparkline::{render_sparkline, render_sparkline_vector};
+pub use sparkline::{PointColors, render_sparkline, render_sparkline_points, render_sparkline_vector};
 
 /// Straight (non-premultiplied) RGBA colour.
 pub type Rgba = [u8; 4];

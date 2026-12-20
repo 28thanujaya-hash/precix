@@ -2599,3 +2599,24 @@ fn a_saved_report_whose_lines_moved_is_left_unstyled_on_open() {
     assert!(styled_header(&mut s, [&a6, &a5]), "so does one whose items are in another order");
     assert!(!styled_header(&mut s, [&a5, "East Total"]), "a report with another line where an item goes is left as saved");
 }
+
+#[test]
+fn move_draws_the_report_elsewhere_and_rename_keeps_its_chart() {
+    let mut s = sales();
+    s.execute("insert.pivotTable", json!({"rows": ["Region"], "values": ["Sales"]})).unwrap();
+    s.execute("insert.pivotChart", json!({})).unwrap();
+    let (before, label) = (pt(&s), text(&s, "A4"));
+    s.execute("pivot.move", json!({"pivot": before.name, "to": "F10"})).unwrap();
+    let after = pt(&s);
+    let shift = |r: u32| r + after.last_range.unwrap().start.row - before.last_range.unwrap().start.row;
+    assert_eq!(after.last_range.unwrap().start.col, 5);
+    assert_eq!(text(&s, &CellRef::new(shift(3), 5).a1()), label);
+    assert_eq!(val(&s, "A4"), Value::Empty, "the old place is clear");
+
+    s.execute("pivot.rename", json!({"pivot": before.name, "name": "Regions"})).unwrap();
+    assert_eq!(pt(&s).name, "Regions");
+    let d = s.doc().unwrap();
+    let chart = d.wb.sheets.iter().flat_map(|sh| sh.charts.iter()).find_map(|c| c.pivot.clone()).unwrap();
+    assert!(chart.contains("Regions"), "{chart}");
+    assert!(s.execute("pivot.rename", json!({"pivot": "Regions", "name": " "})).is_err());
+}

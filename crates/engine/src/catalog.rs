@@ -324,6 +324,8 @@ pub const CATALOG: &[(&str, &str, &str, &str)] = &[
     ("pivot.group", "PivotTable Analyze", "Group", "Group Field"),
     ("pivot.collapse", "PivotTable Analyze", "Active Field", "Collapse Field"),
     ("pivot.delete", "PivotTable Analyze", "Actions", "Clear All"),
+    ("pivot.move", "PivotTable Analyze", "Actions", "Move PivotTable"),
+    ("pivot.rename", "PivotTable Analyze", "PivotTable", "PivotTable Name"),
 ];
 
 /// Distinct catalog ids.

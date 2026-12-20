@@ -27,7 +27,10 @@ pub use chart::{build_chart, chart_kind, recommend_charts, scatter_x_from_first,
 use chart::{chart_delete, chart_set, chart_switch, insert_chart};
 use cond_format::{add_cf, clear_cf, insert_icon, manage_cf};
 use links::{comment, delete_comment, insert_link, open_link, reply_comment, resolve_comment, show_note};
-use objects::{delete_object, insert_picture, insert_shape, insert_sparkline, move_object, set_anchor_mode, shape_set_kind, shape_set_text};
+use objects::{
+    alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_in_cell, reset_picture, set_anchor_mode,
+    shape_set_kind, shape_set_text,
+};
 use table::{format_as_table, insert_table, table_convert, table_flag, table_rename, table_style, table_total_fn};
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -122,7 +125,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Sparklines",
             ["Insert", "Sparklines"],
             None,
-            "{range: \"B2:M2\", location: \"N2\", type?: line|column|winLoss, markers?, color?: hex} or {update: true, type?, markers?, color?: hex} on the sparkline in the active cell",
+            "{range: \"B2:M2\", location: \"N2\", type?: line|column|winLoss, markers?, color?: hex} or {update: true, type?, markers?, color?: hex, markerColor?: hex, first?: bool, last?: bool, high?: bool, low?: bool, negative?: bool, pointColor?: hex} on the sparkline in the active cell",
             has_doc,
             insert_sparkline
         ),
@@ -168,6 +171,33 @@ pub fn specs() -> Vec<CommandSpec> {
             shape_set_kind
         ),
         cmd!("object.delete", "Delete Object", [], None, "{kind: chart|image|shape|slicer|equation|control, id}", has_doc, delete_object),
+        cmd!(
+            "object.altText",
+            "Alt Text",
+            ["Shape Format", "Accessibility"],
+            None,
+            "{id, text} describes a picture for people who cannot see it; without `text` it returns the description → {text}",
+            has_doc,
+            alt_text
+        ),
+        cmd!(
+            "picture.reset",
+            "Reset Picture",
+            ["Picture Format", "Adjust"],
+            None,
+            "{id} gives a picture back the size it had when it was inserted → {width, height}",
+            has_doc,
+            reset_picture
+        ),
+        cmd!(
+            "picture.placeInCell",
+            "Place in Cell",
+            ["Picture Format", "Adjust"],
+            None,
+            "{id} moves a floating picture into the cell under its top-left corner → {cell}",
+            has_doc,
+            picture_in_cell
+        ),
         cmd!(
             "object.move",
             "Move Object",

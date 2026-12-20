@@ -13,8 +13,8 @@ use craft_xlsx::{
 use gridcraft_core::{CellError, CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value};
 use gridcraft_model::{
     Cell, CfOperator, CfRule, CfValueKind, Color, CondFormat, ErrorStyle, FilterCriterion, Formula, LineInfo, NoteBox, NoteCorner, Orientation,
-    PageOrder, Sheet, Sparkline, SparklineAxis, SparklineEmpty, SparklineKind, Style, Table, TotalsFn, Validation, ValidationKind, Workbook,
-    default_icon_thresholds, icon_count,
+    PageOrder, Sheet, Sparkline, SparklineAxis, SparklineEmpty, SparklineKind, SparklineMark, SparklinePoints, Style, Table, TotalsFn, Validation,
+    ValidationKind, Workbook, default_icon_thresholds, icon_count,
 };
 
 use crate::drawing::{Obj, image_content_type, image_ext};
@@ -421,8 +421,29 @@ fn write_sparkline_group(s: &mut String, sheet: &Sheet, first: &Sparkline, membe
     if first.markers {
         s.push_str(r#" markers="1""#);
     }
+    let points = &first.points;
+    for (mark, flag) in [(points.high, "high"), (points.low, "low"), (points.first, "first"), (points.last, "last"), (points.negative, "negative")] {
+        if mark.on {
+            let _ = write!(s, r#" {flag}="1""#);
+        }
+    }
     let color = if first.color == Color::Auto { r#"rgb="FF376092""#.to_string() } else { color_attrs(&first.color) };
-    let _ = write!(s, "><x14:colorSeries {color}/><x14:sparklines>");
+    let _ = write!(s, "><x14:colorSeries {color}/>");
+    // In the order the schema asks for.
+    let of = |mark: SparklineMark| mark.color.or(mark.on.then_some(SparklinePoints::HIGHLIGHT));
+    for (color, name) in [
+        (of(points.negative), "colorNegative"),
+        (points.markers, "colorMarkers"),
+        (of(points.first), "colorFirst"),
+        (of(points.last), "colorLast"),
+        (of(points.high), "colorHigh"),
+        (of(points.low), "colorLow"),
+    ] {
+        if let Some(color) = color.filter(|c| *c != Color::Auto) {
+            let _ = write!(s, "<x14:{name} {}/>", color_attrs(&color));
+        }
+    }
+    s.push_str("<x14:sparklines>");
     for member in members {
         let src = if member.source.contains('!') {
             member.source.clone()
