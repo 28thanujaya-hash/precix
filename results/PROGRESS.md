@@ -1,8 +1,12 @@
-# READ FIRST (20 December, 2 PM)
+# READ FIRST (20 December, 2:30 PM)
 
-PROMPT.md has changed. Read its first page, section 9 and section 12 again. Then do results/PRESS-AGAIN.md before PrezoP. `prezop.md` and `precix.md` are empty on purpose. After PreseW, press every button on every tab in PrezoP and then in PreciX, also the grey ones, and reach your own conclusions. There are no earlier lists to compare with or begin from. Any older line below that says so is cancelled.
+Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read results/START-HERE-GEMINI.md: it says exactly which buttons are finished and where to begin. Where the older lines below say something else, START-HERE-GEMINI.md wins.
 
-# Progress
+## Gemini
+
+Last tab finished: none yet. Next: part 1 of START-HERE-GEMINI.md, first tab in the list.
+
+# Progress of Codex (finished, keep as a record)
 
 Status: not finished. PreseW Table Layout is complete. PreseW Picture Format is complete for this pass: 33 live controls have result rows. Next: Shape Format; 5 Shape Format buttons have initial results.
 

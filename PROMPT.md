@@ -10,6 +10,8 @@ The owner is not a programmer. Write the report in short, simple English.
 
 **The owner's rule: your findings are your own.** Press every button on every tab of all three programs yourself, and reach your own conclusion. Nobody gives you a list of buttons that work or do not work, and you must not look for one. Judge only by what you set up, pressed and saw. Others will check your conclusions afterwards.
 
+**Are you taking over from another AI?** Read `results/START-HERE-GEMINI.md` next. It says which buttons are finished and where you begin. Do not press the finished ones again.
+
 ## 1. The one rule that matters most
 
 **Check the purpose of the button, not only that it can be pressed.**
