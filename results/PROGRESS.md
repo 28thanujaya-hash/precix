@@ -1,6 +1,6 @@
 # READ FIRST (20 December, 2 PM)
 
-PROMPT.md has changed. Read its first page and section 9 again. `prezop.md` and `precix.md` are empty on purpose. After PreseW, press every button on every tab in PrezoP and then in PreciX, also the grey ones, and reach your own conclusions. There are no earlier lists to compare with or begin from. Any older line below that says so is cancelled.
+PROMPT.md has changed. Read its first page, section 9 and section 12 again. Then do results/PRESS-AGAIN.md before PrezoP. `prezop.md` and `precix.md` are empty on purpose. After PreseW, press every button on every tab in PrezoP and then in PreciX, also the grey ones, and reach your own conclusions. There are no earlier lists to compare with or begin from. Any older line below that says so is cancelled.
 
 # Progress
 
@@ -174,3 +174,5 @@ Shape Format retest batch 2: Shape Effects WORKS after choosing Shadow > Offset:
 Shape Format retest batch 3: Size and Position WORKS after height changed from 72 to 3 points; Alt Text WORKS when marking the shape decorative; Text Effects WORKS with a visible bottom-right shadow. Draw Text Box changed the existing rectangle into a text box rather than adding a separate one, so it is WRONG. Styles now exposes eight named choices and needs a choice. I also restored the Outlining Promote row, which a repeated button name had overwritten.
 
 Shape Format retest batch 4: Styles WORKS after choosing Solid Accent; the text changed visibly. Shape Height and Shape Width changed to 288 and 360 points. Wrap Text changed from inFrontOfText to square. Position showed named corner/edge options and changed the anchor, but no specific named position was chosen, so it remains NOT SURE.
+
+Shape Format retest batch 5: Align Left changed the selected object's horizontal anchor from column to margin. Send Backward changed wrap from inFrontOfText to behindText. Bring Forward showed no saved layer change and remains NOT SURE; Rotate opened its choices but still needs one explicit choice. Group confirmed both shapes inside one group. Next: finish Rotate, then continue unresolved PreseW buttons in ribbon order.
