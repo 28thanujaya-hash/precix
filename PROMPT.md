@@ -143,3 +143,27 @@ A small helper on this laptop sends the `.md` files in `results` to GitHub every
 ## 8. When are you finished
 
 You are finished when every button on every tab of all three apps has one result word, `SUMMARY.md` adds up, and `PROGRESS.md` says DONE. Until then keep going, without asking questions. If something blocks you, write it in `PROGRESS.md`, skip it, and go to the next button.
+
+## 9. Carry on from 20 December
+
+You stopped in PreseW, Table Layout, after Eraser. Continue there. Do not press again what already has a result, except where this section says so.
+
+**Order**
+1. PreseW: the rest of Table Layout (Delete, Insert Above, Insert Below, Insert Left, Insert Right, and all after them). Then Picture Format, Shape Format, Chart Design, Format (chart), SmartArt Design, Equation, Outlining.
+2. PreseW: look again at the buttons marked NOT SURE. Change the setup so that the result can be seen, then give a clear word. If you still cannot tell after two tries, leave NOT SURE and go on.
+3. PreseW: press these again with a careful setup, because Claude and you did not agree: Group (two shapes with wrapping "In Front of Text"), Cross-reference (one press of Insert only), Repeating Section, Different First Page (a file with two pages in one section), Rules (open the menu).
+4. PrezoP, from the first tab to the last.
+5. PreciX, from the first tab to the last. Begin with the buttons that are not in the two `claude-precix` files.
+
+**Buttons to judge like Word**
+- Equation with words selected turns those words into maths. That is right, and it is WORKS. With nothing selected it must put a new equation in the file.
+- Table Eraser waits for a click on a border and then joins the two cells. Click a border and judge what happens then.
+- Indent and Spacing in Layout, and Document Info, must let the user choose a number or a choice. If they only act at once, write NO CHOICE.
+
+**How to write it down**
+- Give every tab its own `## Tab name` heading in the results file. Many PreseW tabs after Mailings are under the Mailings heading now: put the missing headings in, and do not change the rows.
+- In "What I set up" and "What happened", write exactly what you selected, what you pressed and what changed. Different AIs judged the same button differently, so the owner will decide from your words and pictures.
+
+**Light on the laptop**
+- The laptop has only 8 GB of memory. Run one app at a time, close it after each list, and never start a second one. Before you start an app, look at the free memory. If it is under 700 MB, wait two minutes and look again.
+- Claude is fixing PreseW in its own folder. Keep testing the copies in `apps`.
