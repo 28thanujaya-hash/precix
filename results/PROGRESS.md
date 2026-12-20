@@ -1,12 +1,12 @@
 # Progress
 
-Status: not finished. PreseW, Table Layout context tab. Ten new results are saved after the five earlier rows. Next: Merge Cells, Split Cells, Split Table, AutoFit and Height.
+Status: not finished. PreseW Table Layout has 34 results saved in this check, plus the five earlier results. Next: Picture Format. Table Layout inventory showed no other button controls beyond the listed ones; Height and Width are spinner inputs rather than buttons.
 
 Started again 20 Dec 2026, 9:30 AM. Continue with section 9 of PROMPT.md.
 
 ## Handover
 
-- Complete PreseW Table Layout and its remaining context tabs first.
-- Then do PrezoP from the first tab onward, prioritizing “Not pressed yet” and retesting NOT SURE results with real choices.
-- Then do PreciX from buttons missing in the Claude before/after files.
-- Do not touch owner windows or anything outside this folder. Check memory before starting an app.
+- Continue PreseW with Picture Format, Shape Format, Chart Design, Format (chart), SmartArt Design, Equation and Outlining. Then revisit NOT SURE and the specific retests listed in section 9.
+- Then PrezoP: begin with “Not pressed yet” and retest NOT SURE buttons using real choices.
+- Then PreciX: begin with buttons missing from the two Claude lists.
+- Keep all work inside this folder, avoid owner windows and check memory before starting an app.
