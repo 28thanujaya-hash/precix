@@ -2,17 +2,54 @@
 
 ## PreseW
 
-- Checked: 320 (WORKS 175, MESSAGE ONLY 3, ERROR 0, NO CHOICE 0, WRONG 3, NOTHING 13, GREY OK 1, NOT BUILT 2, REPEAT 8, NOT SURE 115)
+- Checked: 330 (WORKS 185, MESSAGE ONLY 3, ERROR 0, NO CHOICE 0, WRONG 3, NOTHING 13, GREY OK 1, NOT BUILT 2, REPEAT 8, NOT SURE 115)
 - Not WORKS or GREY OK: Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options, Font Color options, Font settings, Bullets options, Multilevel List options, Phonetic Guide, Sort, Show/Hide ¶, Justify, Left-to-Right Text Direction, Right-to-Left Text Direction, Shading, Shading options, Borders, Paragraph settings, Paragraph Tools, More, Next row, Styles settings, Find, Paste options, Copy, Format, Clipboard settings, Fonts, Options, Font Color, Add-ins, Editor, Dictate (message only), Shapes, Table, Pictures, Icons, Diagram, Chart, 3D Models, Link, Bookmark, Cross-reference, Comment, Quick Parts, Decorative Text, Drop Cap, Date & Time, Object, Equation (wrong), Equation options, Online Videos... (message only), Select (Draw), Lasso, Pencil, Color, Thickness, Drawing Canvas, Ink to Math, Ink Replay, Colors, Effects, Set as Default, Page Color, Page Borders, Text Direction, Margins, Orientation, Size, Columns, Breaks, Hyphenation, Page Setup settings, Indent Right, Spacing After, Position, Wrap Text, Bring Forward, Send Backward, Align, Group (nothing), Group options (nothing), Table of Contents, Add Text, Update Table, Insert Endnote, Show Notes (nothing), Footnotes settings (repeat), Researcher (message only), Cross-reference (wrong), Highlight Merge Fields (nothing), Rules (nothing), First (repeat), Previous (repeat), Next (repeat), Last (repeat), Update Labels (wrong), Spelling & Grammar (not sure), Thesaurus (not sure), Read Aloud (not sure), Check Accessibility (not sure), Translate (not sure), Language (not sure), Previous (not sure), Next (not sure), All Markup (not sure), Reviewing Pane (not sure), Tracking (repeat), Tracking settings (repeat), Previous (not sure), Next (not sure), Compare (not sure), Block Authors (not sure), Protect (repeat), Hide Ink (not sure), Markdown (not built), Vertical (not sure), Side to Side (not sure), Repeating Section Content Control (nothing), Add/Edit Citation (not sure), Add Note (not sure), Move Past Citation (not sure), Add/Edit Bibliography (not sure), Refresh (not sure), Document Preferences (not sure), Unlink Citations (not sure), Help (not sure), Check for Updates (not sure), Community Discord (not sure), Header (nothing), Footer (nothing), Page Number (nothing), Quick Parts (nothing), Previous (Header & Footer: nothing), Next (Header & Footer: nothing), Different First Page (nothing), Pictures (not sure), Online Pictures (not sure), Header Position from Top (not sure), Footer Position from Bottom (not sure), Banded Columns (not sure), Table Design: Shading options (not sure), Table Design: Borders (not sure), Table Design: Border Painter (not sure).
 - Still to be built: Ink to Math (stayed grey with a selected handwritten math expression); Markdown (stayed grey with a document open).
 - Not checked yet: Table Layout and remaining PreseW context tabs; all PrezoP tabs; unchecked PreciX buttons and later tabs.
 
 ## PrezoP
 
-- Checked: 0.
-- Not WORKS or GREY OK: None checked, Table Design: Shading options (not sure), Table Design: Borders (not sure), Table Design: Border Painter (not sure).
-- Still to be built: None confirmed.
-- Not checked yet: Table Layout and remaining PreseW context tabs; all PrezoP tabs; unchecked PreciX buttons and later tabs.
+- Checked: 255 by Claude, not finished (WORKS 91, MESSAGE ONLY 22, ERROR 3, WRONG 7, REPEAT 3, NOT SURE 129)
+- Broken, message only or repeated:
+
+- Home: Design Ideas - ERROR. The pane opened. Then PrezoP closed by itself when the next new file was made. The same happened from the Design tab (graphics error "Dimension X is zero")
+- Insert: 3D Models - MESSAGE ONLY. Says a 3D model file cannot be placed yet
+- Insert: Cameo - MESSAGE ONLY. Says a camera picture is not part of this editor
+- Insert: Object… - MESSAGE ONLY. Says it is not in this app
+- Insert: Screen Recording… - MESSAGE ONLY. Says it is not in this app
+- Draw: Black Pen - REPEAT. Same pen, colour and width as Pen
+- Draw: Ink Replay - MESSAGE ONLY. Says playing the ink back is not in this app
+- Draw: Ink Help - WRONG. Opens the command search box, not help. It then hides the other buttons
+- Design: Design Ideas - ERROR. The pane opened. Then PrezoP closed by itself when the next new file was made. The same happened from the Home tab
+- Transitions: AnimationTransitionGallery - REPEAT. Programmer name on the button. Opens the same transitions as More
+- Slide Show and Record: Always Use Subtitles (Slide Show) - MESSAGE ONLY. Says subtitles are not in this app
+- Slide Show and Record: Keep Slides Updated (Slide Show) - MESSAGE ONLY. Says it is not in this app
+- Slide Show and Record: Rehearse with Coach (Slide Show) - MESSAGE ONLY. Says it is not in this app
+- Slide Show and Record: Screen Recording (Record) - MESSAGE ONLY. Says it is not in this app
+- Slide Show and Record: Clear Recording (Record) - MESSAGE ONLY. Says there is no recording in this app
+- Slide Show and Record: Preview (Record) - MESSAGE ONLY. Says there is no recording in this app
+- Slide Show and Record: Reset to Cameo (Record) - MESSAGE ONLY. Says a camera picture is not part of this editor
+- Slide Show and Record: Save as Show (Record) - WRONG. Opens the normal Export box set to PDF. There is no choice to save a show file
+- Slide Show and Record: Export to Video (Record) - WRONG. Opens the normal Export box set to PDF. There is no video choice, only an animated GIF
+- Review: Previous - ERROR. Shows programmer words: "invalid parameters for comment.prev: no more comments"
+- Review: Delete - WRONG. No comment was selected, and it deleted both comments at once. Undo brought them back
+- Review: Mark All as Read - WRONG. It marked both comments as resolved, not as read
+- Review: Show Changes - MESSAGE ONLY. Says it is not in this app
+- View: Move Split - MESSAGE ONLY. Says there is no split in this app to move
+- View: Grid Settings… - REPEAT. Opens the same box as Grid Options
+- View: Macros - MESSAGE ONLY. Says a macro runner is not in this app
+- View: Switch Windows - WRONG. It opened a second window. It should list the open windows
+- View: Arrange All - MESSAGE ONLY. Says it is not in this app
+- View: Cascade - MESSAGE ONLY. Says it is not in this app
+- Help: Contact Support - MESSAGE ONLY. Says it is not in this app
+- Help: Feedback - MESSAGE ONLY. Says it is not in this app
+- Help: Show Training - MESSAGE ONLY. Says it is not in this app
+- Help: What's New - MESSAGE ONLY. Says it is not in this app
+- Help: Get PowerPoint Mobile App - MESSAGE ONLY. Says it is not in this app
+- Help: Help - WRONG. Opens the command search box, not a help page
+
+- NOT SURE: 129, listed in prezop.md. Most only need a menu choice.
+- Not checked yet: see the list at the end of prezop.md.
 
 ## PreciX
 
@@ -20,3 +57,6 @@
 - Not WORKS or GREY OK: None checked in this run, Table Design: Shading options (not sure), Table Design: Borders (not sure), Table Design: Border Painter (not sure).
 - Still to be built: None confirmed.
 - Not checked yet: Table Layout and remaining PreseW context tabs; all PrezoP tabs; unchecked PreciX buttons and later tabs.
+
+
+
