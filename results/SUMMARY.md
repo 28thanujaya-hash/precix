@@ -68,3 +68,5 @@
 
 
 - Picture Format not WORKS or GREY OK: Artistic Effects (not sure), Compress Pictures... (not sure), Change Picture (error), Reset Picture (not sure), Alt Text (not sure), Position (not sure), Wrap Text (not sure), Rotate (not sure), Icon Color (not sure), Change (not sure), Reset (not sure), Styles (not sure), Border (not sure), PictureStylesGallery (not sure), Picture Border (not sure), Picture... (not sure), Align (not sure), Shape Height (not sure), Shape Width (not sure), Crop (not sure), Tab Selector: Left Tab (not sure), Remove Background (not sure).
+
+- Shape Format was checked from the live ribbon: 34 controls. Results: WORKS 4, GREY OK 2, NOT SURE 28. The two Group controls were grey with one shape selected. Not WORKS or GREY OK: Shape Fill, Shape Outline, Shape Effects, Quick Styles, Format Object..., Size and Position, Edit Shape, Alt Text, Styles, Text Fill, Text Outline, Text Effects, Text Direction, Align Text, Create Link, Position, Wrap Text, Align, Bring Forward, Send Backward, Shape Width, Shape Height, Rotation, Top left corner, Top right corner, Top edge, Tab Selector: Left Tab.

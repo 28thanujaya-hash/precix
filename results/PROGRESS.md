@@ -17,3 +17,5 @@ Picture Format complete for this pass: 33 live controls have rows in esults/pre
 
 
 
+
+Shape Format complete in this pass: all 34 live controls have rows in `results/presew.md` and screenshots under `roots/presew-shape-*`. Four controls visibly did their job; Group and Group options were grey with only one shape selected. The remaining 28 are NOT SURE because the test setup or helper did not show a completed outcome. Next: Chart Design, then Format (chart), SmartArt Design, Equation and Outlining. Then redo earlier NOT SURE items and required disagreements per PROMPT.md section 9.
