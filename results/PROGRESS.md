@@ -69,3 +69,7 @@ Home retest batch 4: Borders added a visible bottom line; More opened the style 
 Home retest batch 5: Paragraph settings now applies Spacing after 12; Paragraph Tools removed repeated spaces; Next row showed more styles and applied Heading 2. All three are WORKS with saved page/document evidence.
 
 Home retest batch 6: Copy inserted the copied word at the new caret, Paste options applied Merge Formatting, and Clipboard settings opened a pane containing the copied word. Find still needs a query choice; Format still needs a confirmed formatting change.
+
+Home retest batch 7: Find opened the Navigation pane but the helper typed into the wrong search box; Format did not confirm painting onto the destination word; Fonts expanded a family without applying one; Options showed font sizes but none was chosen; Font Color was pressed after its target was already orange. These five remain NOT SURE and will be retried with the correct field or target.
+
+Home retest batch 8: Find now searches the document and showed a result; Fonts applied Arial; Options applied 18 pt; Font Color applied the preset orange to a second word. These four NOT SURE rows are now WORKS. Format remains NOT SURE because selecting the destination through the setup command did not show a formatting change.
