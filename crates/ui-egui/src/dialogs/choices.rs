@@ -72,6 +72,37 @@ pub(super) fn open(app: &mut SheetApp, name: &str, params: &Json) -> Option<Dial
                 json!({"pivot": pivot.name, "source": pivot.source}),
             )
         }
+        "altText" => {
+            let id = app.selected_object.filter(|o| o.kind == gridcraft_engine::model::ObjKind::Image)?.id;
+            let alt = app.session.active()?.wb.active()?.images.iter().find(|i| i.id == id)?.alt.clone();
+            Dialog::form(
+                "altText",
+                "Alt Text",
+                "object.altText",
+                vec![Text { key: "text", label: "Describe this picture for someone who cannot see it:" }],
+                json!({"id": id, "text": alt}),
+            )
+        }
+        "pivotMove" => {
+            let pivot = active_pivot(app)?;
+            Dialog::form(
+                "pivotMove",
+                "Move PivotTable",
+                "pivot.move",
+                vec![Ref { key: "to", label: "Location:" }],
+                json!({"pivot": pivot.name, "to": pivot.anchor.a1()}),
+            )
+        }
+        "pivotName" => {
+            let pivot = active_pivot(app)?;
+            Dialog::form(
+                "pivotName",
+                "PivotTable Name",
+                "pivot.rename",
+                vec![Text { key: "name", label: "PivotTable Name:" }],
+                json!({"pivot": pivot.name, "name": pivot.name}),
+            )
+        }
         "pivotOptions" => {
             let pivot = active_pivot(app)?;
             Dialog::form(

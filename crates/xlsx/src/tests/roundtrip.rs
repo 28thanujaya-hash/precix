@@ -355,6 +355,12 @@ fn sample() -> Workbook {
         color: Color::Rgb(0x112233),
         markers: true,
         group: None,
+        points: SparklinePoints {
+            high: SparklineMark { on: true, color: Some(Color::Rgb(0x00AA00)) },
+            negative: SparklineMark { on: true, color: Some(Color::Rgb(0xD00000)) },
+            markers: Some(Color::Rgb(0x445566)),
+            ..Default::default()
+        },
     });
     s.tables.push(Table {
         id: 1,
@@ -1233,6 +1239,7 @@ fn cross_sheet_rules_are_written_in_the_x14_extension() {
         color: Color::Auto,
         markers: false,
         group: None,
+        points: Default::default(),
     });
     let bytes = write_xlsx(&wb).unwrap();
     let (xml, _) = sheet1_xml(&bytes);
@@ -2150,6 +2157,7 @@ fn solid_data_bar_survives_with_sparklines_and_gradient_neighbours() {
         color: Color::Rgb(0x376092),
         markers: false,
         group: None,
+        points: Default::default(),
     });
     let bytes = write_xlsx(&wb).unwrap();
     // x14 cfvo values are `xm:f` children; a `val` attribute there is not valid x14.

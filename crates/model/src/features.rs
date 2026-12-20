@@ -1386,6 +1386,40 @@ pub struct Sparkline {
     pub markers: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<SparklineGroup>,
+    /// The points shown in a colour of their own, and the colour of the markers.
+    #[serde(default, skip_serializing_if = "SparklinePoints::is_plain")]
+    pub points: SparklinePoints,
+}
+
+/// One kind of point a sparkline can pick out (its highest value, its first, …).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SparklineMark {
+    pub on: bool,
+    /// `None`: [`SparklinePoints::HIGHLIGHT`].
+    pub color: Option<Color>,
+}
+
+/// The highlighted points of a sparkline (Sparkline › Show).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SparklinePoints {
+    pub first: SparklineMark,
+    pub last: SparklineMark,
+    pub high: SparklineMark,
+    pub low: SparklineMark,
+    pub negative: SparklineMark,
+    /// The markers of a line sparkline. `None`: the line's own colour.
+    pub markers: Option<Color>,
+}
+
+impl SparklinePoints {
+    /// The colour of a highlighted point that names none.
+    pub const HIGHLIGHT: Color = Color::Rgb(0xD0_00_00);
+
+    pub fn is_plain(&self) -> bool {
+        *self == SparklinePoints::default()
+    }
 }
 
 /// Saved settings for one XLSX sparkline group (MS-XLSX CT_SparklineGroup).

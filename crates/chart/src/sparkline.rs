@@ -1,6 +1,6 @@
 //! In-cell sparklines.
 
-use gridcraft_model::SparklineKind;
+use gridcraft_model::{Color, SparklineKind, SparklineMark, SparklinePoints};
 
 use crate::render::{DOWN, MIN_BAR_PX, finalize};
 use crate::resolve::MAX_POINTS;
@@ -15,6 +15,96 @@ pub fn render_sparkline(kind: SparklineKind, values: &[Option<f64>], color: Rgba
 /// Draws a sparkline for vector output, keeping each column or win/loss bar's geometry when zoomed.
 pub fn render_sparkline_vector(kind: SparklineKind, values: &[Option<f64>], color: Rgba, markers: bool, w: f32, h: f32) -> Vec<Prim> {
     render(kind, values, color, markers, w, h, false)
+}
+
+/// The colours of a sparkline's highlighted points; `None` for a kind that is not highlighted.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PointColors {
+    pub first: Option<Rgba>,
+    pub last: Option<Rgba>,
+    pub high: Option<Rgba>,
+    pub low: Option<Rgba>,
+    pub negative: Option<Rgba>,
+    pub markers: Option<Rgba>,
+}
+
+impl PointColors {
+    /// The colours of `points`, with document colours resolved by `resolve`.
+    pub fn of(points: &SparklinePoints, resolve: impl Fn(Color) -> Option<Rgba>) -> PointColors {
+        let of = |mark: &SparklineMark| mark.on.then(|| resolve(mark.color.unwrap_or(SparklinePoints::HIGHLIGHT)).unwrap_or([0xD0, 0, 0, 255]));
+        PointColors {
+            first: of(&points.first),
+            last: of(&points.last),
+            high: of(&points.high),
+            low: of(&points.low),
+            negative: of(&points.negative),
+            markers: points.markers.and_then(&resolve),
+        }
+    }
+}
+
+/// The highlighted points of a sparkline, to draw over what [`render_sparkline`] returned for the
+/// same values and box: a dot on a line, the bar itself in a column or win/loss sparkline.
+pub fn render_sparkline_points(kind: SparklineKind, values: &[Option<f64>], points: &PointColors, markers: bool, w: f32, h: f32) -> Vec<Prim> {
+    if *points == PointColors::default() || !(w.is_finite() && h.is_finite()) || w < 1.0 || h < 1.0 || w > 1e6 || h > 1e6 {
+        return vec![];
+    }
+    let vals = values.get(..MAX_POINTS).unwrap_or(values);
+    let n = vals.len();
+    let clean = |v: &Option<f64>| v.filter(|x| x.is_finite()).map(|x| x.clamp(-1e300, 1e300));
+    let (lo, hi) = vals.iter().filter_map(clean).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| (lo.min(x), hi.max(x)));
+    if !lo.is_finite() {
+        return vec![];
+    }
+    let first = vals.iter().position(|v| clean(v).is_some());
+    let last = vals.iter().rposition(|v| clean(v).is_some());
+    let line = kind == SparklineKind::Line;
+    let win = kind == SparklineKind::WinLoss;
+    let marker = points.markers.filter(|_| line && (markers || n == 1));
+    // Where two kinds meet, the highest and lowest value win, then the ends, then the negatives.
+    let color_of = |j: usize, v: f64| {
+        points
+            .high
+            .filter(|_| v == hi)
+            .or(points.low.filter(|_| v == lo))
+            .or(points.first.filter(|_| Some(j) == first))
+            .or(points.last.filter(|_| Some(j) == last))
+            .or(points.negative.filter(|_| v < 0.0))
+    };
+    let pad = (h * 0.1).clamp(0.5, 2.0);
+    let (x0, y0, iw, ih) = (pad, pad, (w - 2.0 * pad).max(0.5), (h - 2.0 * pad).max(0.5));
+    let mut out = Vec::new();
+    if line {
+        let span = hi - lo;
+        let r = (h * 0.08).clamp(1.0, 3.0);
+        let step = (n / 500).max(1);
+        for (j, v) in vals.iter().enumerate() {
+            let Some(v) = clean(v) else { continue };
+            let Some(color) = color_of(j, v).or(marker.filter(|_| j % step == 0)) else { continue };
+            let cx = if n > 1 { x0 + j as f32 / (n - 1) as f32 * iw } else { x0 + iw / 2.0 };
+            let f = if span > 0.0 { ((v - lo) / span) as f32 } else { 0.5 };
+            out.push(Prim::Circle { cx, cy: y0 + ih - f * ih, r, fill: Some(color), stroke: None });
+        }
+    } else {
+        let slot = iw / n as f32;
+        let bw = (slot * 0.8).max(MIN_BAR_PX);
+        let (lo0, hi0) = if win { (-1.0, 1.0) } else { (lo.min(0.0), hi.max(0.0)) };
+        let span = hi0 - lo0;
+        let fy = |v: f64| if span > 0.0 { y0 + ih - ((v - lo0) / span) as f32 * ih } else { y0 + ih };
+        let base = fy(0.0);
+        for (j, v) in vals.iter().enumerate() {
+            let Some(v) = clean(v) else { continue };
+            let Some(color) = color_of(j, v) else { continue };
+            if win && v == 0.0 {
+                continue;
+            }
+            let top = fy(if win { v.signum() } else { v });
+            let x = x0 + j as f32 * slot + (slot - bw) / 2.0;
+            let (y, h) = (top.min(base), (top - base).abs().max(0.5));
+            out.push(Prim::Rect { x, y, w: bw, h, fill: Some(color), stroke: None, radius: 0.0 });
+        }
+    }
+    finalize(out, w, h)
 }
 
 fn render(kind: SparklineKind, values: &[Option<f64>], color: Rgba, markers: bool, w: f32, h: f32, merge_dense_bars: bool) -> Vec<Prim> {

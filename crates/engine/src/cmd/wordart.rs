@@ -96,7 +96,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Format WordArt",
             [],
             None,
-            "{id: WordArt id, style?, text?, fontSize?, bold?, italic?, fill?: hex, outline?: hex|false, outlineWidth?, shadow?: hex|bool}",
+            "{id: WordArt, text box or shape id, style?, text?, fontSize?, bold?, italic?, fill?: hex, outline?: hex|false, outlineWidth?, shadow?: hex|bool}",
             has_doc,
             set_word_art
         ),
@@ -220,8 +220,12 @@ fn set_word_art(s: &mut Session, p: &Json) -> Result<Json> {
     let sheet = d.wb.active_sheet();
     let sh = d.wb.active().ok_or_else(|| bad("wordArt.set", "no such WordArt"))?;
     let current = sh.shapes.iter().find(|x| x.id == id).ok_or_else(|| bad("wordArt.set", "no such WordArt"))?;
-    if current.kind != ShapeKind::WordArt {
-        return Err(bad("wordArt.set", "the shape is not WordArt"));
+    // The text of an ordinary shape or text box takes the same fill, outline and shadow.
+    if !matches!(
+        current.kind,
+        ShapeKind::WordArt | ShapeKind::TextBox | ShapeKind::Rectangle | ShapeKind::RoundedRectangle | ShapeKind::Ellipse | ShapeKind::Triangle
+    ) {
+        return Err(bad("wordArt.set", "this shape has no text"));
     }
     if sh.is_protected() {
         return Err(EngineError::Other(PROTECTED.into()));

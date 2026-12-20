@@ -324,6 +324,14 @@ impl SheetApp {
                 self.ui.highlight_active_row = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.highlight_active_row);
                 Ok(json!({"on": self.ui.highlight_active_row}))
             }
+            "view.focusCell" => {
+                self.ui.focus_cell = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.focus_cell);
+                Ok(json!({"on": self.ui.focus_cell}))
+            }
+            "review.hideInk" => {
+                self.ui.hide_ink = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.hide_ink);
+                Ok(json!({"on": self.ui.hide_ink}))
+            }
             "view.interfaceScale" => {
                 // `{"percent": 125}` or `{"percent": "auto"}`; out-of-range values are clamped.
                 let percent = match p.get("percent") {

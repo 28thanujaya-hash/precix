@@ -179,7 +179,7 @@ fn pivot_chart_without_a_pivot_offers_one_and_charts_it() {
 /// What the app cannot do yet stays on the ribbon, grey, so the missing work can be seen.
 #[test]
 fn unbuilt_features_stay_on_the_ribbon_in_grey() {
-    for (tab, label) in [("Home", "Office Clipboard"), ("Insert", "High Point"), ("Page Layout", "Effects"), ("View", "Split"), ("Help", "Feedback")]
+    for (tab, label) in [("Home", "Office Clipboard"), ("Insert", "Forms"), ("Page Layout", "Effects"), ("View", "Split"), ("Help", "Show Training")]
     {
         let h = on_tab(sales(), tab, None);
         let button = h.get_by_role_and_label(egui::accesskit::Role::Button, label);
@@ -227,4 +227,23 @@ fn no_button_leaves_the_ribbon() {
         missing.extend(labels.into_iter().filter(|label| !shown.contains(&plain(label))).map(|label| format!("{tab}|{label}")));
     }
     assert!(missing.is_empty(), "left the ribbon:\n{}", missing.join("\n"));
+}
+
+/// Sparkline › Show: High Point marks the highest value in its own colour, and a second press takes it off.
+#[test]
+fn high_point_and_marker_color_change_the_sparkline() {
+    let mut s = sales();
+    s.execute("insert.sparkline", json!({"range": "C2:C4", "location": "H2", "type": "line"})).unwrap();
+    s.execute("selection.set", json!({"range": "H2"})).unwrap();
+    let mut h = on_tab(s, "Insert", None);
+    let points = |h: &Harness| h.state().session.active().unwrap().wb.active().unwrap().sparklines[0].points;
+    assert!(points(&h).is_plain());
+    click(&mut h, "High Point");
+    assert!(points(&h).high.on && !points(&h).low.on);
+    click(&mut h, "High Point");
+    assert!(!points(&h).high.on);
+    click(&mut h, "Marker Color");
+    click(&mut h, "Green");
+    assert_eq!(points(&h).markers, gridcraft_engine::model::Color::from_hex("#70AD47"));
+    assert!(h.state().session.active().unwrap().wb.active().unwrap().sparklines[0].markers, "the markers show");
 }

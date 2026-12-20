@@ -546,3 +546,46 @@ fn align_refuses_ids_that_are_not_an_array() {
     s.execute("arrange.group", json!({"kind": "shape"})).unwrap();
     assert_eq!((anchor_of(&s, shape), anchor_of(&s, equation)), before, "nothing moved");
 }
+
+/// Picture Format: a changed picture keeps its place, Reset gives its first size back, and Place in
+/// Cell moves it into the cell under its corner.
+#[test]
+fn picture_tools_change_reset_and_place_in_a_cell() {
+    let png = |w: u32, h: u32| {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(w, h).write_to(&mut out, image::ImageFormat::Png).unwrap();
+        crate::io::base64_encode(out.get_ref())
+    };
+    let mut s = Session::new();
+    s.new_workbook();
+    let id = s.execute("insert.picture", json!({"base64": png(40, 20), "at": "C3", "alt": "logo"})).unwrap()["image"].clone();
+    let picture = |s: &Session| s.doc().unwrap().wb.active().unwrap().images[0].clone();
+    s.execute("insert.picture", json!({"base64": png(40, 40), "replace": id})).unwrap();
+    let now = picture(&s);
+    assert_eq!((now.anchor.cell.a1(), now.anchor.width, now.anchor.height, now.alt.as_str()), ("C3".into(), 40.0, 40.0, "logo"));
+
+    s.execute("object.move", json!({"kind": "image", "id": id, "width": 200, "height": 10})).unwrap();
+    s.execute("picture.reset", json!({"id": id})).unwrap();
+    assert_eq!((picture(&s).anchor.width, picture(&s).anchor.height), (40.0, 40.0));
+    s.execute("object.altText", json!({"id": id, "text": "Our logo"})).unwrap();
+    assert_eq!(s.execute("object.altText", json!({"id": id})).unwrap()["text"], "Our logo");
+
+    assert_eq!(s.execute("picture.placeInCell", json!({"id": id})).unwrap()["cell"], "C3");
+    let sheet = s.doc().unwrap().wb.active().unwrap();
+    assert!(sheet.images.is_empty());
+    assert_eq!(sheet.cell_pictures.get(&at("C3")).map(|p| p.alt.clone()), Some("Our logo".into()));
+}
+
+/// Shape Format: the words of an ordinary shape take a fill, an outline and a shadow.
+#[test]
+fn shape_text_takes_colours_and_a_shadow() {
+    let mut s = Session::new();
+    s.new_workbook();
+    let id = s.execute("insert.shape", json!({"kind": "rectangle", "text": "Hi"})).unwrap()["shape"].clone();
+    s.execute("wordArt.set", json!({"id": id, "fill": "#FF0000", "outline": "#00FF00", "shadow": true})).unwrap();
+    let f = s.doc().unwrap().wb.active().unwrap().shapes[0].format.clone();
+    assert_eq!(f.text_color, Some(gridcraft_model::Color::Rgb(0xFF0000)));
+    assert!(f.text_outline.is_some() && f.text_shadow.is_some());
+    let line = s.execute("insert.shape", json!({"kind": "line"})).unwrap()["shape"].clone();
+    assert!(s.execute("wordArt.set", json!({"id": line, "fill": "#FF0000"})).is_err());
+}

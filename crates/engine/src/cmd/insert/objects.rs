@@ -22,21 +22,43 @@ pub(super) fn insert_sparkline(s: &mut Session, p: &Json) -> Result<Json> {
         });
         let markers = bool_param(p, "markers");
         let color = str_param(p, "color").and_then(Color::from_hex);
+        let marker_color = str_param(p, "markerColor").and_then(Color::from_hex);
+        let point_color = str_param(p, "pointColor").and_then(Color::from_hex);
+        let [first, last, high, low, negative] = ["first", "last", "high", "low", "negative"].map(|key| bool_param(p, key));
         return edit(s, |cx| {
-            let line = cx
-                .sheet_mut(sheet)?
-                .sparklines
-                .iter_mut()
-                .find(|x| x.cell == cell)
-                .ok_or_else(|| bad("insert.sparkline", "no sparkline in the active cell"))?;
-            if let Some(k) = kind {
-                line.kind = k;
-            }
-            if let Some(m) = markers {
-                line.markers = m;
-            }
-            if let Some(c) = color {
-                line.color = c;
+            let lines = &mut cx.sheet_mut(sheet)?.sparklines;
+            let group =
+                lines.iter().find(|x| x.cell == cell).ok_or_else(|| bad("insert.sparkline", "no sparkline in the active cell"))?.group.map(|g| g.id);
+            // The sparklines of a group share their settings, on screen and in the file.
+            for line in lines.iter_mut().filter(|x| x.cell == cell || (group.is_some() && x.group.map(|g| g.id) == group)) {
+                if let Some(k) = kind {
+                    line.kind = k;
+                }
+                if let Some(m) = markers {
+                    line.markers = m;
+                }
+                if let Some(c) = color {
+                    line.color = c;
+                }
+                if let Some(c) = marker_color {
+                    line.points.markers = Some(c);
+                    line.markers = true;
+                }
+                let points = &mut line.points;
+                for (mark, on) in [
+                    (&mut points.first, first),
+                    (&mut points.last, last),
+                    (&mut points.high, high),
+                    (&mut points.low, low),
+                    (&mut points.negative, negative),
+                ] {
+                    if let Some(on) = on {
+                        mark.on = on;
+                        if point_color.is_some() {
+                            mark.color = point_color;
+                        }
+                    }
+                }
             }
             Ok(json!({"cell": cell.a1()}))
         });
@@ -53,7 +75,15 @@ pub(super) fn insert_sparkline(s: &mut Session, p: &Json) -> Result<Json> {
     edit(s, |cx| {
         let sh = cx.sheet_mut(sheet)?;
         sh.sparklines.retain(|x| x.cell != loc);
-        sh.sparklines.push(Sparkline { cell: loc, source: src.clone(), kind, color: Color::Theme(4, 0), markers, group: None });
+        sh.sparklines.push(Sparkline {
+            cell: loc,
+            source: src.clone(),
+            kind,
+            color: Color::Theme(4, 0),
+            markers,
+            group: None,
+            points: Default::default(),
+        });
         Ok(Json::Null)
     })
 }
@@ -71,6 +101,22 @@ pub(super) fn insert_picture(s: &mut Session, p: &Json) -> Result<Json> {
         s.ui_requests.push(crate::UiRequest::Dialog("insertPicture".into(), json!({"placement": placement})));
         return ok();
     };
+    // Change Picture: the new picture takes the place, the width and the description of the old one.
+    if let Some(id) = u32_param(p, "replace") {
+        let (sheet, o) = object_param(s, &json!({"kind": "image", "id": id}), "insert.picture")?;
+        if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.is_protected()) {
+            return Err(EngineError::Other(PROTECTED.into()));
+        }
+        let mime = validate_cell_picture(&data)?;
+        let (w, h) = crate::io::image_size(&data).unwrap_or((320, 240));
+        return edit(s, |cx| {
+            let image = find_image(cx.sheet_mut(sheet)?, o.id)?;
+            image.anchor.height = image.anchor.width * h.max(1) as f32 / w.max(1) as f32;
+            image.data = data.into();
+            image.mime = mime.into();
+            Ok(json!({"image": id}))
+        });
+    }
     if placement == "cell" {
         let mime = validate_cell_picture(&data)?;
         let d = s.doc()?;
@@ -287,6 +333,65 @@ fn object_param(s: &Session, p: &Json, cmd: &str) -> Result<(usize, ObjRef)> {
     // A locked form control on a protected sheet stays as it is.
     crate::cmd::controls::check_objects_unlocked(s, sheet, kind, &[id])?;
     Ok((sheet, o))
+}
+
+fn find_image(sh: &mut gridcraft_model::Sheet, id: u32) -> Result<&mut Image> {
+    sh.images.iter_mut().find(|i| i.id == id).ok_or_else(|| bad("picture", "no such picture"))
+}
+
+/// The picture `id` names on the active sheet, when the sheet lets its objects change.
+fn picture_param(s: &Session, p: &Json, cmd: &str) -> Result<(usize, Image)> {
+    let mut p = p.clone();
+    p["kind"] = json!("image");
+    let (sheet, o) = object_param(s, &p, cmd)?;
+    let sh = s.doc()?.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+    if sh.is_protected() {
+        return Err(EngineError::Other(PROTECTED.into()));
+    }
+    let image = sh.images.iter().find(|i| i.id == o.id).cloned().ok_or_else(|| bad(cmd, "no such picture"))?;
+    Ok((sheet, image))
+}
+
+pub(super) fn reset_picture(s: &mut Session, p: &Json) -> Result<Json> {
+    let (sheet, image) = picture_param(s, p, "picture.reset")?;
+    let (w, h) = crate::io::image_size(&image.data).unwrap_or((320, 240));
+    let scale = (640.0 / w.max(1) as f32).min(1.0);
+    let (width, height) = (w as f32 * scale, h as f32 * scale);
+    edit(s, |cx| {
+        let anchor = &mut find_image(cx.sheet_mut(sheet)?, image.id)?.anchor;
+        (anchor.width, anchor.height) = (width, height);
+        Ok(json!({"width": width, "height": height}))
+    })
+}
+
+pub(super) fn picture_in_cell(s: &mut Session, p: &Json) -> Result<Json> {
+    let (sheet, image) = picture_param(s, p, "picture.placeInCell")?;
+    let mime = validate_cell_picture(&image.data)?;
+    let at = image.anchor.cell;
+    let at = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.merge_at(at)).map_or(at, |r| r.start);
+    let picture = CellPicture { data: image.data.to_vec(), mime: mime.into(), alt: image.alt };
+    edit(s, |cx| {
+        let sh = cx.sheet_mut(sheet)?;
+        sh.images.retain(|i| i.id != image.id);
+        sh.set_picture(at, std::sync::Arc::new(picture));
+        cx.touch(sheet, at);
+        Ok(json!({"cell": at.a1()}))
+    })
+}
+
+pub(super) fn alt_text(s: &mut Session, p: &Json) -> Result<Json> {
+    let mut p = p.clone();
+    p["kind"] = json!("image");
+    let (sheet, o) = object_param(s, &p, "object.altText")?;
+    let Some(text) = str_param(&p, "text").map(str::trim).map(String::from) else {
+        let alt = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.images.iter().find(|i| i.id == o.id)).map(|i| i.alt.clone());
+        return Ok(json!({"text": alt}));
+    };
+    edit(s, |cx| {
+        let image = cx.sheet_mut(sheet)?.images.iter_mut().find(|i| i.id == o.id).ok_or_else(|| bad("object.altText", "no such picture"))?;
+        image.alt = text.clone();
+        Ok(json!({"text": text}))
+    })
 }
 
 pub(super) fn delete_object(s: &mut Session, p: &Json) -> Result<Json> {

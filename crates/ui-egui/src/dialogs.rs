@@ -1211,18 +1211,7 @@ impl Dialog {
                 ],
                 json!({"chart": p("chart")}),
             ),
-            "insertPicture" => {
-                let placement = params.get("placement").and_then(Json::as_str).unwrap_or("overCells");
-                let mut dialog = Dialog::form(
-                    "insertPicture",
-                    if placement == "cell" { "Place Picture in Cell" } else { "Place Picture over Cells" },
-                    "insert.picture",
-                    vec![],
-                    json!({"path": "", "placement": placement, "at": active}),
-                );
-                dialog.view_target = app.view_key();
-                dialog
-            }
+            "insertPicture" => picture_dialog(app, &params, active),
             "pickList" => Dialog::custom("pickList", "Pick From List", json!({})),
             "assignAction" => return crate::control_ui::open_assign(app, &params),
             "formatControl" => return crate::control_ui::open_format(app, &params),
@@ -1256,6 +1245,27 @@ impl Dialog {
         ref_edit::record_home(app, &mut d);
         Some(d)
     }
+}
+
+/// Insert Picture, over the cells or in one, and Change Picture (`replace`: the picture's id).
+fn picture_dialog(app: &SheetApp, params: &Json, active: String) -> Dialog {
+    let placement = params.get("placement").and_then(Json::as_str).unwrap_or("overCells");
+    let mut dialog = Dialog::form(
+        "insertPicture",
+        match (params.get("replace"), placement) {
+            (Some(_), _) => "Change Picture",
+            (None, "cell") => "Place Picture in Cell",
+            (None, _) => "Place Picture over Cells",
+        },
+        "insert.picture",
+        vec![],
+        json!({"path": "", "placement": placement, "at": active}),
+    );
+    if let Some(id) = params.get("replace") {
+        dialog.values.insert("replace".into(), id.clone());
+    }
+    dialog.view_target = app.view_key();
+    dialog
 }
 
 #[cfg(test)]

@@ -1486,7 +1486,7 @@ fn word_art_inserts_with_defaults_and_undoes() {
 fn word_art_rejects_hostile_params() {
     let mut s = s();
     let id = s.execute("insert.wordArt", json!({})).unwrap()["shape"].clone();
-    let rectangle = s.execute("insert.shape", json!({"kind": "rectangle"})).unwrap()["shape"].clone();
+    let line = s.execute("insert.shape", json!({"kind": "line"})).unwrap()["shape"].clone();
     let before = s.doc().unwrap().wb.clone();
     for (cmd, params) in [
         ("insert.wordArt", json!({"style": "No Such Style"})),
@@ -1498,7 +1498,7 @@ fn word_art_rejects_hostile_params() {
         ("insert.wordArt", json!({"fill": "not a colour"})),
         ("wordArt.set", json!({})),
         ("wordArt.set", json!({"id": 999})),
-        ("wordArt.set", json!({"id": rectangle})),
+        ("wordArt.set", json!({"id": line})),
         ("shape.setText", json!({"id": id, "text": ""})),
     ] {
         assert!(matches!(s.execute(cmd, params), Err(crate::EngineError::BadParams { .. })), "{cmd}");

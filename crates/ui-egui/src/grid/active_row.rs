@@ -17,12 +17,26 @@ pub fn active_row_band(geo: &Geo, sh: &Sheet, row: u32, rows: (u32, u32), cols: 
     Some(Rect::from_min_max(pos2(geo.x(sh, cols.0), top), pos2(right, top + height)))
 }
 
-/// Paints the band of one quadrant, when the preference is on. With `within`, only the part of it
+/// The same band for a column.
+pub fn active_col_band(geo: &Geo, sh: &Sheet, col: u32, rows: (u32, u32), cols: (u32, u32)) -> Option<Rect> {
+    let width = sh.col_width(col) * geo.z;
+    if col < cols.0 || col > cols.1 || width <= 0.0 {
+        return None;
+    }
+    let left = geo.x(sh, col);
+    let bottom = geo.y(sh, rows.1) + sh.row_height(rows.1) * geo.z;
+    Some(Rect::from_min_max(pos2(left, geo.y(sh, rows.0)), pos2(left + width, bottom)))
+}
+
+/// Paints the bands of one quadrant, when the preference is on. With `within`, only the part of it
 /// inside that area (text running past its cell has just cleared it).
 pub(super) fn paint_active_row(q: &QuadrantPaint<'_>, within: Option<Rect>) {
-    let Some(band) = q.active_row.and_then(|row| active_row_band(q.geo, q.sheet, row, q.rows, q.cols)) else { return };
-    let part = within.map_or(band, |area| band.intersect(area));
-    if part.is_positive() {
-        q.painter.rect_filled(part, 0.0, q.tokens.active_row);
+    let row = q.active_row.and_then(|row| active_row_band(q.geo, q.sheet, row, q.rows, q.cols));
+    let col = q.active_col.and_then(|col| active_col_band(q.geo, q.sheet, col, q.rows, q.cols));
+    for band in row.into_iter().chain(col) {
+        let part = within.map_or(band, |area| band.intersect(area));
+        if part.is_positive() {
+            q.painter.rect_filled(part, 0.0, q.tokens.active_row);
+        }
     }
 }

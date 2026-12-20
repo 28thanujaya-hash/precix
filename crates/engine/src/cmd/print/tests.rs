@@ -512,6 +512,7 @@ fn rtl_sheet_sparkline_reflects_with_cell_geometry() {
         color: Color::rgb(255, 0, 0),
         markers: false,
         group: None,
+        points: Default::default(),
     });
     let options = PrintOptions { ranges: RangeRef::parse("A1:B2").into_iter().collect(), ..PrintOptions::default() };
     let ltr = render_pdf(&wb, &layouts(&wb, &options), "", "").unwrap().bytes;
@@ -546,6 +547,7 @@ fn pdf_keeps_dense_sparkline_bars_separate() {
         color: Color::rgb(255, 0, 255),
         markers: false,
         group: None,
+        points: Default::default(),
     });
 
     let options = PrintOptions { ranges: RangeRef::parse("B1").into_iter().collect(), ..PrintOptions::default() };

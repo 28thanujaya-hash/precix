@@ -205,6 +205,7 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
             &[("Dark Blue", "#1F4E79"), ("Dark Red", "#C00000"), ("Dark Green", "#375623"), ("Purple", "#7030A0"), ("Black", "#000000")],
         );
     });
+    sparkline_points(app, ui, here);
     ui.add_enabled_ui(here, |ui| {
         let button = big_button(ui, Icon::Sparkline, "Sparkline\nOptions", "Select a cell that has a sparkline first", true);
         egui::Popup::menu(&button).show(|ui| {
@@ -227,6 +228,36 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
                 ui.close();
             }
         });
+    });
+}
+
+/// Sparkline › Show: each button picks out one kind of point, and shows whether it is on.
+fn sparkline_points(app: &mut SheetApp, ui: &mut Ui, here: bool) {
+    let points = app
+        .session
+        .active()
+        .and_then(|d| d.wb.active()?.sparklines.iter().find(|x| x.cell == d.selection.active).map(|x| x.points))
+        .unwrap_or_default();
+    ui.add_enabled_ui(here, |ui| {
+        for (label, key, on) in [
+            ("High\nPoint", "high", points.high.on),
+            ("Low\nPoint", "low", points.low.on),
+            ("First\nPoint", "first", points.first.on),
+            ("Last\nPoint", "last", points.last.on),
+            ("Negative\nPoints", "negative", points.negative.on),
+        ] {
+            let button = big_button(ui, Icon::Sparkline, label, "Select a cell that has a sparkline first", false);
+            if on {
+                let edge = egui::Stroke::new(1.5, ui.visuals().selection.stroke.color);
+                ui.painter().rect_stroke(button.rect, 3.0, edge, egui::StrokeKind::Inside);
+            }
+            if button.clicked() {
+                act(app, "insert.sparkline", json!({"update": true, key: !on}));
+            }
+        }
+        let rows = [("Red", "#C00000"), ("Orange", "#ED7D31"), ("Green", "#70AD47"), ("Blue", "#1F4E79"), ("Black", "#000000")]
+            .map(|(name, color)| (name, "insert.sparkline", json!({"update": true, "markerColor": color})));
+        menu(app, ui, Icon::Fill, "Marker\nColor", &rows);
     });
 }
 
@@ -273,14 +304,42 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     dialog(app, ui, Icon::Book, "Custom\nViews...", "customViews", json!({}));
     go(app, ui, Icon::Normal, "New", "file.new", json!({}));
     go(app, ui, Icon::Settings, "Options", "file.options", json!({}));
+    if big_button(ui, Icon::Search, "Focus\nCell", "Highlights the row and the column of the selected cell", false).clicked() {
+        act(app, "view.focusCell", json!({}));
+    }
     let mut on = app.ui.highlight_active_row;
     if ui.checkbox(&mut on, app.ui.language.tr("Focus Row")).on_hover_text(app.ui.language.tr("Highlights the row of the selected cell")).changed() {
         act(app, "options.highlightActiveRow", json!({"on": on}));
     }
 }
 
+pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
+    sep(ui);
+    let mut hidden = app.ui.hide_ink;
+    if ui
+        .checkbox(&mut hidden, app.ui.language.tr("Hide Ink"))
+        .on_hover_text(app.ui.language.tr("Leaves out the pen strokes on every sheet"))
+        .changed()
+    {
+        act(app, "review.hideInk", json!({"on": hidden}));
+    }
+}
+
 pub(super) fn help(app: &mut SheetApp, ui: &mut Ui) {
     dialog(app, ui, Icon::Search, "Help", "commandSearch", json!({}));
+    // Questions, problems and wishes go to the project's issue list, and each release says what is new.
+    for (icon, label, url) in [
+        (Icon::Comment, "Community", "https://discord.gg/artcraft"),
+        (Icon::Comment, "Contact\nSupport", "https://github.com/storytold/gridcraft/issues"),
+        (Icon::Note, "Feedback", "https://github.com/storytold/gridcraft/issues"),
+        (Icon::Note, "What's\nNew", "https://github.com/storytold/gridcraft/releases"),
+    ] {
+        if big_button(ui, icon, label, url, false).clicked()
+            && let Some(open) = &app.services.open_url
+        {
+            open(url);
+        }
+    }
 }
 
 pub(super) fn slicer(app: &mut SheetApp, ui: &mut Ui) {
@@ -351,10 +410,14 @@ pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     size_group(app, ui);
     shapes_gallery(app, ui);
+    let picture = app.selected_object.is_some_and(|o| o.kind == ObjKind::Image);
+    ui.add_enabled_ui(picture, |ui| dialog(app, ui, Icon::Note, "Alt\nText", "altText", json!({})));
+    picture_tools(app, ui);
     if app.selected_object.is_some_and(|o| o.kind == ObjKind::Shape) {
         shape_styles(app, ui);
         edit_shape(app, ui);
     }
+    text_styles(app, ui);
 }
 
 pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
@@ -371,6 +434,9 @@ pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
     );
     dialog(app, ui, Icon::Function, "Calculated\nField...", "pivotCalculatedField", json!({}));
     dialog(app, ui, Icon::Function, "Fields, Items,\n& Sets", "pivotCalculatedField", json!({}));
+    dialog(app, ui, Icon::Sheet, "Move\nPivotTable", "pivotMove", json!({}));
+    dialog(app, ui, Icon::Settings, "PivotTable\nName", "pivotName", json!({}));
+    dialog(app, ui, Icon::Settings, "PivotField\nName", "pivotValueField", json!({}));
 }
 
 /// Places a new shape on the sheet.
@@ -409,6 +475,69 @@ fn shape_styles(app: &mut SheetApp, ui: &mut Ui) {
     });
 }
 
+/// The selected picture: another file in its place, its first size, or moved into its cell.
+fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
+    let picture = app.selected_object.filter(|o| o.kind == ObjKind::Image).map(|o| o.id);
+    ui.add_enabled_ui(picture.is_some(), |ui| {
+        dialog(app, ui, Icon::Picture, "Change\nPicture", "insertPicture", json!({"replace": picture}));
+        if big_button(ui, Icon::Picture, "Reset\nPicture", "Gives the picture its first size again", false).clicked() {
+            act(app, "picture.reset", json!({"id": picture}));
+        }
+        if big_button(ui, Icon::Picture, "Place\nin Cell", "Moves the picture into the cell under its corner", false).clicked() {
+            act(app, "picture.placeInCell", json!({"id": picture}));
+            app.selected_object = None;
+        }
+    });
+}
+
+/// Text Fill, Text Outline, Text Effects and Text Styles of the selected shape's words.
+fn text_styles(app: &mut SheetApp, ui: &mut Ui) {
+    use gridcraft_engine::model::ShapeKind as K;
+    let id = app.selected_object.filter(|o| o.kind == ObjKind::Shape).map(|o| o.id);
+    let kind = app.session.active().and_then(|d| d.wb.active()?.shapes.iter().find(|s| Some(s.id) == id).map(|s| s.kind));
+    let has_text = kind.is_some_and(|k| !matches!(k, K::Line | K::Arrow | K::Ink | K::Icon | K::Equation));
+    ui.add_enabled_ui(has_text, |ui| {
+        for (label, key, tip) in [("Text\nFill", "fill", "Colour of the words"), ("Text\nOutline", "outline", "Line around the letters")] {
+            let button = big_button(ui, if key == "fill" { Icon::Fill } else { Icon::Pen }, label, tip, true);
+            egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                if let Some(color) = crate::widgets::color_palette(ui, &super::controls::theme_colors(app), "Automatic") {
+                    let mut params = json!({"id": id});
+                    params[key] = match (color.as_str(), key) {
+                        ("none", "outline") => json!(false),
+                        ("none", _) => json!("#000000"),
+                        (color, _) => json!(color),
+                    };
+                    act(app, "wordArt.set", params);
+                    ui.close();
+                }
+            });
+        }
+        let button = big_button(ui, Icon::Settings, "Text\nEffects", "Shadow behind the letters", true);
+        egui::Popup::menu(&button).show(|ui| {
+            for (label, shadow) in [
+                ("No Shadow", json!(false)),
+                ("Gray Shadow", json!("#808080")),
+                ("Blue Shadow", json!("#5B9BD5")),
+                ("Orange Shadow", json!("#ED7D31")),
+            ] {
+                if ui.button(app.ui.language.tr(label)).clicked() {
+                    act(app, "wordArt.set", json!({"id": id, "shadow": shadow}));
+                    ui.close();
+                }
+            }
+        });
+        let button = big_button(ui, Icon::Fill, "Text\nStyles", "Ready-made looks for the words", true);
+        egui::Popup::menu(&button).show(|ui| {
+            for style in &gridcraft_engine::cmd::wordart::STYLES {
+                if ui.button(style.name).clicked() {
+                    act(app, "wordArt.set", json!({"id": id, "style": style.name}));
+                    ui.close();
+                }
+            }
+        });
+    });
+}
+
 /// Edit Shape › Change Shape: the selected shape keeps its place, size, colours and text.
 fn edit_shape(app: &mut SheetApp, ui: &mut Ui) {
     let button = big_button(ui, Icon::Shapes, "Edit\nShape", "Change the selected shape to another one", true);
@@ -433,15 +562,7 @@ fn edit_shape(app: &mut SheetApp, ui: &mut Ui) {
 fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
     match tab {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
-        "Insert" => &[
-            (Icon::Checkbox, "Forms"),
-            (Icon::Fill, "Marker\nColor"),
-            (Icon::Sparkline, "First\nPoint"),
-            (Icon::Sparkline, "Last\nPoint"),
-            (Icon::Sparkline, "High\nPoint"),
-            (Icon::Sparkline, "Low\nPoint"),
-            (Icon::Sparkline, "Negative\nPoints"),
-        ],
+        "Insert" => &[(Icon::Checkbox, "Forms")],
         "Draw" => &[
             (Icon::Shapes, "Lasso\nSelect"),
             (Icon::Pen, "Action\nPen"),
@@ -459,9 +580,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Folder, "Existing\nConnections"),
             (Icon::Folder, "Recent\nSources"),
         ],
-        "Review" => {
-            &[(Icon::Book, "Thesaurus..."), (Icon::Settings, "Check\nPerformance"), (Icon::Pen, "Hide\nInk"), (Icon::Lock, "Unshare\nWorkbook")]
-        }
+        "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Settings, "Check\nPerformance"), (Icon::Lock, "Unshare\nWorkbook")],
         "View" => &[
             (Icon::Table, "Split"),
             (Icon::PageLayout, "Reset Window\nPosition"),
@@ -469,19 +588,10 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Book, "Switch\nSheet View"),
             (Icon::Book, "Keep"),
             (Icon::Minus, "Exit"),
-            (Icon::Search, "Focus\nCell"),
             (Icon::Sheet, "Navigation"),
         ],
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
-        "Help" => &[
-            (Icon::Comment, "Community"),
-            (Icon::Comment, "Contact\nSupport"),
-            (Icon::Book, "Excel\nBlog"),
-            (Icon::Note, "Feedback"),
-            (Icon::Sheet, "Get Excel\nMobile App"),
-            (Icon::Book, "Show\nTraining"),
-            (Icon::Note, "What's\nNew"),
-        ],
+        "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Table Design" => &[(Icon::Redo, "Refresh")],
         "Format" => &[
             (Icon::Fill, "Shape\nOutline"),
@@ -500,14 +610,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Pen, "Edit\nPoints"),
             (Icon::Settings, "Format\nObject"),
             (Icon::Settings, "Format Text\nEffects"),
-            (Icon::Fill, "Text\nFill"),
-            (Icon::Pen, "Text\nOutline"),
-            (Icon::Settings, "Text\nEffects"),
-            (Icon::Fill, "Text\nStyles"),
-            (Icon::Note, "Alt\nText"),
-            (Icon::Picture, "Place\nin Cell"),
-            (Icon::Picture, "Change\nPicture"),
-            (Icon::Picture, "Reset\nPicture"),
             (Icon::Picture, "Compress\nPictures"),
             (Icon::Shapes, "Picture\nBorder"),
             (Icon::Picture, "Picture\nStyles"),
@@ -518,13 +620,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Picture, "Remove\nBackground"),
         ],
         "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],
-        "PivotTable Analyze" => &[
-            (Icon::Filter, "Insert\nSlicer..."),
-            (Icon::Filter, "Filter\nConnections"),
-            (Icon::Sheet, "Move\nPivotTable"),
-            (Icon::Settings, "PivotTable\nName"),
-            (Icon::Settings, "PivotField\nName"),
-        ],
+        "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
         "Design" => &[
             (Icon::Table, "Banded\nRows"),
             (Icon::Table, "Banded\nColumns"),
