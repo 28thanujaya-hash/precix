@@ -43,3 +43,7 @@ Saved Equation symbol checks: =, ~, ×, ÷, !, ∝, < and the Next row/Previous 
 The second symbol row is saved: ∓, ≅, ≈, ≡ and ∀ all inserted into the equation. Remaining Equation checks are mode/format controls and retests for Unicode, LaTeX and the built-in gallery. The current summary will be rebuilt after duplicate retest rows are consolidated.
 
 Equation symbol coverage is saved through all 20 visible symbol choices plus Next row and Previous row. The second Display control produced the same display=True change as the first, so it is a REPEAT candidate. The last batch stopped after that first case when the app control connection timed out. Free memory was 284 MB; wait two minutes and recheck before any app launch.
+
+Equation is complete for the first pass: 39 live controls have rows in results/presew.md (32 WORKS, 1 REPEAT, 2 NOTHING, 2 WRONG, 2 NOT SURE). Insert > Equation was retested with selected text and no selection: it converted the selected word to an equation and inserted a blank equation at the caret. Equation NOT SURE rows are Text and Normal Text; retest them with a valid selection later. Next: PreseW Outlining, then the earlier NOT SURE retests.
+
+Outlining has five saved button rows. Promote and Demote changed paragraph heading levels, Demote to Body Text returned it to Normal, and Move Up swapped the selected paragraph with the one above. Next: Move Down, Expand, Collapse and the display checkboxes.
