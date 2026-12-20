@@ -1,0 +1,363 @@
+Automate|About PreciX
+Automate|Action Journal
+Automate|Agent Control
+Automate|Check for Updates…
+Automate|Command Palette
+Automate|Macros
+Automate|New Macro
+Automate|New Script
+Automate|Office Scripts
+Automate|Record Macro
+Automate|Run Macro
+Automate|Run Macro options
+Automate|Use Relative References
+Automate|View Scripts
+Chart Design|Add Chart Element
+Chart Design|Change Chart Type
+Chart Design|Change Colors
+Chart Design|Chart Styles
+Chart Design|Chart Title
+Chart Design|Delete Chart
+Chart Design|Format Pane
+Chart Design|Move Chart...
+Chart Design|Quick Layout
+Chart Design|Select Data
+Chart Design|Switch Row/Column
+Data|Advanced
+Data|Advanced...
+Data|Clear
+Data|Consolidate...
+Data|Convert to Linked Data
+Data|Data Analysis
+Data|Data Validation
+Data|Existing Connections
+Data|Filter
+Data|Flash Fill
+Data|Forecast Sheet
+Data|From Picture
+Data|From Table/Range
+Data|From Text/CSV
+Data|Get Data (Text/CSV)
+Data|Get Data (Text/CSV) options
+Data|Group
+Data|Hide Detail
+Data|Properties
+Data|Queries & Connections
+Data|Reapply
+Data|Recent Sources
+Data|Refresh All
+Data|Remove Duplicates
+Data|Settings
+Data|Show Detail
+Data|Solver
+Data|Sort
+Data|Sort A to Z
+Data|Sort Z to A
+Data|Subtotal
+Data|Text to Columns
+Data|Ungroup
+Data|What-If Analysis
+Data|Workbook Links
+Design|Banded Columns
+Design|Banded Rows
+Design|Blank Rows
+Design|Column Headers
+Design|Grand Totals
+Design|Report Layout
+Design|Row Headers
+Design|Subtotals
+Draw|Action Pen
+Draw|Brush Pen
+Draw|Can't Repeat
+Draw|Can't Undo
+Draw|Eraser
+Draw|Fountain Pen
+Draw|Highlighter
+Draw|Ink Help
+Draw|Ink Replay
+Draw|Ink to Math
+Draw|Ink to Shape
+Draw|Lasso Select
+Draw|Pen
+Draw|Pen Black
+Draw|Pen Blue
+Draw|Pen Red
+Draw|Pencil
+Draw|Select Objects
+Format|Align
+Format|Alt Text
+Format|Bring Forward
+Format|Format Object
+Format|Format Selection
+Format|Format Text Effects
+Format|Group
+Format|Reset to Match Style
+Format|Rotate
+Format|Selection Pane...
+Format|Send Backward
+Format|Shape Effects
+Format|Shape Fill
+Format|Shape Height
+Format|Shape Outline
+Format|Shape Styles
+Format|Shape Width
+Format|Shapes
+Format|Size and Properties
+Format|Text Effects
+Format|Text Fill
+Format|Text Outline
+Format|Text Styles
+Formulas|AutoSum
+Formulas|AutoSum options
+Formulas|Calculate Now
+Formulas|Calculate Sheet
+Formulas|Calculation Options
+Formulas|Create from Selection
+Formulas|Date & Time
+Formulas|Define Name
+Formulas|Editor
+Formulas|Error Checking
+Formulas|Error Checking options
+Formulas|Evaluate Formula
+Formulas|Financial
+Formulas|Initialization
+Formulas|Insert Function
+Formulas|Insert Python
+Formulas|Logical
+Formulas|Lookup & Reference
+Formulas|Math & Trig
+Formulas|More Functions
+Formulas|Name Manager
+Formulas|Recently Used
+Formulas|Remove Arrows
+Formulas|Reset
+Formulas|Show Formulas
+Formulas|Text
+Formulas|Trace Dependents
+Formulas|Trace Precedents
+Formulas|Use in Formula
+Formulas|Watch Window
+Help|Community
+Help|Contact Support
+Help|Excel Blog
+Help|Feedback
+Help|Get Excel Mobile App
+Help|Help
+Help|Show Training
+Help|What's New
+Home|Add-ins
+Home|Border presets
+Home|Calibri
+Home|Cell Styles
+Home|Clear
+Home|Conditional Formatting
+Home|Delete
+Home|Fill
+Home|Find & Select
+Home|Font Size
+Home|Format
+Home|Format Cell Alignment
+Home|Format Cell Font
+Home|Format Cell Number
+Home|Format Painter
+Home|Format as Table
+Home|General
+Home|Insert
+Home|Merge & Center
+Home|Merge & Center options
+Home|Office Clipboard
+Home|Orientation
+Home|Paste
+Home|Paste options
+Home|Sort & Filter
+Insert|Button
+Insert|Checkbox
+Insert|Column
+Insert|Column or Bar
+Insert|Comment
+Insert|Decorative Text
+Insert|Edit Data
+Insert|Equation
+Insert|Equation options
+Insert|First Point
+Insert|Forms
+Insert|Header & Footer
+Insert|Hierarchy & more
+Insert|High Point
+Insert|Icons
+Insert|Illustrations
+Insert|Insert Column or Bar Chart
+Insert|Insert Combo Chart
+Insert|Insert Hierarchy Chart
+Insert|Insert Line or Area Chart
+Insert|Insert Pie or Doughnut Chart
+Insert|Insert Scatter or Bubble Chart
+Insert|Insert Statistic Chart
+Insert|Insert Waterfall, Funnel, Stock, Surface, or Radar
+Insert|Last Point
+Insert|Line
+Insert|Line or Area
+Insert|Link
+Insert|Low Point
+Insert|Marker Color
+Insert|Markers
+Insert|Negative Points
+Insert|Pictures
+Insert|Pie or Doughnut
+Insert|PivotChart
+Insert|PivotTable
+Insert|Recommended Charts
+Insert|Recommended PivotTables
+Insert|Scatter or Bubble
+Insert|Shapes
+Insert|Slicer
+Insert|Slider
+Insert|Sparkline Color
+Insert|Sparkline Color Style
+Insert|Sparklines
+Insert|Spin Button
+Insert|Statistic
+Insert|Symbol
+Insert|Table
+Insert|Text Box
+Insert|Win/Loss
+Page Layout|Align
+Page Layout|Background...
+Page Layout|Breaks
+Page Layout|Bring Forward
+Page Layout|Colors
+Page Layout|Effects
+Page Layout|Fonts
+Page Layout|Group
+Page Layout|Height
+Page Layout|Margins
+Page Layout|Orientation
+Page Layout|Page Setup
+Page Layout|Print
+Page Layout|Print Area
+Page Layout|Print Titles
+Page Layout|Rotate
+Page Layout|Scale
+Page Layout|Selection Pane...
+Page Layout|Send Backward
+Page Layout|Sheet Options
+Page Layout|Sheet Right-to-Left
+Page Layout|Size
+Page Layout|Themes
+Page Layout|View
+Page Layout|Width
+PivotTable Analyze|Change Data Source...
+PivotTable Analyze|Collapse Field
+PivotTable Analyze|Expand Field
+PivotTable Analyze|Field Headers
+PivotTable Analyze|Field List
+PivotTable Analyze|Field Settings
+PivotTable Analyze|Fields, Items, & Sets
+PivotTable Analyze|Filter Connections
+PivotTable Analyze|Insert Slicer...
+PivotTable Analyze|Move PivotTable
+PivotTable Analyze|Options
+PivotTable Analyze|PivotChart
+PivotTable Analyze|PivotField Name
+PivotTable Analyze|PivotTable Name
+PivotTable Analyze|Recommended PivotTables
+PivotTable Analyze|Refresh
+Review|Allow Edit Ranges
+Review|Check Accessibility
+Review|Check Performance
+Review|Delete
+Review|Hide Ink
+Review|New Comment
+Review|Next Comment
+Review|Notes
+Review|Previous Comment
+Review|Protect Sheet
+Review|Protect Workbook
+Review|Show Comments
+Review|Spelling
+Review|Thesaurus...
+Review|Unshare Workbook
+Review|Workbook Statistics
+Shape Format|Align
+Shape Format|Alt Text
+Shape Format|Artistic Effects
+Shape Format|Bring Forward
+Shape Format|Change Picture
+Shape Format|Compress Pictures
+Shape Format|Corrections
+Shape Format|Edit Points
+Shape Format|Edit Shape
+Shape Format|Format Object
+Shape Format|Format Text Effects
+Shape Format|Group
+Shape Format|Picture Border
+Shape Format|Picture Effects
+Shape Format|Picture Styles
+Shape Format|Place in Cell
+Shape Format|Remove Background
+Shape Format|Reset Picture
+Shape Format|Rotate
+Shape Format|Selection Pane...
+Shape Format|Send Backward
+Shape Format|Shape Effects
+Shape Format|Shape Fill
+Shape Format|Shape Height
+Shape Format|Shape Outline
+Shape Format|Shape Styles
+Shape Format|Shape Width
+Shape Format|Shapes
+Shape Format|Size and Properties
+Shape Format|Text Effects
+Shape Format|Text Fill
+Shape Format|Text Outline
+Shape Format|Text Styles
+Shape Format|Transparency
+Slicer|Align
+Slicer|Bring Forward
+Slicer|Columns
+Slicer|Group
+Slicer|Height
+Slicer|Report Connections
+Slicer|Rotate
+Slicer|Selection Pane...
+Slicer|Send Backward
+Slicer|Shape Height
+Slicer|Shape Width
+Slicer|Size and Properties
+Slicer|Slicer Caption
+Slicer|Slicer Settings
+Slicer|Slicer Styles
+Slicer|Width
+Table Design|Properties
+Table Design|Refresh
+Table Design|Summarize with PivotTable
+View|100%
+View|Animations
+View|Arrange All
+View|Custom Views...
+View|Exit
+View|Focus Cell
+View|Formula Bar
+View|Freeze Panes
+View|Gridlines
+View|Headings
+View|Hide
+View|Keep
+View|Macros
+View|Navigation
+View|New
+View|New Window
+View|Normal
+View|Options
+View|Page Break Preview
+View|Page Layout
+View|Reset Window Position
+View|Ruler
+View|Split
+View|Switch Sheet View
+View|Switch Windows
+View|Synchronous Scrolling
+View|Unhide...
+View|View Side by Side
+View|Zoom
+View|Zoom to Selection

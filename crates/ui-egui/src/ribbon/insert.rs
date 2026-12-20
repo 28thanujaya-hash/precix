@@ -270,6 +270,10 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "draw.lasso", json!({}));
     }
+    let plain = tool == "pen" && app.session.draw_color.eq_ignore_ascii_case("#000000");
+    if big_button(ui, Icon::Pen, "Pen", "Draw with ink", false).clicked() {
+        act(app, "draw.pen", json!({"on": !plain, "color": "#000000", "width": 2.0}));
+    }
     sep(ui);
     for (label, color) in [("Pen\nBlue", "#1F5FC9"), ("Pen\nBlack", "#000000"), ("Pen\nRed", "#D13B2F"), ("Highlighter", "#F2E33A")] {
         let on = tool == "pen" && app.session.draw_color.eq_ignore_ascii_case(color);

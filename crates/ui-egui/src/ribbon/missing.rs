@@ -44,8 +44,20 @@ fn size_menu(app: &mut SheetApp, ui: &mut Ui, label: &str, key: &str) {
 
 /// Height and Width of the selected object, and how it moves with the cells under it.
 fn size_group(app: &mut SheetApp, ui: &mut Ui) {
-    size_menu(app, ui, "Height", "height");
-    size_menu(app, ui, "Width", "width");
+    size_menu(app, ui, "Shape\nHeight", "height");
+    size_menu(app, ui, "Shape\nWidth", "width");
+    let button = big_button(ui, Icon::Settings, "Size and\nProperties", "Size and Properties", true);
+    egui::Popup::menu(&button).show(|ui| {
+        for (name, w, h) in [("Small", 120, 80), ("Medium", 240, 160), ("Large", 480, 320)] {
+            if ui.button(app.ui.language.tr(name)).clicked() {
+                ui.close();
+                let mut params = object_params(app);
+                params["width"] = json!(w);
+                params["height"] = json!(h);
+                act(app, "object.move", params);
+            }
+        }
+    });
     let button = big_button(ui, Icon::Settings, "Object\nProperties", "Object Properties", true);
     egui::Popup::menu(&button).show(|ui| {
         for (label, mode) in [
@@ -72,6 +84,9 @@ pub(super) fn object_params(app: &SheetApp) -> Value {
 
 pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
+    dialog(app, ui, Icon::Settings, "Format Cell\nAlignment", "formatCells", json!({"tab": "Alignment"}));
+    dialog(app, ui, Icon::Settings, "Format Cell\nFont", "formatCells", json!({"tab": "Font"}));
+    dialog(app, ui, Icon::Settings, "Format Cell\nNumber", "formatCells", json!({"tab": "Number"}));
     menu(
         app,
         ui,
@@ -85,9 +100,111 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     );
 }
 
+/// A menu of chart types: name, type, subtype.
+fn charts(app: &mut SheetApp, ui: &mut Ui, label: &str, rows: &[(&str, &str, &str)]) {
+    let rows: Vec<(&str, &str, Value)> = rows
+        .iter()
+        .map(|(name, kind, sub)| {
+            let params = if sub.is_empty() { json!({"type": kind}) } else { json!({"type": kind, "subtype": sub}) };
+            (*name, "insert.chart", params)
+        })
+        .collect();
+    menu(app, ui, Icon::Chart, label, &rows);
+}
+
+fn insert_charts(app: &mut SheetApp, ui: &mut Ui) {
+    menu(
+        app,
+        ui,
+        Icon::Picture,
+        "Illustrations",
+        &[("Pictures", "insert.picture", json!({})), ("Shapes", "insert.shape", json!({"kind": "rectangle"})), ("Icons", "insert.icons", json!({}))],
+    );
+    charts(
+        app,
+        ui,
+        "Insert Column\nor Bar Chart",
+        &[
+            ("Clustered Column", "column", "clustered"),
+            ("Stacked Column", "column", "stacked"),
+            ("100% Stacked Column", "column", "stacked100"),
+            ("Clustered Bar", "bar", "clustered"),
+            ("Stacked Bar", "bar", "stacked"),
+            ("100% Stacked Bar", "bar", "stacked100"),
+        ],
+    );
+    charts(
+        app,
+        ui,
+        "Insert Line\nor Area Chart",
+        &[
+            ("Line", "line", ""),
+            ("Line with Markers", "line", "markers"),
+            ("Stacked Line", "line", "stacked"),
+            ("Area", "area", ""),
+            ("Stacked Area", "area", "stacked"),
+            ("100% Stacked Area", "area", "stacked100"),
+        ],
+    );
+    charts(app, ui, "Insert Pie or\nDoughnut Chart", &[("Pie", "pie", ""), ("Doughnut", "doughnut", "")]);
+    charts(
+        app,
+        ui,
+        "Insert Scatter\nor Bubble Chart",
+        &[("Scatter", "scatter", ""), ("Scatter with Straight Lines", "scatter", "markers"), ("Bubble", "bubble", "")],
+    );
+    charts(app, ui, "Insert\nHierarchy Chart", &[("Treemap", "treemap", ""), ("Sunburst", "sunburst", "")]);
+    charts(app, ui, "Insert\nStatistic Chart", &[("Histogram", "histogram", ""), ("Pareto", "pareto", ""), ("Box and Whisker", "boxWhisker", "")]);
+    charts(
+        app,
+        ui,
+        "Insert Waterfall,\nFunnel, Stock,\nSurface, or Radar",
+        &[("Waterfall", "waterfall", ""), ("Funnel", "funnel", ""), ("Stock", "stock", ""), ("Radar", "radar", "")],
+    );
+    charts(app, ui, "Insert\nCombo Chart", &[("Combo", "combo", "")]);
+    sep(ui);
+}
+
+/// The colour of the sparkline in the active cell.
+fn sparkline_color(app: &mut SheetApp, ui: &mut Ui, label: &str, colors: &[(&str, &str)]) {
+    let rows: Vec<(&str, &str, Value)> =
+        colors.iter().map(|(name, color)| (*name, "insert.sparkline", json!({"update": true, "color": color}))).collect();
+    menu(app, ui, Icon::Fill, label, &rows);
+}
+
 /// Insert: the options of the sparkline in the active cell. Grey when that cell has none.
 pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
+    super::contextual::pivot_insert_buttons(app, ui);
+    insert_charts(app, ui);
     let here = app.session.active().is_some_and(|d| d.wb.active().is_some_and(|s| s.sparklines.iter().any(|x| x.cell == d.selection.active)));
+    for (label, kind) in [("Line", "line"), ("Column", "column"), ("Win/Loss", "winLoss")] {
+        dialog(app, ui, Icon::Sparkline, label, "sparkline", json!({"type": kind}));
+    }
+    dialog(app, ui, Icon::Sparkline, "Edit\nData", "sparkline", json!({}));
+    ui.add_enabled_ui(here, |ui| {
+        menu(
+            app,
+            ui,
+            Icon::Sparkline,
+            "Markers",
+            &[
+                ("Show Markers", "insert.sparkline", json!({"update": true, "markers": true})),
+                ("Hide Markers", "insert.sparkline", json!({"update": true, "markers": false})),
+            ],
+        );
+        sparkline_color(
+            app,
+            ui,
+            "Sparkline\nColor",
+            &[("Blue", "#5B9BD5"), ("Orange", "#ED7D31"), ("Gray", "#7F7F7F"), ("Gold", "#FFC000"), ("Green", "#70AD47")],
+        );
+        sparkline_color(
+            app,
+            ui,
+            "Sparkline\nColor Style",
+            &[("Dark Blue", "#1F4E79"), ("Dark Red", "#C00000"), ("Dark Green", "#375623"), ("Purple", "#7030A0"), ("Black", "#000000")],
+        );
+    });
     ui.add_enabled_ui(here, |ui| {
         let button = big_button(ui, Icon::Sparkline, "Sparkline\nOptions", "Select a cell that has a sparkline first", true);
         egui::Popup::menu(&button).show(|ui| {
@@ -118,9 +235,27 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     go(app, ui, Icon::Pen, "Brush\nPen", "draw.pen", json!({"on": true, "color": "#1F4E79", "width": 4.5}));
     go(app, ui, Icon::Pen, "Fountain\nPen", "draw.pen", json!({"on": true, "color": "#000000", "width": 2.25}));
     go(app, ui, Icon::Pen, "Pencil", "draw.pen", json!({"on": true, "color": "#5B5B5B", "width": 1.25}));
+    go(app, ui, Icon::Undo, "Can't\nUndo", "edit.undo", json!({}));
+}
+
+pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
+    menu(
+        app,
+        ui,
+        Icon::PageLayout,
+        "Sheet\nOptions",
+        &[
+            ("Print gridlines", "pageLayout.pageSetup", json!({"gridlines": true})),
+            ("Hide print gridlines", "pageLayout.pageSetup", json!({"gridlines": false})),
+            ("Print headings", "pageLayout.pageSetup", json!({"headings": true})),
+            ("Hide print headings", "pageLayout.pageSetup", json!({"headings": false})),
+        ],
+    );
 }
 
 pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
+    super::controls::run_button(app, ui, Icon::Filter, "Advanced...", "data.advancedFilter");
+    dialog(app, ui, Icon::Folder, "From\nText/CSV", "open", json!({}));
     dialog(app, ui, Icon::Table, "Consolidate...", "consolidate", json!({}));
     super::controls::run_button(app, ui, Icon::Table, "From\nTable/Range", "data.fromTableRange");
     dialog(app, ui, Icon::Sheet, "Queries &\nConnections", "queries", json!({}));
@@ -136,6 +271,8 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         act(app, "view.arrangeAll", json!({"arrange": "vertical"}));
     }
     dialog(app, ui, Icon::Book, "Custom\nViews...", "customViews", json!({}));
+    go(app, ui, Icon::Normal, "New", "file.new", json!({}));
+    go(app, ui, Icon::Settings, "Options", "file.options", json!({}));
     let mut on = app.ui.highlight_active_row;
     if ui.checkbox(&mut on, app.ui.language.tr("Focus Row")).on_hover_text(app.ui.language.tr("Highlights the row of the selected cell")).changed() {
         act(app, "options.highlightActiveRow", json!({"on": on}));
@@ -159,13 +296,32 @@ pub(super) fn slicer(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
+    menu(
+        app,
+        ui,
+        Icon::Settings,
+        "Slicer\nSettings",
+        &[
+            ("Slicer Caption", "dialog:slicerCaption", json!({})),
+            ("-", "", json!(null)),
+            ("1 column", "slicer.set", json!({"slicer": id, "columns": 1})),
+            ("2 columns", "slicer.set", json!({"slicer": id, "columns": 2})),
+            ("3 columns", "slicer.set", json!({"slicer": id, "columns": 3})),
+        ],
+    );
+    size_menu(app, ui, "Height", "height");
+    size_menu(app, ui, "Width", "width");
     size_group(app, ui);
 }
 
 pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
+    chart_styles(app, ui, "Chart\nStyles");
+}
+
+fn chart_styles(app: &mut SheetApp, ui: &mut Ui, label: &str) {
     let Some(id) = app.selected_chart() else { return };
-    let button = big_button(ui, Icon::Chart, "Chart\nStyles", "Chart Styles", true);
+    let button = big_button(ui, Icon::Chart, label, label, true);
     egui::Popup::menu(&button).show(|ui| {
         for n in 1u32..=8 {
             if ui.button(format!("Style {n}")).clicked() {
@@ -179,11 +335,22 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
 pub(super) fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     size_group(app, ui);
+    chart_styles(app, ui, "Shape\nStyles");
+    shapes_gallery(app, ui);
+    if big_button(ui, Icon::Settings, "Format\nObject", "Format Chart pane", false).clicked() {
+        app.grid.pane = Some("formatChart".into());
+    }
+    if let Some(id) = app.selected_chart()
+        && big_button(ui, Icon::Chart, "Reset to\nMatch Style", "Reset to Match Style", false).clicked()
+    {
+        act(app, "chart.set", json!({"chart": id, "style": 2}));
+    }
 }
 
 pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     size_group(app, ui);
+    shapes_gallery(app, ui);
     if app.selected_object.is_some_and(|o| o.kind == ObjKind::Shape) {
         shape_styles(app, ui);
         edit_shape(app, ui);
@@ -203,6 +370,26 @@ pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
         ],
     );
     dialog(app, ui, Icon::Function, "Calculated\nField...", "pivotCalculatedField", json!({}));
+    dialog(app, ui, Icon::Function, "Fields, Items,\n& Sets", "pivotCalculatedField", json!({}));
+}
+
+/// Places a new shape on the sheet.
+fn shapes_gallery(app: &mut SheetApp, ui: &mut Ui) {
+    menu(
+        app,
+        ui,
+        Icon::Shapes,
+        "Shapes",
+        &[
+            ("Rectangle", "insert.shape", json!({"kind": "rectangle"})),
+            ("Rounded Rectangle", "insert.shape", json!({"kind": "roundedRectangle"})),
+            ("Oval", "insert.shape", json!({"kind": "ellipse"})),
+            ("Triangle", "insert.shape", json!({"kind": "triangle"})),
+            ("Line", "insert.shape", json!({"kind": "line"})),
+            ("Arrow", "insert.shape", json!({"kind": "arrow"})),
+            ("Text Box", "insert.shape", json!({"kind": "textBox"})),
+        ],
+    );
 }
 
 fn shape_styles(app: &mut SheetApp, ui: &mut Ui) {
@@ -248,6 +435,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
         "Insert" => &[
             (Icon::Checkbox, "Forms"),
+            (Icon::Fill, "Marker\nColor"),
             (Icon::Sparkline, "First\nPoint"),
             (Icon::Sparkline, "Last\nPoint"),
             (Icon::Sparkline, "High\nPoint"),
@@ -258,6 +446,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Shapes, "Lasso\nSelect"),
             (Icon::Pen, "Action\nPen"),
             (Icon::Redo, "Can't\nRepeat"),
+            (Icon::Search, "Ink\nHelp"),
             (Icon::Pen, "Ink\nReplay"),
             (Icon::Function, "Ink to\nMath"),
         ],
@@ -296,6 +485,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Table Design" => &[(Icon::Redo, "Refresh")],
         "Format" => &[
             (Icon::Fill, "Shape\nOutline"),
+            (Icon::Settings, "Format Text\nEffects"),
             (Icon::Group, "Group"),
             (Icon::Shapes, "Shape\nEffects"),
             (Icon::Fill, "Text\nFill"),
@@ -308,6 +498,8 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Group, "Group"),
             (Icon::Shapes, "Shape\nEffects"),
             (Icon::Pen, "Edit\nPoints"),
+            (Icon::Settings, "Format\nObject"),
+            (Icon::Settings, "Format Text\nEffects"),
             (Icon::Fill, "Text\nFill"),
             (Icon::Pen, "Text\nOutline"),
             (Icon::Settings, "Text\nEffects"),

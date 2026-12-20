@@ -166,7 +166,7 @@ fn field_settings_asks_which_value_field_and_changes_it() {
 #[test]
 fn pivot_chart_without_a_pivot_offers_one_and_charts_it() {
     let mut h = on_tab(sales(), "Insert", None);
-    click(&mut h, "PivotTable options");
+    // The button on the ribbon, not the copy in the PivotTable menu.
     click(&mut h, "PivotChart");
     assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some("recommendedPivots"));
     click(&mut h, "Sum of Sales by Region");
@@ -185,4 +185,46 @@ fn unbuilt_features_stay_on_the_ribbon_in_grey() {
         let button = h.get_by_role_and_label(egui::accesskit::Role::Button, label);
         assert!(button.accesskit_node().is_disabled(), "{tab} > {label} cannot be pressed");
     }
+}
+
+/// No button ever leaves the ribbon: every one in `kept_buttons.txt` (`tab|label`) is still there, working or grey.
+#[test]
+fn no_button_leaves_the_ribbon() {
+    use egui_kittest::kittest::By;
+    use std::collections::{BTreeMap, BTreeSet};
+    let plain = |text: &str| text.replace('\n', " ").replace('…', "...").replace('\u{2011}', "-").trim().to_lowercase();
+    let mut kept: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for line in include_str!("../../src/ribbon/kept_buttons.txt").lines() {
+        let (tab, label) = line.split_once('|').unwrap();
+        kept.entry(tab).or_default().push(label);
+    }
+    let mut missing = Vec::new();
+    for (tab, labels) in kept {
+        let mut s = sales();
+        let selected = match tab {
+            "Chart Design" | "Format" => Some(ObjRef::new(ObjKind::Chart, chart(&mut s))),
+            "Shape Format" => {
+                let id = s.execute("insert.shape", json!({"kind": "rectangle"})).unwrap()["shape"].as_u64().unwrap();
+                Some(ObjRef::new(ObjKind::Shape, id as u32))
+            }
+            "Table Design" | "Slicer" => {
+                s.execute("insert.table", json!({"range": "A1:C5"})).unwrap();
+                if tab == "Slicer" {
+                    s.execute("table.insertSlicer", json!({"column": "Region"})).unwrap();
+                }
+                s.active().unwrap().wb.active().unwrap().slicers.first().map(|slicer| ObjRef::new(ObjKind::Slicer, slicer.id))
+            }
+            "PivotTable Analyze" | "Design" => {
+                s.execute("insert.pivotTable", json!({"rows": ["Region"], "values": ["Sales"]})).unwrap();
+                s.execute("selection.set", json!({"range": "A4"})).unwrap();
+                None
+            }
+            _ => None,
+        };
+        let h = on_tab(s, tab, selected);
+        let shown: BTreeSet<String> =
+            h.query_all(By::new().predicate(|n| n.label().is_some())).filter_map(|n| n.accesskit_node().label()).map(|l| plain(&l)).collect();
+        missing.extend(labels.into_iter().filter(|label| !shown.contains(&plain(label))).map(|label| format!("{tab}|{label}")));
+    }
+    assert!(missing.is_empty(), "left the ribbon:\n{}", missing.join("\n"));
 }

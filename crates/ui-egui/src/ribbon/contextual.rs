@@ -20,6 +20,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
         {
             act(app, "table.rename", json!({"table": tname, "name": name}));
         }
+        ui.ctx().accesskit_node_builder(field, |node| node.set_label(app.ui.language.tr("Table Name")));
     });
     let __k = big_button(ui, Icon::Table, "Resize\nTable", "Resize Table", false);
     control_keytip(app, ui, &__k, "dialog:tableResize");
@@ -317,8 +318,27 @@ pub(super) fn slicer_tab(app: &mut SheetApp, ui: &mut Ui) {
     super::missing::slicer(app, ui);
 }
 
-/// Insert › PivotTable, with PivotChart and Recommended PivotTables in its menu: as buttons of
-/// their own they pushed Equation and Symbol off a 1400-point window.
+/// Charts the PivotTable under the cursor, or offers PivotTables to chart when there is none.
+fn pivot_chart(app: &mut SheetApp) {
+    if pivot_at_cursor(app).is_some() {
+        act(app, "insert.pivotChart", json!({}));
+    } else {
+        app.open_dialog("recommendedPivots", json!({"chart": true}));
+    }
+}
+
+/// Insert › PivotChart and Recommended PivotTables as buttons of their own. They stand after
+/// Symbol: next to PivotTable they push Equation and Symbol off a 1400-point window.
+pub(super) fn pivot_insert_buttons(app: &mut SheetApp, ui: &mut Ui) {
+    if big_button(ui, Icon::Chart, "PivotChart", "PivotChart", false).clicked() {
+        pivot_chart(app);
+    }
+    if big_button(ui, Icon::Table, "Recommended\nPivotTables", "Recommended PivotTables", false).clicked() {
+        app.open_dialog("recommendedPivots", json!({}));
+    }
+}
+
+/// Insert › PivotTable, with PivotChart and Recommended PivotTables in its menu too.
 pub(super) fn pivot_table_button(app: &mut SheetApp, ui: &mut Ui) {
     let (button, arrow) = big_split_button(ui, Icon::PivotTable, "PivotTable", "PivotTable");
     control_keytip(app, ui, &button, "insert.pivotTable");
@@ -328,11 +348,7 @@ pub(super) fn pivot_table_button(app: &mut SheetApp, ui: &mut Ui) {
     egui::Popup::menu(&arrow).show(|ui| {
         if ui.button(app.ui.language.tr("PivotChart")).clicked() {
             ui.close();
-            if pivot_at_cursor(app).is_some() {
-                act(app, "insert.pivotChart", json!({}));
-            } else {
-                app.open_dialog("recommendedPivots", json!({"chart": true}));
-            }
+            pivot_chart(app);
         }
         if ui.button(app.ui.language.tr("Recommended PivotTables")).clicked() {
             ui.close();
@@ -351,6 +367,7 @@ fn pivot_at_cursor(app: &SheetApp) -> Option<gridcraft_engine::model::PivotTable
 pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
     let Some(pivot) = pivot_at_cursor(app) else { return };
     run_button(app, ui, Icon::PivotTable, "PivotChart", "insert.pivotChart");
+    run_button(app, ui, Icon::Table, "Recommended\nPivotTables", "insert.recommendedPivotTables");
     if big_button(ui, Icon::SheetList, "Field\nList", "Shows or hides the field list", false).clicked() {
         app.grid.pivot_pane_hidden = !app.grid.pivot_pane_hidden;
     }
