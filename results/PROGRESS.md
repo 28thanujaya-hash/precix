@@ -55,3 +55,11 @@ Outlining is complete for this pass: all 13 live ribbon controls have rows and a
 The current next task is the first Home NOT SURE retest batch, starting with Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options and Font Color options. Free memory was 574 MB; wait two minutes and recheck before starting the app.
 
 Home NOT SURE retest batch 1: Text Effects and Typography, Text Highlight Color, and Text Highlight Color options are now WORKS with saved menu choices. Enclose Characters and Font Color options remain NOT SURE until a visible choice is applied; the first menu choices were Close and Automatic respectively.
+
+Home retest batch 1 is resolved: Enclose Characters works when given a single character, and Font Color options works with #E97132. The other three buttons in the batch are also confirmed WORKS. Five Home NOT SURE rows were replaced, keeping one row per button.
+
+Home retest batch 2: Bullets options, Multilevel List options and Sort are WORKS with saved choice/order evidence. Font settings and Phonetic Guide opened their dialogs but need values entered and OK pressed before a verdict. Next: complete those dialogs and continue the Home NOT SURE list.
+
+Home retest batch 3: Font settings and Phonetic Guide are now WORKS. Font settings changed the selected word to 18 pt bold; Phonetic Guide stored “vih-zit-ers” as a ruby reading. The dialogs closed when Enter was used in their input fields, and the saved document values confirm both actions.
+
+Home retest batch 4: Show/Hide ¶, Justify, both text directions and Shading options are now WORKS. View marks changed to true, justification was applied to the long paragraph, bidi changed in both directions, and #156082 was applied as shading.
