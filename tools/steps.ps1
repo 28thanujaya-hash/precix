@@ -15,6 +15,7 @@ param([string]$App,[string]$ListFile,[string]$RunName='steps-run',[int]$Port=820
 $listPath=(Resolve-Path $ListFile).Path; $runName=$RunName; $appName=$App; $thePort=$Port; $theExe=$Exe
 . "$PSScriptRoot\lib.ps1"
 Add-Type -AssemblyName System.Drawing
+if(-not ('W.Q' -as [type])){ Add-Type -Namespace W -Name Q -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct R4{public int L,T,R,B;} [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out R4 r); [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint f);' }
 if(-not ('W.P' -as [type])){ Add-Type -Namespace W -Name P -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct PT{public int X,Y;} [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h,ref PT p); [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);' }
 Add-Type -TypeDefinition @'
 using System; using System.Collections.Generic; using System.Linq; using System.Text.Json;
@@ -27,8 +28,9 @@ function Raw($m,$p=@{}){ $script:n++; $wr.WriteLine((@{id=$n;method=$m;params=$p
 function Seen { $o=@(); foreach($e in Els){ try{ $c=$e.Current; $r=$c.BoundingRectangle; if($r.Width -gt 0 -and -not $c.IsOffscreen){ $o+=[pscustomobject]@{name=$c.Name;type=($c.ControlType.ProgrammaticName -replace 'ControlType.');on=$c.IsEnabled;x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height;e=$e;key="$($c.Name)|$($c.ControlType.ProgrammaticName)|$([int]$r.X),$([int]$r.Y)"} } }catch{} }; $o }
 function State { [pscustomobject]@{doc=(DocJson);ui=(Raw 'ui.inspect');seen=@(Seen)} }
 # Pictures come from the program itself, never from the screen, so other windows are never in them.
-function Photo($f){ $m=Shot $f; if($m){ "   no window picture: $m" }
- if($appName -eq 'presew'){ $null=Send 'ui.render' @{path="$S\roots\$runName\shots\$f-page.png";page=1;scale=1.2} } }
+function Photo($f){ if($appName -ne 'presew'){ $m=Shot $f; if($m){ "   no window picture: $m" } } else {
+  try{ $proc.Refresh(); $h=$proc.MainWindowHandle; $r=[W.Q+R4]::new(); [void][W.Q]::GetWindowRect($h,[ref]$r); $b=[Drawing.Bitmap]::new($r.R-$r.L,$r.B-$r.T); $g=[Drawing.Graphics]::FromImage($b); $dc=$g.GetHdc(); $ok=[W.Q]::PrintWindow($h,$dc,2); $g.ReleaseHdc($dc); if($ok){ $b.Save("$S\roots\$runName\shots\$f.png") }; $g.Dispose(); $b.Dispose() }catch{}
+  $null=Send 'ui.render' @{path="$S\roots\$runName\shots\$f-page.png";page=1;scale=1.2} } }
 function Hit($o){ $w=[IntPtr]0; foreach($q in Root){ $z=$q.Current.BoundingRectangle; if($o.x -ge $z.X-1 -and $o.y -ge $z.Y-1 -and $o.x -le $z.Right -and $o.y -le $z.Bottom){ $w=[IntPtr]$q.Current.NativeWindowHandle; if($z.Width -lt 900){break} } }
  $pt=New-Object W.P+PT; [void][W.P]::ClientToScreen($w,[ref]$pt); $k=[W.P]::GetDpiForWindow($w)/96.0
  $r=Send 'ui.click' @{x=[math]::Round(($o.x+$o.w/2-$pt.X)/$k,1);y=[math]::Round(($o.y+$o.h/2-$pt.Y)/$k,1)}; if(-not $r.ok){ "   click failed: $($r.error)" }; Start-Sleep -Milliseconds 350 }

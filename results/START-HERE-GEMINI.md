@@ -25,6 +25,7 @@ Your commands run inside a safety box that cannot see windows. A helper outside 
 ## Changes in the press tool (20 December, 2:50 PM)
 
 - **Pictures:** older -a.png and -b.png pictures sometimes showed another window. They were taken away. New ones come from the program itself. If a row rests on an older picture alone, press that button again.
+- PreseW window pictures can be black when its window is covered. Use the -page pictures there.
 - **Drag works now:** before this time `Drag x1 y1 x2 y2` always failed. Buttons that wait for a drag (painters, erasers, lasso, draw a box) need a real Drag over the right place before you judge them.
 - **Some settings are not in FILE CHANGED:** for switches such as hyphenation, banded columns and header rows, also open the box or menu again and see if it kept the setting, and look at a page where the effect must show.
 
