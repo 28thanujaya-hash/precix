@@ -4,7 +4,7 @@ Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read res
 
 ## Gemini
 
-Last tab finished: ALL of Part 1 (PreseW — 83/83 buttons updated in results/presew.md, 2026-12-20 14:46). Next: Part 2 — PrezoP, starting from the first tab (Home).
+Last tab finished: PrezoP Home (69/69 controls saved in results/prezop.md, 2026-12-20 15:00). Next: PrezoP Insert (28 controls).
 
 # Progress of Codex (finished, keep as a record)
 
