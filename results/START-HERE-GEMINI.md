@@ -22,6 +22,12 @@ Your commands run inside a safety box that cannot see windows. A helper outside 
 - Pictures go to roots/<run name>/shots, the same as before.
 - If the helper does not answer, write it in results/PROGRESS.md and stop. Do not look for another way to press, and do not ask to leave the safety box.
 
+## Changes in the press tool (20 December, 2:50 PM)
+
+- **Pictures:** older -a.png and -b.png pictures sometimes showed another window. They were taken away. New ones come from the program itself. If a row rests on an older picture alone, press that button again.
+- **Drag works now:** before this time `Drag x1 y1 x2 y2` always failed. Buttons that wait for a drag (painters, erasers, lasso, draw a box) need a real Drag over the right place before you judge them.
+- **Some settings are not in FILE CHANGED:** for switches such as hyphenation, banded columns and header rows, also open the box or menu again and see if it kept the setting, and look at a page where the effect must show.
+
 ## Save your usage
 
 Your weekly usage is limited, and there are hundreds of buttons.
@@ -100,19 +106,19 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 
 ### Developer
 
-- [ ] Add/Edit Citation
-- [ ] Add Note
-- [ ] Move Past Citation
-- [ ] Add/Edit Bibliography
-- [ ] Refresh
-- [ ] Document Preferences
-- [ ] Unlink Citations
+- [x] Add/Edit Citation
+- [x] Add Note
+- [x] Move Past Citation
+- [x] Add/Edit Bibliography
+- [x] Refresh
+- [x] Document Preferences
+- [x] Unlink Citations
 
 ### Help
 
-- [ ] Help
-- [ ] Check for Updates
-- [ ] Community Discord
+- [x] Help
+- [x] Check for Updates
+- [x] Community Discord
 
 ### Header & Footer
 
@@ -125,50 +131,50 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 
 ### Table Design
 
-- [ ] Banded Columns
-- [ ] Border Painter
+- [x] Banded Columns
+- [x] Border Painter
 
 ### Table Layout
 
-- [ ] Distribute Rows
-- [ ] Distribute Columns
-- [ ] Table Row Height
-- [ ] Table Column Width
-- [ ] Align Top Left
-- [ ] Align Center Left
-- [ ] Align Bottom Left
-- [ ] Repeat Header Rows
+- [x] Distribute Rows
+- [x] Distribute Columns
+- [x] Table Row Height
+- [x] Table Column Width
+- [x] Align Top Left
+- [x] Align Center Left
+- [x] Align Bottom Left
+- [x] Repeat Header Rows
 
 ### Chart Design
 
-- [ ] Switch Row/Column
-- [ ] Refresh Data
-- [ ] Top left corner
-- [ ] Top right corner
-- [ ] Top edge
+- [x] Switch Row/Column
+- [x] Refresh Data
+- [x] Top left corner
+- [x] Top right corner
+- [x] Top edge
 
 ### Format (chart)
 
-- [ ] Reset to Match Style
-- [ ] Change Shape
-- [ ] Shape Effects
-- [ ] Format Object...
-- [ ] Size and Position
-- [ ] Format Text Effects...
-- [ ] Text Effects
+- [x] Reset to Match Style
+- [x] Change Shape
+- [x] Shape Effects
+- [x] Format Object...
+- [x] Size and Position
+- [x] Format Text Effects...
+- [x] Text Effects
 
 ### Diagram Design
 
-- [ ] Basic List
-- [ ] SmartArtStylesGallery
+- [x] Basic List
+- [x] SmartArtStylesGallery
 
 ### Equation
 
-- [ ] Unicode
-- [ ] Equation Options...
-- [ ] Text
-- [ ] Normal Text
-- [ ] Equation options
+- [x] Unicode
+- [x] Equation Options...
+- [x] Text
+- [x] Normal Text
+- [x] Equation options
 
 ## Part 2. PrezoP
 

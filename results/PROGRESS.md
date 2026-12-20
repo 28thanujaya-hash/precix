@@ -4,7 +4,7 @@ Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read res
 
 ## Gemini
 
-Last tab finished: PreseW Header & Footer (all 6 Part 1 buttons updated in results/presew.md, 2026-12-20 14:38). Next: PreseW Table Design (2) & Table Layout (8), then Chart Design (5), Format (chart) (7), Diagram Design (2), Equation (5), plus Developer (7 Zotero) & Help (3).
+Last tab finished: ALL of Part 1 (PreseW — 83/83 buttons updated in results/presew.md, 2026-12-20 14:46). Next: Part 2 — PrezoP, starting from the first tab (Home).
 
 # Progress of Codex (finished, keep as a record)
 

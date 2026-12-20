@@ -26,7 +26,8 @@ public static class Doc {
 function Raw($m,$p=@{}){ $script:n++; $wr.WriteLine((@{id=$n;method=$m;params=$p}|ConvertTo-Json -Compress -Depth 12)); while($true){$l=$rd.ReadLine(); if($null -eq $l){throw 'the program closed the connection'}; if($l -match ('"id":\s*'+$n+'\b')){return $l}} }
 function Seen { $o=@(); foreach($e in Els){ try{ $c=$e.Current; $r=$c.BoundingRectangle; if($r.Width -gt 0 -and -not $c.IsOffscreen){ $o+=[pscustomobject]@{name=$c.Name;type=($c.ControlType.ProgrammaticName -replace 'ControlType.');on=$c.IsEnabled;x=$r.X;y=$r.Y;w=$r.Width;h=$r.Height;e=$e;key="$($c.Name)|$($c.ControlType.ProgrammaticName)|$([int]$r.X),$([int]$r.Y)"} } }catch{} }; $o }
 function State { [pscustomobject]@{doc=(DocJson);ui=(Raw 'ui.inspect');seen=@(Seen)} }
-function Photo($f){ try{ $w=@(Root)|sort {$_.Current.BoundingRectangle.Width} -Desc|select -First 1; $r=$w.Current.BoundingRectangle; $b=New-Object Drawing.Bitmap ([int]$r.Width),([int]$r.Height); $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen([int]$r.X,[int]$r.Y,0,0,$b.Size); $b.Save("$S\roots\$runName\shots\$f.png"); $g.Dispose(); $b.Dispose() }catch{ if($appName -ne 'presew'){ $null=Shot $f } }
+# Pictures come from the program itself, never from the screen, so other windows are never in them.
+function Photo($f){ $m=Shot $f; if($m){ "   no window picture: $m" }
  if($appName -eq 'presew'){ $null=Send 'ui.render' @{path="$S\roots\$runName\shots\$f-page.png";page=1;scale=1.2} } }
 function Hit($o){ $w=[IntPtr]0; foreach($q in Root){ $z=$q.Current.BoundingRectangle; if($o.x -ge $z.X-1 -and $o.y -ge $z.Y-1 -and $o.x -le $z.Right -and $o.y -le $z.Bottom){ $w=[IntPtr]$q.Current.NativeWindowHandle; if($z.Width -lt 900){break} } }
  $pt=New-Object W.P+PT; [void][W.P]::ClientToScreen($w,[ref]$pt); $k=[W.P]::GetDpiForWindow($w)/96.0
@@ -46,7 +47,7 @@ function TypeText($t){ $r=Send 'ui.type' @{text="$t"}; if(-not $r.ok){"   type f
 function SetBox($name,$v){ $script:now=@(Seen); $o=@($script:now|?{$_.name -like "$name*" -and $_.type -in 'Edit','Spinner','ComboBox'})[0]; if(-not $o){ $b=@($script:now|?{$_.name -eq $name})[0]; if($b){ $o=@($script:now|?{$_.type -in 'Edit','Spinner','ComboBox' -and [math]::Abs($_.y-$b.y) -lt 12 -and $_.x -ge $b.x-4}|sort x)[0] } }
  if(-not $o){ "   NOT FOUND: no box called $name"; $script:fail=1; return }; if(-not $o.on){ "   GREY: $name"; $script:fail=1; return }
  Hit $o; Key 'a' @('ctrl'); TypeText $v; Key 'Enter'; Settle; "   typed $v in $($o.name) [$($o.type)]" }
-function Drag($x1,$y1,$x2,$y2){ $r=Send 'ui.drag' @{from=@($x1,$y1);to=@($x2,$y2)}; if(-not $r.ok){"   drag failed: $($r.error)"}; Start-Sleep -Milliseconds 300 }
+function Drag($x1,$y1,$x2,$y2){ $r=Send 'ui.drag' @{from=@{x=$x1;y=$y1};to=@{x=$x2;y=$y2}}; if(-not $r.ok){"   drag failed: $($r.error)"}; Start-Sleep -Milliseconds 300 }
 function Run($c,$p=@{}){ $r=Cmd $c $p; if(-not $r.ok){ "   SETUP FAILED $c : $($r.error)"; $script:fail=1 }; $script:last=$r.result }
 function Mark { $script:base=State; $script:now=$script:base.seen; $script:prev=$script:now }
 function Case($title,$setup,$tab,[scriptblock]$steps){ $script:k++; $script:fail=0; $f='{0:d2}-{1}' -f $script:k,($title -replace '[^A-Za-z0-9]',''); "== $f | $setup / $tab / $title"; Setup $setup
