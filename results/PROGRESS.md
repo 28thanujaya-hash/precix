@@ -53,3 +53,5 @@ Outlining now has ten rows. Move Down swapped the selected paragraph with the ne
 Outlining is complete for this pass: all 13 live ribbon controls have rows and all 13 are WORKS. Expand removed the collapsed state; Outline Level changed Heading1 to Heading2; Show Level changed the visible level from All Levels to Level 2; Close Outline View returned to Print view. Next per PROMPT.md section 11: retest PreseW NOT SURE buttons tab by tab, then continue to PrezoP and PreciX.
 
 The current next task is the first Home NOT SURE retest batch, starting with Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options and Font Color options. Free memory was 574 MB; wait two minutes and recheck before starting the app.
+
+Home NOT SURE retest batch 1: Text Effects and Typography, Text Highlight Color, and Text Highlight Color options are now WORKS with saved menu choices. Enclose Characters and Font Color options remain NOT SURE until a visible choice is applied; the first menu choices were Close and Automatic respectively.
