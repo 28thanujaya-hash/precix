@@ -2,10 +2,10 @@
 
 ## PreseW
 
-- Checked: 542 (WORKS 268, MESSAGE ONLY 3, ERROR 1, NO CHOICE 0, WRONG 5, NOTHING 15, GREY OK 6, NOT BUILT 2, REPEAT 9, NOT SURE 233)
+- Checked: 550 (WORKS 276, MESSAGE ONLY 3, ERROR 1, NO CHOICE 0, WRONG 5, NOTHING 15, GREY OK 6, NOT BUILT 2, REPEAT 9, NOT SURE 233)
 - Not WORKS or GREY OK: Artistic Effects, Compress Pictures..., Change Picture, Reset Picture, Alt Text, Position, Wrap Text, Rotate, Icon Color, Change, Reset, Styles, Border, PictureStylesGallery, Picture Border, Picture..., Align, Shape Height, Shape Width, Crop, Tab Selector: Left Tab, Remove Background, Shape Fill, Shape Outline, Shape Effects, Quick Styles, Format Object..., Size and Position, Draw Text Box, Edit Shape, Alt Text, Styles, Text Fill, Text Outline, Text Effects, Text Direction, Align Text, Create Link, Position, Wrap Text, Align, Bring Forward, Send Backward, Shape Width, Shape Height, Rotation, Top left corner, Top right corner, Top edge, Tab Selector: Left Tab, Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options, Font Color options, Font settings, Bullets options, Multilevel List options, Phonetic Guide, Sort, Show/Hide ¶, Justify, Left-to-Right Text Direction, Right-to-Left Text Direction, Shading options, Borders, Paragraph settings, Paragraph Tools, More, Next row, Styles settings, Find, Paste options, Copy, Format, Clipboard settings, Fonts, Options, Font Color, Dictate, Add-ins, Editor, Shapes, Table, Pictures, Icons, Diagram, Chart, 3D Models, Online Videos..., Link, Bookmark, Cross-reference, Comment, Quick Parts, Decorative Text, Drop Cap, Date & Time, Object, Equation options, Select, Lasso, Pencil, Color, Thickness, Drawing Canvas, Ink to Math, Ink Replay, Colors, Effects, Set as Default, Page Color, Page Borders, Text Direction, Margins, Orientation, Size, Columns, Breaks, Hyphenation, Page Setup settings, Indent Right, Spacing After, Paragraph settings, Position, Wrap Text, Bring Forward, Send Backward, Align, Group, Group options, Table of Contents, Add Text, Update Table, Insert Endnote, Show Notes, Footnotes settings, Researcher, Cross-reference, Highlight Merge Fields, Rules, First, Previous, Next, Last, Update Labels, Spelling & Grammar, Thesaurus, Read Aloud, Check Accessibility, Translate, Language, Previous, Next, All Markup, Reviewing Pane, Tracking, Tracking settings, Previous, Next, Compare, Block Authors, Protect, Hide Ink, Markdown, Vertical, Side to Side, Repeating Section Content Control, Add/Edit Citation, Add Note, Move Past Citation, Add/Edit Bibliography, Refresh, Document Preferences, Unlink Citations, Help, Check for Updates, Community Discord, Header, Footer, Page Number, Quick Parts, Pictures..., Online Pictures..., Previous, Next, Different First Page, Header Position from Top, Footer Position from Bottom, Banded Columns, Shading options, Borders, Border Painter, View Gridlines, Eraser, Merge Cells, Distribute Rows, Distribute Columns, Table Row Height, Table Column Width, Align Top Left, Align Top Center, Align Top Right, Align Center Left, Align Center, Align Center Right, Align Bottom Left, Align Bottom Center, Align Bottom Right, Text Direction, Repeat Header Rows, Tab Selector: Left Tab, Format Axis, Format Series, Chart Title, Legend, Data Labels, Data Labels options, Quick Layout, Edit Data, Select Data..., Switch Row/Column, Refresh Data, ChartStylesGallery, Change Chart Type, Shape Height, Shape Width, Top left corner, Top right corner, Top edge, Tab Selector: Left Tab, Chart Elements, Format Selection, Reset to Match Style, Draw Text Box, Edit Shape, Change Shape, Shape Fill, Shape Outline, Shape Effects, Format Object..., Size and Position, Format Text Effects..., Text Fill, Text Outline, Text Effects, Position, Wrap Text, Bring Forward, Send Backward, Align, Group, Rotate, Alt Text, Shape Height, Shape Width, Tab Selector: Left Tab, Promote, Basic List, Move After, SmartArtStylesGallery, Unicode, Ink Equation, LaTeX, Equation Options..., Display, Text, Normal Text.
 - Still to be built: Ink to Math, Markdown.
-- Not checked yet: PreseW Outlining controls and remaining NOT SURE retests; all PrezoP tabs; unchecked PreciX buttons and later tabs.
+- Not checked yet: PreseW NOT SURE retests; all PrezoP tabs; unchecked PreciX buttons and later tabs.
 
 ## PrezoP
 
@@ -86,6 +86,9 @@
 
 
 - Equation NOT SURE: Structures (opened structure choices, no structure selected), More (opened symbol set, no symbol selected), Convert (opened choices, none selected), Text (no visible change).
+
+
+
 
 
 

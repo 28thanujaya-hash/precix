@@ -47,3 +47,9 @@ Equation symbol coverage is saved through all 20 visible symbol choices plus Nex
 Equation is complete for the first pass: 39 live controls have rows in results/presew.md (32 WORKS, 1 REPEAT, 2 NOTHING, 2 WRONG, 2 NOT SURE). Insert > Equation was retested with selected text and no selection: it converted the selected word to an equation and inserted a blank equation at the caret. Equation NOT SURE rows are Text and Normal Text; retest them with a valid selection later. Next: PreseW Outlining, then the earlier NOT SURE retests.
 
 Outlining has five saved button rows. Promote and Demote changed paragraph heading levels, Demote to Body Text returned it to Normal, and Move Up swapped the selected paragraph with the one above. Next: Move Down, Expand, Collapse and the display checkboxes.
+
+Outlining now has ten rows. Move Down swapped the selected paragraph with the next one; Collapse added the selected heading to the collapsed list; both display checkboxes changed their view settings. Expand needs one clean test because it was pressed after Collapse in the same case, leaving no final change. Next: retest Expand, then check Outline Level, Show Level and Close Outline View.
+
+Outlining is complete for this pass: all 13 live ribbon controls have rows and all 13 are WORKS. Expand removed the collapsed state; Outline Level changed Heading1 to Heading2; Show Level changed the visible level from All Levels to Level 2; Close Outline View returned to Print view. Next per PROMPT.md section 11: retest PreseW NOT SURE buttons tab by tab, then continue to PrezoP and PreciX.
+
+The current next task is the first Home NOT SURE retest batch, starting with Enclose Characters, Text Effects and Typography, Text Highlight Color, Text Highlight Color options and Font Color options. Free memory was 574 MB; wait two minutes and recheck before starting the app.
