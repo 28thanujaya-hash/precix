@@ -215,3 +215,28 @@ The owner wants every NOT SURE button pressed again with a better setup. First f
 | It was grey | Write NOT BUILT if its tooltip says "Not built yet". If not, make the right selection and look again |
 
 Do the retests one tab at a time, and replace the old row. Keep the old word in the "What happened" text, such as "Was NOT SURE: …".
+
+## 11. Use the new press tool: tools/steps.ps1
+
+**Use this tool for every button from now on, in all three programs. Do not use the old `press-*.ps1` tools.** The old tool caused most NOT SURE results: it could not click colours, it stopped after the menu opened, and it did not say what changed in the file. The new tool was tried on 20 December, and it works in all three programs.
+
+Run it like this (the last name is your run folder under `roots`):
+
+    pwsh -NoProfile -File tools/steps.ps1 presew roots/lists/my-list.ps1 my-run
+
+The list file has one Case for each button: name, content to start with, tab, steps.
+
+    Case 'Shape Fill' shape 'Shape Format' { Click 'Shape Fill'; Names; PickNew 5 }
+    Case 'Page Borders' para 'Design' { Click 'Page Borders'; Names; Click 'Box'; Click 'OK' }
+    Case 'Shape Height' shape 'Shape Format' { SetBox 'Shape Height' '2' }
+    Case 'Group' shapes 'Shape Format' { Click 'Group' }
+
+- The steps and what they do are written at the top of `tools/steps.ps1`. The contents you can start with are in `tools/setups-presew.ps1`, `setups-prezop.ps1` and `setups-precix.ps1`. Read both before you start. If you need other content, add it to a copy in `roots`, or use `Run 'command' @{...}; Mark` at the start of the steps. `Mark` is important: it starts the comparison after your extra setup.
+- First run with `Names` to see the real choices. Then run again and choose one by its name, or by its number with `PickNew`.
+- **FILE CHANGED** lists the exact values before and after. If they are the right values, the button WORKS. "The file did not change" after a full action means NOTHING, if the setup was right.
+- **SCREEN STATE** and **NOW ON SCREEN** show panes, boxes and view changes. Use them for buttons that should not change the file.
+- "A STEP FAILED" or "SETUP FAILED" is never a result for the button. Correct the list and run again.
+- The pictures `-a` and `-b` now show the whole window. For PreseW, `-a-page` and `-b-page` show the page.
+- Boxes have units. Look at the old value first: 2 may mean 2 inches.
+
+**New order of work:** finish the tab you are on with this tool. Then do all NOT SURE buttons in PreseW again with it, tab by tab, before the rest of the order in section 9. Write the changed values in "What happened".

@@ -23,3 +23,11 @@ Shape Format complete in this pass: all 34 live controls have rows in `results/p
 Chart Design was checked from the live ribbon and all 21 controls now have rows in `results/presew.md`. Two visible changes were confirmed; 19 remain NOT SURE because their choice or data change was not completed. Next: PreseW Format (chart), then SmartArt Design, Equation and Outlining.
 
 Format (chart) was checked from the live ribbon; all 30 controls have rows in `results/presew.md`. Four actions showed a document or pane change; the remaining 26 are NOT SURE because their change was not confirmed. Next: SmartArt Design, then Equation and Outlining.
+
+Diagram Design has started but is not complete. A Basic Process SmartArt was inserted from Insert > Diagram. Add Shape changed the graphic; Promote said the item was already at the top level; Demote changed the graphic. The next setup failed because the Insert Diagram dialog's OK button was not found. The three results are not yet in the main table. Resume by checking the Insert Diagram dialog after each new file, then finish Diagram Design before Equation and Outlining.
+
+SmartArt Design (live tab label: Diagram Design) is in progress with 15 button rows saved in results/presew.md: 13 WORKS; Promote and Basic List are NOT SURE. Initial cases inserted SmartArt after tab switching and gave false NOT FOUND results; corrected cases insert first. Whole-window screenshot capture fails with an invalid handle, but PreseW page renders and document inspector changes are saved. Next: finish remaining Diagram Design controls and retest the two NOT SURE results.
+
+Diagram Design is complete for this pass: 22 live ribbon controls have rows (18 WORKS, 4 NOT SURE). Live choices tested included Basic List, Basic Process, Basic Cycle, Hierarchy, Basic Pyramid, Basic Radial, Change Colors with Accent 4, More with a Basic Cycle choice, and both layout navigation arrows. Next: PreseW Equation, then Outlining, then retest PreseW NOT SURE buttons tab by tab.
+
+Equation is in progress with five button rows saved: Display and Justification changed equation state; Equation, Unicode and Ink Equation are NOT SURE for the recorded reasons. Next: test the other live Equation controls and retest these three using the actual button/choices.

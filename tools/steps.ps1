@@ -8,7 +8,7 @@
 #   PickNew 3               clicks the 4th thing that the last click opened (use it for colours and pictures without names)
 #   Names                   lists everything the last click opened, with its number
 #   SetBox 'name' '12'      types a new value in a box and presses Enter
-#   Key 'Enter'  Type 'words'  Drag x1 y1 x2 y2   (points in the window)
+#   Key 'Enter'  TypeText 'words'  Drag x1 y1 x2 y2   (points in the window)
 #   Run 'command' @{...}     runs a setup command. It says so if the command fails
 #   Mark                    start comparing from here (use it after extra setup)
 param([string]$App,[string]$ListFile,[string]$RunName='steps-run',[int]$Port=8205,[string]$Exe)
@@ -42,16 +42,18 @@ function Click($name,$nr=0){ $script:now=@(Seen); $m=@($script:now|?{$_.name -eq
 function Names { $i=0; foreach($o in Opened){ "   #$i $($o.name) [$($o.type)$(if(-not $o.on){',grey'})]"; $i++; if($i -gt 80){break} }; if($i -eq 0){'   nothing new opened'} }
 function PickNew($nr){ $l=@(Opened); if($l.Count -le $nr){ "   only $($l.Count) new things"; $script:fail=1; return }; "   pick #$nr $($l[$nr].name) [$($l[$nr].type)]"; Hit $l[$nr]; Settle }
 function Key($k,$mods=@()){ $p=@{key=$k}; foreach($m in $mods){$p[$m]=$true}; $r=Send 'ui.key' $p; if(-not $r.ok){"   key failed: $($r.error)"}; Start-Sleep -Milliseconds 200 }
-function Type($t){ $r=Send 'ui.type' @{text="$t"}; if(-not $r.ok){"   type failed: $($r.error)"}; Start-Sleep -Milliseconds 200 }
-function SetBox($name,$v){ Click $name; Key 'a' @('ctrl'); Type $v; Key 'Enter'; "   typed $v in $name" }
+function TypeText($t){ $r=Send 'ui.type' @{text="$t"}; if(-not $r.ok){"   type failed: $($r.error)"}; Start-Sleep -Milliseconds 200 }
+function SetBox($name,$v){ $script:now=@(Seen); $o=@($script:now|?{$_.name -like "$name*" -and $_.type -in 'Edit','Spinner','ComboBox'})[0]; if(-not $o){ $b=@($script:now|?{$_.name -eq $name})[0]; if($b){ $o=@($script:now|?{$_.type -in 'Edit','Spinner','ComboBox' -and [math]::Abs($_.y-$b.y) -lt 12 -and $_.x -ge $b.x-4}|sort x)[0] } }
+ if(-not $o){ "   NOT FOUND: no box called $name"; $script:fail=1; return }; if(-not $o.on){ "   GREY: $name"; $script:fail=1; return }
+ Hit $o; Key 'a' @('ctrl'); TypeText $v; Key 'Enter'; Settle; "   typed $v in $($o.name) [$($o.type)]" }
 function Drag($x1,$y1,$x2,$y2){ $r=Send 'ui.drag' @{from=@($x1,$y1);to=@($x2,$y2)}; if(-not $r.ok){"   drag failed: $($r.error)"}; Start-Sleep -Milliseconds 300 }
 function Run($c,$p=@{}){ $r=Cmd $c $p; if(-not $r.ok){ "   SETUP FAILED $c : $($r.error)"; $script:fail=1 }; $script:last=$r.result }
 function Mark { $script:base=State; $script:now=$script:base.seen; $script:prev=$script:now }
 function Case($title,$setup,$tab,[scriptblock]$steps){ $script:k++; $script:fail=0; $f='{0:d2}-{1}' -f $script:k,($title -replace '[^A-Za-z0-9]',''); "== $f | $setup / $tab / $title"; Setup $setup
  if($tab){ ShowTab $tab }; Start-Sleep -Milliseconds 250; Mark; Photo "$f-a"; . $steps; Start-Sleep -Milliseconds 300
  if($proc.HasExited){ '   CRASH: the program closed'; return }; $y=State; Photo "$f-b"
- $d=[Doc]::Diff($base.doc,$y.doc,14)|?{$_ -notmatch '^\.id|^new \.id'}; if($d){ '   FILE CHANGED:'; $d|%{"     $_"} }else{ '   the file did not change' }
- $u=[Doc]::Diff($base.ui,$y.ui,12)|?{$_ -notmatch '^\.id|frame|time|perf|fps'}; if($u){ '   SCREEN STATE:'; $u|%{"     $_"} }
+ $d=[Doc]::Diff($base.doc,$y.doc,400)|?{$_ -notmatch '^(new |gone )?(\[\d+\])?\.id\b|\.undo|revision|languageRuns'}; if($d){ "   FILE CHANGED ($(@($d).Count) places):"; $d|select -First 14|%{"     $_"} }else{ '   the file did not change' }
+ $u=[Doc]::Diff($base.ui,$y.ui,300)|?{$_ -notmatch '^(new |gone )?\.id\b|frame|time|perf|fps|caret\.|dialogs\[\d+\]\.id'}; if($u){ '   SCREEN STATE:'; $u|select -First 10|%{"     $_"} }
  $a=@{}; $base.seen|%{$a["$($_.name)|$($_.type)"]=1}; $nw=@($y.seen|?{$_.name -and -not $a.ContainsKey("$($_.name)|$($_.type)")}|%{"$($_.name) [$($_.type)]"}|select -Unique -First 40); if($nw){ '   NOW ON SCREEN: '+($nw -join '; ') }
  if($script:fail){ '   A STEP FAILED, so do not judge the button yet' }
  foreach($z in 1..3){ $null=Send 'ui.dialog.cancel' @{dialog='top'}; $null=Send 'ui.key' @{key='Escape'} }
