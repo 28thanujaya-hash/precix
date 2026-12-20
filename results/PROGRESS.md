@@ -1,14 +1,19 @@
 # Progress
 
-Status: not finished. PreseW Table Layout is complete: every ribbon button has a result; 34 Table Layout rows were added this run, plus the five already saved. Next: PreseW Picture Format, starting with Corrections.
+Status: not finished. PreseW Table Layout is complete. PreseW Picture Format is complete for this pass: 33 live controls have result rows. Next: Shape Format; 5 Shape Format buttons have initial results.
 
 Memory check before the Picture Format run returned 673 MB. After two two-minute waits it returned 657 MB and then 587 MB. This is below the 700 MB start threshold in PROMPT.md section 9, so I stopped before pressing any Picture Format button. The Picture Format inventory was saved to `roots/lists/presew-picture-format-inventory.ps1`; no Picture Format results were recorded.
 
-Started again 20 Dec 2026, 9:30 AM. Continue with section 9 of PROMPT.md.
+Started again 20 Dec 2026, 9:30 AM. Free memory later rose above 700 MB. Read `PROMPT.md`, `tools/lib.ps1`, `tools/press-presew.ps1` and the PreseW example before use. Ran the live Picture Format inventory. Tested Corrections (Sharpen), Color (Sepia), Transparency (50%), Artistic Effects (menu opened; Blur choice not found), Picture Effects (Shadow menu), Compress Pictures, Change Picture (error: path or data required), Reset Picture, Alt Text, Position, Wrap Text, Rotate, Icon Color, Change, Reset, Styles and Border. Saved rows and screenshots throughout the tab. Finished all 33 live Picture Format controls, including the disabled grouping controls with one picture selected.
 
 ## Handover
 
-- Resume when free memory is at least 700 MB. Start PreseW Picture Format from Corrections, then finish the remaining PreseW context tabs and retests in section 9.
+- Continue with PreseW Shape Format, then Chart Design, Format (chart), SmartArt Design, Equation and Outlining. After those, do the PreseW NOT SURE retests and specified disagreement retests from section 9.
 - Then PrezoP: begin with “Not pressed yet” and retest NOT SURE buttons using real choices.
 - Then PreciX: begin with buttons missing from the two Claude lists.
 - Keep all work inside this folder, avoid owner windows and check memory before starting an app.
+
+Picture Format complete for this pass: 33 live controls have rows in esults/presew.md. The two grey grouping controls are Grey OK for a single selected picture. Next: finish Shape Format (live inventory saved; five buttons tested), then Chart Design, Format (chart), SmartArt Design, Equation and Outlining. Remaining NOT SURE buttons and requested retests still need the section 9 follow-up.
+
+
+

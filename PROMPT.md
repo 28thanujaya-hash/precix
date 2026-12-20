@@ -173,9 +173,45 @@ You stopped in PreseW, Table Layout, after Eraser. Continue there. Do not press 
 - Then do the NOT SURE buttons in Table Layout again, in step 2 of the order above.
 - Opening a box is not enough for WORKS. Fill in the box, press OK, and check what changed.
 
-**PrezoP: give your own verdict.** Another Claude filled in `results/prezop.md` (the rows with pictures in `roots/c-pz1-...`). The owner wants your verdict before anything is changed there. When you come to PrezoP:
+**PrezoP: give your own verdict.** Another Claude filled in `results/prezop.md` (the rows with pictures in `roots/c-pz1-...`). Claude is already fixing the wrong ones in GitHub, so your verdict shows if the list was right. You test the old build in `apps`, so a button may still be wrong there. When you come to PrezoP:
 - Press again every button marked ERROR, WRONG, MESSAGE ONLY (32 buttons) and NOT SURE (129 buttons). Make your own setup with real content. Do not copy the earlier answer.
 - Write each one in a new file, `results/prezop-verdict.md`, with these columns: Tab | Button | Claude said | Codex says | What I set up | What happened | Screenshot file. Do not change Claude's rows in `prezop.md`.
 - Then press the buttons listed as "Not pressed yet" and add them to `prezop.md`.
 
 **Before you write WRONG, check your own setup.** Example: Cross-reference in PreseW was marked WRONG because the caption text showed twice. The caret was still at the end of the caption itself, so the second text was the reference. `select.text` had not found the sentence. Always check that each setup command answered ok, and look at the picture from before the press.
+
+## 10. How to settle a NOT SURE button
+
+**Where it is going wrong, in general.** All NOT SURE rows were read on 20 December. Almost all have one of three causes, and none of them proves a button fault:
+1. **You stopped halfway.** The menu or box opened, but no choice was made. Opening is only the first half. Always make a real choice, press OK, and look at the page.
+2. **There was nothing to see.** The table was empty, the text was one short line, there was only one shape, no ink, or the value was already the same. Before each press ask: "If this works, what exactly will look different?" If you cannot answer, change the setup first.
+3. **You looked in the wrong place.** The command was accepted, but the result was in a pane, on another page, in the cursor position or in a number. Look at the whole window, and read the state before and after.
+
+So do these four steps for every button, in all three programs: make something it can change, write down what should look different, finish the whole action, then compare before and after. Do not move on with NOT SURE until you have tried a second way.
+
+The owner wants every NOT SURE button pressed again with a better setup. First find the reason in the old row, then use the matching way below. Give up only after two different ways, and then write what you tried.
+
+| Why it was not sure | What to do now |
+|---|---|
+| The script could not find or click the choice in a menu | Open the menu. List all names inside it with their positions. Use the exact name you see. If that fails, use the Down arrow and Enter. If that fails, click the middle of the choice with the mouse. Colour squares have no text: read their names, or click by position |
+| The requested name was not there | Do not guess names. Pick any real choice that is different from what the file has now |
+| Two controls have the same name | Use the position: one is in the ribbon, one is in a menu or pane. Choose the one inside the ribbon group you are testing |
+| The box opened but nothing was filled in | Fill in real values, press OK, and look at the page. Then open the box again and check that it kept the values |
+| A file window opened | Type the full path of `tools/sample.png`, or of a file you made in your `roots` folder, and press Enter. If the window cannot be driven, write "file window opens" and do the same insert with the control command |
+| "The command was accepted" but nothing was seen | Read the state before and after with the control command, and compare the two pictures. Accepted is not a result |
+| The button had nothing to act on | Make the thing first: change the picture before Reset Picture, indent before Decrease Indent, format before Clear Formatting, draw ink before Eraser, Lasso and Hide Ink, set a transition before None, Preview and Apply To All |
+| The value was already the same | Set a different value first, then press. Examples: Align Left on centred text, a red fill on a blue shape, Normal view from another view, Grayscale off before Black and White |
+| The text was too short | Use a paragraph of at least four lines for Justify, Columns, Indent, Hyphenation, Line Spacing and text direction. Use a list of five words in wrong order for Sort |
+| Only one object | Use two or three that overlap for Bring Forward, Send Backward, Align and Group |
+| A pen or tool turned on | Draw a real line with the mouse. Change colour or thickness, draw again, and compare both lines |
+| A list box or number box | Click into it, type a new value, press Enter, and measure the change |
+| Next, Previous and the like | Put the items on different pages or slides. Read the caret or the slide number before and after |
+| Copy, Cut, Paste | Copy, click in another place, paste, and look for the second copy |
+| Format Painter, Animation Painter | Pick up from one object, then click another one, and check that it changed |
+| Panes | The page picture does not show panes. Take the picture of the whole app window |
+| View buttons (Vertical, Side to Side, gridlines, marks) | Take the picture of the whole app window with two or more pages, not of the page only |
+| Spelling, Thesaurus, Translate, Accessibility | Use a wrongly spelt word, a common word such as "happy", and a picture without alt text |
+| It opens a web page, updates, or needs Zotero | Do not press on. Write GREY OK if it is grey for that reason, or write WORKS with the words "opens outside, not followed" only if you saw which address or program it would open. For Zotero, write "needs Zotero, which is not on this laptop" and count it as NOT SURE, reason outside |
+| It was grey | Write NOT BUILT if its tooltip says "Not built yet". If not, make the right selection and look again |
+
+Do the retests one tab at a time, and replace the old row. Keep the old word in the "What happened" text, such as "Was NOT SURE: …".
