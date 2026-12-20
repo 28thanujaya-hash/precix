@@ -41,3 +41,5 @@ Equation now has 20 rows. A real fraction, not-equal symbol and built-in triangl
 Saved Equation symbol checks: =, ~, ×, ÷, !, ∝, < and the Next row/Previous row controls all changed the displayed equation or gallery as intended. Continuing with the second row of symbol buttons and checking remaining tab controls.
 
 The second symbol row is saved: ∓, ≅, ≈, ≡ and ∀ all inserted into the equation. Remaining Equation checks are mode/format controls and retests for Unicode, LaTeX and the built-in gallery. The current summary will be rebuilt after duplicate retest rows are consolidated.
+
+Equation symbol coverage is saved through all 20 visible symbol choices plus Next row and Previous row. The second Display control produced the same display=True change as the first, so it is a REPEAT candidate. The last batch stopped after that first case when the app control connection timed out. Free memory was 284 MB; wait two minutes and recheck before any app launch.

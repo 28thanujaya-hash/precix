@@ -233,6 +233,7 @@ The list file has one Case for each button: name, content to start with, tab, st
 
 - The steps and what they do are written at the top of `tools/steps.ps1`. The contents you can start with are in `tools/setups-presew.ps1`, `setups-prezop.ps1` and `setups-precix.ps1`. Read both before you start. If you need other content, add it to a copy in `roots`, or use `Run 'command' @{...}; Mark` at the start of the steps. `Mark` is important: it starts the comparison after your extra setup.
 - First run with `Names` to see the real choices. Then run again and choose one by its name, or by its number with `PickNew`.
+- **THE PAGE PICTURE CHANGED** means the page looks different although the file list shows nothing new. This happens with text effects such as Text Fill. Open both pictures, say what is different, and write WORKS if it is the right change.
 - **FILE CHANGED** lists the exact values before and after. If they are the right values, the button WORKS. "The file did not change" after a full action means NOTHING, if the setup was right.
 - **SCREEN STATE** and **NOW ON SCREEN** show panes, boxes and view changes. Use them for buttons that should not change the file.
 - "A STEP FAILED" or "SETUP FAILED" is never a result for the button. Correct the list and run again.
