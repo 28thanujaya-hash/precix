@@ -4,7 +4,7 @@ Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read res
 
 ## Gemini
 
-Last tab finished: none yet. Next: part 1 of START-HERE-GEMINI.md, first tab in the list.
+Last tab finished: PreseW Header & Footer (all 6 Part 1 buttons updated in results/presew.md, 2026-12-20 14:38). Next: PreseW Table Design (2) & Table Layout (8), then Chart Design (5), Format (chart) (7), Diagram Design (2), Equation (5), plus Developer (7 Zotero) & Help (3).
 
 # Progress of Codex (finished, keep as a record)
 

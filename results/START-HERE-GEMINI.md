@@ -38,39 +38,39 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 
 ### Picture Format
 
-- [ ] Artistic Effects
-- [ ] Compress Pictures...
-- [ ] Reset Picture
-- [ ] Icon Color
-- [ ] Change
-- [ ] Reset
-- [ ] Styles
-- [ ] Border
-- [ ] PictureStylesGallery
-- [ ] Picture Border
-- [ ] Picture...
-- [ ] Send Backward
-- [ ] Crop
-- [ ] Remove Background
+- [x] Artistic Effects
+- [x] Compress Pictures...
+- [x] Reset Picture
+- [x] Icon Color
+- [x] Change
+- [x] Reset
+- [x] Styles
+- [x] Border
+- [x] PictureStylesGallery
+- [x] Picture Border
+- [x] Picture...
+- [x] Send Backward
+- [x] Crop
+- [x] Remove Background
 
 ### Shape Format
 
-- [ ] Shape Effects
-- [ ] Quick Styles
-- [ ] Text Outline
-- [ ] Align Text
-- [ ] Create Link
-- [ ] Position
-- [ ] Rotate
-- [ ] Bring Forward
-- [ ] Rotation
-- [ ] Top left corner
-- [ ] Top right corner
-- [ ] Top edge
+- [x] Shape Effects
+- [x] Quick Styles
+- [x] Text Outline
+- [x] Align Text
+- [x] Create Link
+- [x] Position
+- [x] Rotate
+- [x] Bring Forward
+- [x] Rotation
+- [x] Top left corner
+- [x] Top right corner
+- [x] Top edge
 
 ### Home
 
-- [ ] Format
+- [x] Format
 
 ### Insert
 
@@ -79,24 +79,24 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 
 ### Design
 
-- [ ] Colors
+- [x] Colors
 
 ### Layout
 
-- [ ] Hyphenation
-- [ ] Bring Forward
-- [ ] Group
-- [ ] Rotate
+- [x] Hyphenation
+- [x] Bring Forward
+- [x] Group
+- [x] Rotate
 
 ### Mailings
 
-- [ ] Rules
-- [ ] Previous
-- [ ] Next
+- [x] Rules
+- [x] Previous
+- [x] Next
 
 ### Review
 
-- [ ] Thesaurus
+- [x] Thesaurus
 
 ### Developer
 
@@ -116,12 +116,12 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 
 ### Header & Footer
 
-- [ ] Quick Parts
-- [ ] Pictures...
-- [ ] Online Pictures...
-- [ ] Previous
-- [ ] Next
-- [ ] Different First Page
+- [x] Quick Parts
+- [x] Pictures...
+- [x] Online Pictures...
+- [x] Previous
+- [x] Next
+- [x] Different First Page
 
 ### Table Design
 
