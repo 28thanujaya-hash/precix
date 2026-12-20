@@ -236,7 +236,11 @@ The list file has one Case for each button: name, content to start with, tab, st
 - **FILE CHANGED** lists the exact values before and after. If they are the right values, the button WORKS. "The file did not change" after a full action means NOTHING, if the setup was right.
 - **SCREEN STATE** and **NOW ON SCREEN** show panes, boxes and view changes. Use them for buttons that should not change the file.
 - "A STEP FAILED" or "SETUP FAILED" is never a result for the button. Correct the list and run again.
-- The pictures `-a` and `-b` now show the whole window. For PreseW, `-a-page` and `-b-page` show the page.
+- PrezoP and PreciX pictures `-a` and `-b` show the whole window. In PreseW you only get the page pictures `-a-page` and `-b-page`. That is normal, and it is not a reason for NOT SURE: use FILE CHANGED, SCREEN STATE and NOW ON SCREEN instead.
 - Boxes have units. Look at the old value first: 2 may mean 2 inches.
+
+- When the tool prints **NOT FINISHED**, do not write a row. Run the Case again with a real choice first. "No choice was made", "no item was chosen" and "no setting was changed" are not allowed as reasons for NOT SURE any more.
+- If a button has two rows, keep only the newer one.
+- A grey button gets GREY OK or NOT BUILT, not NOT SURE. Two shapes are in the setup `shapes`, so "no second object" is not a reason either.
 
 **New order of work:** finish the tab you are on with this tool. Then do all NOT SURE buttons in PreseW again with it, tab by tab, before the rest of the order in section 9. Write the changed values in "What happened".

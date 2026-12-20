@@ -31,3 +31,13 @@ SmartArt Design (live tab label: Diagram Design) is in progress with 15 button r
 Diagram Design is complete for this pass: 22 live ribbon controls have rows (18 WORKS, 4 NOT SURE). Live choices tested included Basic List, Basic Process, Basic Cycle, Hierarchy, Basic Pyramid, Basic Radial, Change Colors with Accent 4, More with a Basic Cycle choice, and both layout navigation arrows. Next: PreseW Equation, then Outlining, then retest PreseW NOT SURE buttons tab by tab.
 
 Equation is in progress with five button rows saved: Display and Justification changed equation state; Equation, Unicode and Ink Equation are NOT SURE for the recorded reasons. Next: test the other live Equation controls and retest these three using the actual button/choices.
+
+Equation now has ten button rows. Inline and Close Equation are WORKS; Equation, Unicode and LaTeX remain NOT SURE pending a completed choice or visible result. Next: finish Equation's live controls, then retest the three NOT SURE buttons.
+
+Equation has 15 rows. Number adds display formatting and a number marker. Structures, More and Convert still need a real final selection; Text showed no change. Next: test Normal Text, Equation Options, symbol choices and row navigation; choose actual gallery items.
+
+Equation now has 20 rows. A real fraction, not-equal symbol and built-in triangle equation were inserted. Equation options > Linear changed math.linear to true. Convert > Current - Professional made no visible difference; it needs a different initial mode for a fair retest. Next: check the remaining live symbol buttons and row arrows, then close out Equation and go to Outlining.
+
+Saved Equation symbol checks: =, ~, ×, ÷, !, ∝, < and the Next row/Previous row controls all changed the displayed equation or gallery as intended. Continuing with the second row of symbol buttons and checking remaining tab controls.
+
+The second symbol row is saved: ∓, ≅, ≈, ≡ and ∀ all inserted into the equation. Remaining Equation checks are mode/format controls and retests for Unicode, LaTeX and the built-in gallery. The current summary will be rebuilt after duplicate retest rows are consolidated.
