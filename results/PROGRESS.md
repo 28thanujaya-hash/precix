@@ -85,3 +85,9 @@ Home retests are complete except Format, which remains NOT SURE after repeated a
 Insert retest batch 1: Shapes inserted a Rectangle and Table inserted the 4-column by 1-row grid; both are WORKS. Pictures opened a system file picker that the tool could not target by its expected file-name field. Icons opened a file-picker/gallery, then the accessibility query failed before an icon was selected; these two remain NOT SURE. Next retest: recover the correct dialog controls for Pictures and Icons, then continue Diagram and the next Insert controls.
 
 Insert retest batch 2: Chart inserted after choosing Clustered Column and pressing OK, so Chart is WORKS. Diagram dialog opened but the attempt changed the category to List and did not apply a layout; it remains NOT SURE. 3D Models was grey even with selected text, so it remains NOT SURE pending a better applicable setup. Next: correct the Diagram category/layout flow and inspect the remaining Insert controls.
+
+Insert retest batch 3: Diagram now works. Process > Basic Process was selected and OK inserted the diagram; Diagram Design appeared. Next controls: Link, Bookmark, Cross-reference, Comment and Header/nearby Insert controls as appropriate.
+
+Insert retest batch 4: Link, Bookmark and Comment are WORKS. A hyperlink to https://example.com was saved, Bookmark markers named ReviewPoint were inserted, and a comment was saved with text. Cross-reference still has no eligible bookmark target in its dialog and remains NOT SURE after its retry. Next: resolve remaining Insert NOT SURE rows, then continue the PreseW tab retests.
+
+Insert retest batch 5: Decorative Text applied Solid Accent to selected text and Drop Cap set the paragraph to Dropped; both are WORKS. Quick Parts > Field opened the field picker but needs a field and OK to finish; it remains NOT SURE. Next: choose a field, then continue the remaining Insert controls.
