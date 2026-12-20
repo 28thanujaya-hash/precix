@@ -103,3 +103,7 @@ Insert retest batch 9: Cross-reference is WORKS. Created ReviewPoint, selected i
 Insert retest batch 10: typing the sample image path after clicking Pictures did not insert an image; the dialog still did not accept a file selection and the row remains NOT SURE. The control path appears to hand off to an inaccessible system picker. Next: test 3D Models with an actual picture selected and review Object after an explicit setup.
 
 Insert retest batch 11: 3D Models remained grey with an inserted sample picture selected, so it still has no usable activation path. Object also showed no dialog or document change on two attempts. Pictures and Icons remain unresolved because their system picker interaction is inaccessible through the current automation tool.
+
+Draw retest batch 1 found an invalid empty-document setup command, so those first cases are not evidence. Repeated with valid text setup: Pencil added a pencil stroke and Thickness changed the draw width from 1.5 to 3.5; both WORKS. Drawing Canvas added a canvas object with width/height properties; WORKS. Next: retry Select and Lasso with actual ink, then continue Draw NOT SURE controls.
+
+Draw retest batch 2: Select works. After drawing ink, Select mode and a click on the stroke brought up the selected object frame and Shape Format. Lasso switched the Draw mode to lasso and performed a lasso gesture around ink, but selection could not be confirmed; keep NOT SURE. Next: retest remaining Draw controls (Color, Ink Replay) or move to Design after two attempts.
