@@ -91,3 +91,15 @@ Insert retest batch 3: Diagram now works. Process > Basic Process was selected a
 Insert retest batch 4: Link, Bookmark and Comment are WORKS. A hyperlink to https://example.com was saved, Bookmark markers named ReviewPoint were inserted, and a comment was saved with text. Cross-reference still has no eligible bookmark target in its dialog and remains NOT SURE after its retry. Next: resolve remaining Insert NOT SURE rows, then continue the PreseW tab retests.
 
 Insert retest batch 5: Decorative Text applied Solid Accent to selected text and Drop Cap set the paragraph to Dropped; both are WORKS. Quick Parts > Field opened the field picker but needs a field and OK to finish; it remains NOT SURE. Next: choose a field, then continue the remaining Insert controls.
+
+Insert retest batch 6: Quick Parts inserted a NUMPAGES field and is WORKS. The next unresolved Insert controls include Pictures, Icons, 3D Models, Cross-reference, Date & Time, Object, and Equation options. Continue those controls with actual choices and saved evidence.
+
+Insert retest batch 7: Date & Time selected the ISO date format 2026-12-20 and inserted it in place of the selected word; WORKS. Available memory dropped below the 700 MB threshold, so pause two minutes before the next app launch. Remaining Insert NOT SURE controls include Pictures, Icons, 3D Models, Cross-reference, Object and Equation options.
+
+Insert retest batch 8: Equation options inserted the Sides of a right triangle template (a^2+b^2=c^2), so it is WORKS. Object still produced no dialog or file change, and Pictures/Icons dialogs remain inaccessible on this automation path. Continue unresolved Insert controls, then proceed tab by tab through the remaining app work.
+
+Insert retest batch 9: Cross-reference is WORKS. Created ReviewPoint, selected it in Reference type > Bookmark, and inserted a REF ReviewPoint field with a hyperlink. Outstanding Insert NOT SURE rows still need better setup or accessible dialogs: Pictures, Icons, 3D Models, and Object. Continue with these, then proceed through remaining PreseW tabs and apps.
+
+Insert retest batch 10: typing the sample image path after clicking Pictures did not insert an image; the dialog still did not accept a file selection and the row remains NOT SURE. The control path appears to hand off to an inaccessible system picker. Next: test 3D Models with an actual picture selected and review Object after an explicit setup.
+
+Insert retest batch 11: 3D Models remained grey with an inserted sample picture selected, so it still has no usable activation path. Object also showed no dialog or document change on two attempts. Pictures and Icons remain unresolved because their system picker interaction is inaccessible through the current automation tool.

@@ -165,7 +165,7 @@
 | eSignature fields | Insert an electronic signature field | Selected “Studio” in the sample title | A signature line field appeared in the document | WORKS | `roots/presew-insert-03/shots/05-eSignaturefields-a.png`, `roots/presew-insert-03/shots/05-eSignaturefields-b.png` | Not checked |
 | Link | Insert a link on the selected text | Selected visitors, entered https://example.com and pressed OK | The selected text became a hyperlink with that address | WORKS | `roots/presew-insert-retest-05/shots/01-Link-a-page.png`, `01-Link-b-page.png` | Not checked |
 | Bookmark | Add a bookmark at the selection | Entered ReviewPoint in the Bookmark name field | Bookmark start/end markers named ReviewPoint were added at the selection | WORKS | `roots/presew-insert-retest-05/shots/02-Bookmark-a-page.png`, `02-Bookmark-b-page.png` | Not checked |
-| Cross-reference | Insert a cross-reference | Selected “Studio” in the sample document | The Cross-reference dialog opened; no reference was inserted | NOT SURE | `roots/presew-insert-04/shots/03-Crossreference-a.png`, `roots/presew-insert-04/shots/03-Crossreference-b.png` | Not checked |
+| Cross-reference | Insert a cross-reference | Added bookmark ReviewPoint, selected it as the reference target, and pressed Insert | A REF ReviewPoint field was inserted with a hyperlink | WORKS | `roots/presew-insert-retest-13/shots/01-Crossreference-a-page.png`, `01-Crossreference-b-page.png` | Not checked |
 | Comment | Add a comment to the selection | Entered “Please review this paragraph.” and saved | The document contains a comment with that text | WORKS | `roots/presew-insert-retest-05/shots/04-Comment-a-page.png`, `04-Comment-b-page.png` | Not checked |
 | Header | Insert a chosen header | Selected “Studio”; chose Blank | A header area appeared at the top with “[Type here]” | WORKS | `roots/presew-insert-04/shots/05-Header-a.png`, `roots/presew-insert-04/shots/05-Header-menu.png`, `roots/presew-insert-04/shots/05-Header-b.png` | Not checked |
 | Footer | Insert a chosen footer | Selected “Studio”; chose Blank | A footer area appeared at the bottom with “[Type here]” | WORKS | `roots/presew-insert-05/shots/01-Footer-a.png`, `roots/presew-insert-05/shots/01-Footer-menu.png`, `roots/presew-insert-05/shots/01-Footer-b.png` | Not checked |
@@ -175,10 +175,10 @@
 | Decorative Text | Insert decorative text | Selected visitors and chose Solid Accent | The selected text became a decorative text object | WORKS | `roots/presew-insert-retest-07/shots/02-DecorativeText-a-page.png`, `02-DecorativeText-b-page.png` | Not checked |
 | Drop Cap | Apply a drop cap to the paragraph | Opened Drop Cap and chose Dropped | The paragraph dropCap setting changed to 3 | WORKS | `roots/presew-insert-retest-07/shots/03-DropCap-a-page.png`, `03-DropCap-b-page.png` | Not checked |
 | Signature Line | Insert a signature line | Selected “Studio” in the title paragraph | A signature line appeared in the document | WORKS | `roots/presew-insert-06/shots/02-SignatureLine-a.png`, `roots/presew-insert-06/shots/02-SignatureLine-b.png` | Not checked |
-| Date & Time | Insert the date and time in a chosen format | Selected “Studio” in the sample document | The Date & Time dialog opened; no format was chosen | NOT SURE | `roots/presew-insert-06/shots/03-DateTime-a.png`, `roots/presew-insert-06/shots/03-DateTime-b.png` | Not checked |
+| Date & Time | Insert the date and time in a chosen format | Selected visitors, chose 2026-12-20 and pressed OK | The selected text was replaced by the chosen date and language metadata was applied | WORKS | `roots/presew-insert-retest-10/shots/01-DateTime-a-page.png`, `01-DateTime-b-page.png` | Not checked |
 | Object | Insert an object from a file or application | Selected “Studio” in the sample document | No dialog or document change was recorded | NOT SURE | `roots/presew-insert-06/shots/04-Object-a.png`, `roots/presew-insert-06/shots/04-Object-b.png` | Not checked |
 | Equation | Insert a math equation or turn selected text into math | Selected “visitors” and pressed Insert > Equation; then tested again with no selection | The selected word became an equation object containing “visitors”. With no selection, a blank equation object was inserted and the Equation tab appeared. | WORKS | `roots/presew-equation-insertselected/shots/01-Inserttabequationoverselectedword-a-page.png`, `roots/presew-equation-insertempty/shots/01-Inserttabequationwithnoselection-a-page.png` | Not checked |
-| Equation options | Show equation templates and insert a chosen one | Selected “Studio”; opened the equation gallery | The gallery showed templates, but the chosen template was not found by the control tool | NOT SURE | `roots/presew-insert-07/shots/01-Equationoptions-a.png`, `roots/presew-insert-07/shots/01-Equationoptions-menu.png`, `roots/presew-insert-07/shots/01-Equationoptions-b.png` | Not checked |
+| Equation options | Show equation templates and insert a chosen one | Opened Equation options and chose Sides of a right triangle | The template inserted a^2+b^2=c^2 and activated the Equation tab | WORKS | `roots/presew-insert-retest-12/shots/01-Equationoptions-a-page.png`, `01-Equationoptions-b-page.png` | Not checked |
 | Symbol | Insert a chosen symbol | Selected “Studio”; opened the symbol menu and chose Ω | The selected word became “Ω” | WORKS | `roots/presew-insert-choice/shots/02-Symbol-a.png`, `roots/presew-insert-choice/shots/02-Symbol-b.png` | Not checked |
 
 ## Draw
@@ -632,6 +632,10 @@
 | Show Level | Limit the outline to the chosen heading level | Made a heading and a lower-level paragraph, opened Show Level and chose Level 2 | The saved showLevel setting changed from 0 to 2 | WORKS | `roots/presew-outlining-03b/shots/03-ShowLevel-a-page.png`, `03-ShowLevel-b-page.png` | Not checked |
 | Close Outline View | Return to the normal document view | Opened Outline view and pressed Close Outline View | The view mode changed from outline to print and the ribbon returned to View | WORKS | `roots/presew-outlining-03b/shots/04-CloseOutlineView-a-page.png`, `04-CloseOutlineView-b-page.png` | Not checked |
 | Outline Level | Set the selected paragraph's heading level | Made Second topic Heading1, opened Outline Level and chose Level 2 | Its style changed from Heading1 to Heading2 | WORKS | `roots/presew-outlining-03b/shots/02-OutlineLevel-a-page.png`, `02-OutlineLevel-b-page.png` | Not checked |
+
+
+
+
 
 
 
