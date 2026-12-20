@@ -19,3 +19,7 @@ Picture Format complete for this pass: 33 live controls have rows in esults/pre
 
 
 Shape Format complete in this pass: all 34 live controls have rows in `results/presew.md` and screenshots under `roots/presew-shape-*`. Four controls visibly did their job; Group and Group options were grey with only one shape selected. The remaining 28 are NOT SURE because the test setup or helper did not show a completed outcome. Next: Chart Design, then Format (chart), SmartArt Design, Equation and Outlining. Then redo earlier NOT SURE items and required disagreements per PROMPT.md section 9.
+
+Chart Design was checked from the live ribbon and all 21 controls now have rows in `results/presew.md`. Two visible changes were confirmed; 19 remain NOT SURE because their choice or data change was not completed. Next: PreseW Format (chart), then SmartArt Design, Equation and Outlining.
+
+Format (chart) was checked from the live ribbon; all 30 controls have rows in `results/presew.md`. Four actions showed a document or pane change; the remaining 26 are NOT SURE because their change was not confirmed. Next: SmartArt Design, then Equation and Outlining.
