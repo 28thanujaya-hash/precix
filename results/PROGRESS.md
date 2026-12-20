@@ -73,3 +73,15 @@ Home retest batch 6: Copy inserted the copied word at the new caret, Paste optio
 Home retest batch 7: Find opened the Navigation pane but the helper typed into the wrong search box; Format did not confirm painting onto the destination word; Fonts expanded a family without applying one; Options showed font sizes but none was chosen; Font Color was pressed after its target was already orange. These five remain NOT SURE and will be retried with the correct field or target.
 
 Home retest batch 8: Find now searches the document and showed a result; Fonts applied Arial; Options applied 18 pt; Font Color applied the preset orange to a second word. These four NOT SURE rows are now WORKS. Format remains NOT SURE because selecting the destination through the setup command did not show a formatting change.
+
+Home retest batch 9: Styles settings is WORKS because it opened the Styles pane with style and management controls. Add-ins opened Templates and Add-ins but still needs an option change; Editor opened proofing suggestions but needs a correction choice.
+
+Home retest batch 10: Editor corrected “sentnce” to “sentence” and reported spelling/grammar complete, so Editor is WORKS. Add-ins accepted a checkbox and closed its dialog, but I could not confirm the setting persisted; it remains NOT SURE. Next: verify Add-ins persistence and retry Format; then continue the remaining PreseW tabs.
+
+Home Add-ins retest completed: after toggling Automatically update document styles and pressing OK, reopening the dialog showed link=True. The setting persisted, so Add-ins is WORKS.
+
+Home retests are complete except Format, which remains NOT SURE after repeated attempts because no destination formatting change could be confirmed. Next, continue the PreseW Insert NOT SURE list with Shapes, Table, Pictures, Icons and Diagram.
+
+Insert retest batch 1: Shapes inserted a Rectangle and Table inserted the 4-column by 1-row grid; both are WORKS. Pictures opened a system file picker that the tool could not target by its expected file-name field. Icons opened a file-picker/gallery, then the accessibility query failed before an icon was selected; these two remain NOT SURE. Next retest: recover the correct dialog controls for Pictures and Icons, then continue Diagram and the next Insert controls.
+
+Insert retest batch 2: Chart inserted after choosing Clustered Column and pressing OK, so Chart is WORKS. Diagram dialog opened but the attempt changed the category to List and did not apply a layout; it remains NOT SURE. 3D Models was grey even with selected text, so it remains NOT SURE pending a better applicable setup. Next: correct the Diagram category/layout flow and inspect the remaining Insert controls.
