@@ -450,8 +450,12 @@ pub(super) fn object_menu(app: &mut SheetApp, ui: &mut egui::Ui) {
                         "ui:assignAction" => app.open_dialog("assignAction", json!({"id": id})),
                         "ui:formatControl" => app.open_dialog("formatControl", json!({"id": id})),
                         _ => {
-                            app.run_or_alert("object.delete", json!({"kind": kind, "id": id}));
-                            app.selected_object = None;
+                            if app.selected_ink_ids().contains(&id) && app.selected_ink_ids().len() > 1 {
+                                app.delete_selected_object();
+                            } else {
+                                app.run_or_alert("object.delete", json!({"kind": kind, "id": id}));
+                                app.clear_object_selection();
+                            }
                         }
                     }
                 }

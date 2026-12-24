@@ -561,14 +561,15 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
     }
     // The selected object's frame and handles go over every object, and move with it on a
     // right-to-left sheet.
-    if let Some(o) = app.selected_object
-        && let Some(r) = object_rect(geo, sh, o)
-        && r.intersects(p.clip_rect())
-    {
-        let start = p.add(egui::Shape::Noop);
-        let (deg, rotates, resizes) = frame_of(sh, o);
-        crate::frame::paint(p, r, deg, rotates, resizes);
-        done(start, r);
+    for o in app.selected_object_refs() {
+        if let Some(r) = object_rect(geo, sh, o)
+            && r.intersects(p.clip_rect())
+        {
+            let start = p.add(egui::Shape::Noop);
+            let (deg, rotates, resizes) = frame_of(sh, o);
+            crate::frame::paint(p, r, deg, rotates, resizes);
+            done(start, r);
+        }
     }
     painted
 }

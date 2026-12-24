@@ -1,4 +1,4 @@
-use gridcraft_engine::model::{ObjKind, ObjRef};
+use gridcraft_engine::model::{ObjKind, ObjRef, ShapeKind};
 
 use super::editor::validation_arrow;
 use super::geo::Geo;
@@ -146,6 +146,7 @@ pub(super) fn interact(
         && object_under(app, geo, sh, p).is_some_and(|(o, _, handle)| o.kind == ObjKind::Slicer && handle.is_none())
         && let Some((id, act)) = crate::chartview::slicer_click(geo, sh, wb, wb.active_sheet(), p)
     {
+        app.selected_ink.clear();
         app.selected_object = Some(ObjRef::new(ObjKind::Slicer, id));
         match act {
             crate::chartview::SlicerAction::Toggle(value) => {
@@ -178,15 +179,27 @@ pub(super) fn interact(
         if let Some(p) = at
             && let Some((obj, _, _)) = under
         {
+            let keep_multi = obj.kind == ObjKind::Shape && app.selected_ink.contains(&obj.id);
+            if !keep_multi {
+                app.selected_ink.clear();
+            }
             app.selected_object = Some(obj);
             if resp.double_clicked() && app.open_object(obj) != crate::objects::OpenAction::Select {
                 return;
             }
             if primary_drag && let Some(a) = sh.object_anchor(obj) {
-                app.grid.drag = Drag::Object { obj, start: p, orig: (a.cell, a.dx, a.dy, a.width, a.height), handle, stepped: false };
-                // The first recognised drag frame already holds movement away from the press.
-                if let Some(now) = pos {
-                    drag_object(app, geo, sh, now);
+                if keep_multi && handle.is_none() && app.selected_object_refs().len() > 1 {
+                    let objs: Vec<_> = app.selected_object_refs().into_iter().filter_map(|o| sh.object_anchor(o).map(|a| (o, a))).collect();
+                    app.grid.drag = Drag::Objects { objs, start: p, stepped: false };
+                    if let Some(now) = pos {
+                        drag_objects(app, geo, sh, now);
+                    }
+                } else {
+                    app.grid.drag = Drag::Object { obj, start: p, orig: (a.cell, a.dx, a.dy, a.width, a.height), handle, stepped: false };
+                    // The first recognised drag frame already holds movement away from the press.
+                    if let Some(now) = pos {
+                        drag_object(app, geo, sh, now);
+                    }
                 }
             }
             return;
@@ -205,7 +218,7 @@ pub(super) fn interact(
             }
             return;
         }
-        app.selected_object = None;
+        app.clear_object_selection();
     }
     // A right-click on a chart, picture, shape, slicer or form control opens the object's menu, not
     // the cell's under it; a right press that wobbles into a drag counts too (#2067). On a form
@@ -215,6 +228,9 @@ pub(super) fn interact(
         && let Some(p) = if secondary_drag { pointer.press_origin().map(|p| geo.mirror_pos(p)).or(pos) } else { pos }
         && let Some((obj, _)) = crate::chartview::hit(app, geo, sh, p)
     {
+        if !(obj.kind == ObjKind::Shape && app.selected_ink.contains(&obj.id)) {
+            app.selected_ink.clear();
+        }
         app.selected_object = Some(obj);
         if obj.kind == ObjKind::Control {
             app.grid.focused_control = None;
@@ -278,6 +294,56 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
     let ctx = input.context.clone();
     if !app.session.draw_tool.is_empty() && in_cells {
         ctx.set_cursor_icon(CursorIcon::Crosshair);
+        if app.session.draw_tool == "lasso" {
+            let active = resp.drag_started() || resp.dragged() || resp.drag_stopped() || input.any_pointer_down || primary_clicked;
+            if !active {
+                return false;
+            }
+            if matches!(app.grid.drag, Drag::Object { .. } | Drag::Objects { .. }) {
+                return false;
+            }
+            // A press on an already selected stroke moves the selection instead of starting a loop.
+            if let Some(raw) = input.press_origin {
+                let p = geo.mirror_pos(raw);
+                let selected = app.selected_ink_ids();
+                if !selected.is_empty()
+                    && let Some((ObjRef { kind: ObjKind::Shape, id }, _)) = crate::chartview::hit(app, geo, sh, p)
+                    && selected.contains(&id)
+                {
+                    return false;
+                }
+            }
+            if resp.drag_started() {
+                app.grid.lasso.clear();
+                if let Some(raw) = input.press_origin {
+                    let p = geo.mirror_pos(raw);
+                    push_lasso_point(&mut app.grid.lasso, sh, geo, p);
+                }
+            }
+            if (resp.dragged() || resp.drag_stopped())
+                && let Some(p) = pos
+            {
+                push_lasso_point(&mut app.grid.lasso, sh, geo, p);
+            }
+            if app.grid.lasso.len() >= 2 {
+                let pts: Vec<Pos2> = app.grid.lasso.iter().map(|q| sheet_point_to_screen(geo, sh, *q)).collect();
+                let mut closed = pts;
+                if closed.len() >= 3 {
+                    closed.push(closed[0]);
+                }
+                let t = crate::theme::Tokens::get(input.ui.ctx());
+                input.ui.painter().extend(egui::Shape::dashed_line(&closed, Stroke::new(1.5, t.sel_border), 4.0, 3.0));
+            }
+            if resp.drag_stopped() {
+                let loop_pts = std::mem::take(&mut app.grid.lasso);
+                if loop_pts.len() >= 3 {
+                    let ids: Vec<u32> =
+                        sh.shapes.iter().filter(|sp| sp.kind == ShapeKind::Ink && stroke_mostly_inside(sh, sp, &loop_pts)).map(|sp| sp.id).collect();
+                    app.select_ink_strokes(ids);
+                }
+            }
+            return true;
+        }
         if app.session.draw_tool == "pen" {
             if let Some(p) = pos
                 && resp.dragged()
@@ -324,6 +390,50 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
         }
     }
     false
+}
+
+fn sheet_point_to_screen(geo: &Geo, sh: &Sheet, q: [f32; 2]) -> Pos2 {
+    let col = sh.col_at(q[0].max(0.0) as f64);
+    let row = sh.row_at(q[1].max(0.0) as f64);
+    geo.mirror_pos(pos2(geo.x(sh, col) + (q[0] - sh.col_left(col) as f32) * geo.z, geo.y(sh, row) + (q[1] - sh.row_top(row) as f32) * geo.z))
+}
+
+fn push_lasso_point(out: &mut Vec<[f32; 2]>, sh: &Sheet, geo: &Geo, p: Pos2) {
+    let c = geo.cell_at(sh, p);
+    let sx = sh.col_left(c.col) as f32 + (p.x - geo.x(sh, c.col)) / geo.z;
+    let sy = sh.row_top(c.row) as f32 + (p.y - geo.y(sh, c.row)) / geo.z;
+    if out.len() < 20_000 && out.last().is_none_or(|q| (q[0] - sx).powi(2) + (q[1] - sy).powi(2) >= 0.25) {
+        out.push([sx, sy]);
+    }
+}
+
+fn point_in_polygon(x: f32, y: f32, poly: &[[f32; 2]]) -> bool {
+    let n = poly.len();
+    if n < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut j = n - 1;
+    for i in 0..n {
+        let (xi, yi) = (poly[i][0], poly[i][1]);
+        let (xj, yj) = (poly[j][0], poly[j][1]);
+        if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+fn stroke_mostly_inside(sh: &Sheet, sp: &gridcraft_engine::model::Shape, poly: &[[f32; 2]]) -> bool {
+    let pts = gridcraft_engine::cmd::draw::ink_points(sp);
+    if pts.is_empty() {
+        return false;
+    }
+    let ox = sh.col_left(sp.anchor.cell.col) as f32 + sp.anchor.dx;
+    let oy = sh.row_top(sp.anchor.cell.row) as f32 + sp.anchor.dy;
+    let inside = pts.iter().filter(|q| point_in_polygon(ox + q[0], oy + q[1], poly)).count();
+    inside * 2 > pts.len()
 }
 
 /// The colour and width (points) of the ink a pen stroke commits, as `draw.stroke` stores it (the
@@ -888,6 +998,7 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
                 scroll_by(app, auto);
             }
             Drag::Object { .. } => drag_object(app, geo, sh, p),
+            Drag::Objects { .. } => drag_objects(app, geo, sh, p),
             Drag::Rotate { obj, rect, .. } => rotate_object(app, obj, rect, p, input.modifiers.shift),
             Drag::ChartData { .. } => {
                 drag_chart_data(app, geo, sh, p);
@@ -1394,7 +1505,8 @@ const NUDGE: f32 = 6.0;
 /// Arrow keys aimed at the selected object rather than the cells: they nudge it.
 pub(super) fn object_key(app: &mut SheetApp, sh: &Sheet, key: egui::Key, m: egui::Modifiers) -> bool {
     use egui::Key;
-    let Some(o) = app.selected_object else { return false };
+    let objs = app.selected_object_refs();
+    let Some(o) = objs.first().copied() else { return false };
     let step = if m.ctrl || m.alt { 1.0 } else { NUDGE };
     // Arrows follow the screen: a right-to-left sheet is mirrored.
     let sx = if sh.right_to_left { -step } else { step };
@@ -1408,6 +1520,26 @@ pub(super) fn object_key(app: &mut SheetApp, sh: &Sheet, key: egui::Key, m: egui
     // On Windows and Linux egui sets `command` with `ctrl`: only the Mac Command key opts out.
     if m.shift || m.mac_cmd {
         return false;
+    }
+    if objs.len() > 1 {
+        let mut moves = Vec::with_capacity(objs.len());
+        for o in &objs {
+            let Some(a) = sh.object_anchor(*o) else { continue };
+            let x0 = (sh.col_left(a.cell.col) as f32 + a.dx + d.x).max(0.0);
+            let y0 = (sh.row_top(a.cell.row) as f32 + a.dy + d.y).max(0.0);
+            let nc = CellRef::new(sh.row_at(f64::from(y0)), sh.col_at(f64::from(x0)));
+            moves.push(json!({
+                "id": o.id,
+                "at": nc.a1(),
+                "dx": x0 - sh.col_left(nc.col) as f32,
+                "dy": y0 - sh.row_top(nc.row) as f32,
+            }));
+        }
+        if moves.is_empty() {
+            return false;
+        }
+        app.run_or_alert("object.move", json!({"kind": "shape", "moves": moves}));
+        return true;
     }
     let Some(a) = sh.object_anchor(o) else { return false };
     let x0 = (sh.col_left(a.cell.col) as f32 + a.dx + d.x).max(0.0);
@@ -1481,6 +1613,33 @@ fn drag_object(app: &mut SheetApp, geo: &Geo, sh: &Sheet, p: Pos2) {
         && let Drag::Object { stepped, .. } = &mut app.grid.drag
     {
         // The first step of this drag stays apart from an earlier drag's step of the same name.
+        *stepped = true;
+    }
+}
+
+/// Moves every lasso-selected stroke together by the pointer's movement, as one undo step.
+fn drag_objects(app: &mut SheetApp, geo: &Geo, sh: &Sheet, p: Pos2) {
+    let Drag::Objects { objs, start, stepped } = app.grid.drag.clone() else { return };
+    let d = (p - start) / geo.z;
+    let mut moves = Vec::with_capacity(objs.len());
+    for (obj, a) in &objs {
+        let x0 = (sh.col_left(a.cell.col) as f32 + a.dx + d.x).max(0.0);
+        let y0 = (sh.row_top(a.cell.row) as f32 + a.dy + d.y).max(0.0);
+        let nc = CellRef::new(sh.row_at(y0 as f64), sh.col_at(x0 as f64));
+        moves.push(json!({
+            "id": obj.id,
+            "at": nc.a1(),
+            "dx": x0 - sh.col_left(nc.col) as f32,
+            "dy": y0 - sh.row_top(nc.row) as f32,
+        }));
+    }
+    let revision = app.session.active().map(|d| d.revision);
+    let _ = app.session.run("object.move", json!({"kind": "shape", "moves": moves}));
+    if stepped {
+        coalesce_last_undo(app);
+    } else if app.session.active().map(|d| d.revision) != revision
+        && let Drag::Objects { stepped, .. } = &mut app.grid.drag
+    {
         *stepped = true;
     }
 }

@@ -185,7 +185,7 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
             control_keytip(app, ui, &r, id);
             if r.clicked() {
                 app.grid.placing = if placing == Some(kind) { None } else { Some(kind) };
-                app.selected_object = None;
+                app.clear_object_selection();
             }
         }
     });
@@ -268,6 +268,14 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     let __k = big_button(ui, Icon::Shapes, "Select\nObjects", "Select and move ink and shapes", false);
     control_keytip(app, ui, &__k, "draw.lasso");
     if __k.clicked() {
+        act(app, "draw.lasso", json!({"on": false}));
+    }
+    let la = big_button(ui, Icon::Shapes, "Lasso\nSelect", "Draw a loop around ink strokes to select them", false);
+    control_keytip(app, ui, &la, "draw.lasso");
+    if tool == "lasso" {
+        ui.painter().rect_stroke(la.rect, 5.0, Stroke::new(2.0, Tokens::get(ui.ctx()).accent), StrokeKind::Inside);
+    }
+    if la.clicked() {
         act(app, "draw.lasso", json!({}));
     }
     let plain = tool == "pen" && app.session.draw_color.eq_ignore_ascii_case("#000000");

@@ -140,6 +140,9 @@ impl SheetApp {
     /// Double-click on an object: selects it and opens what edits it (a text box in place, the
     /// Format Chart pane, the equation editor).
     pub fn open_object(&mut self, o: ObjRef) -> OpenAction {
+        if !(o.kind == ObjKind::Shape && self.selected_ink.contains(&o.id)) {
+            self.selected_ink.clear();
+        }
         self.selected_object = Some(o);
         let action = self.session.active().and_then(|d| d.wb.active()).map_or(OpenAction::Select, |sh| open_action(sh, o));
         match action {
@@ -162,27 +165,98 @@ impl SheetApp {
     /// Selects the object with id `id` on the active sheet, whatever its kind; `None` (or an id
     /// that is not there) clears the selection.
     pub fn select_object_id(&mut self, id: Option<u32>) {
+        self.selected_ink.clear();
         self.selected_object = id.and_then(|id| self.session.active().and_then(|d| d.wb.active()).and_then(|sh| sh.object_ref(id)));
+    }
+
+    /// The ink strokes selected together, in selection order, when the primary selection is one
+    /// of them.
+    pub fn selected_ink_ids(&self) -> Vec<u32> {
+        match self.selected_object {
+            Some(o) if o.kind == ObjKind::Shape && self.selected_ink.contains(&o.id) => self.selected_ink.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Every selected object: the strokes selected together, or the single selected object.
+    pub fn selected_object_refs(&self) -> Vec<ObjRef> {
+        let Some(o) = self.selected_object else { return Vec::new() };
+        if o.kind == ObjKind::Shape && self.selected_ink.len() > 1 && self.selected_ink.contains(&o.id) {
+            self.selected_ink.iter().map(|&id| ObjRef::new(ObjKind::Shape, id)).collect()
+        } else {
+            vec![o]
+        }
+    }
+
+    /// Selects the ink strokes `ids`, or clears the object selection when there are none.
+    pub fn select_ink_strokes(&mut self, ids: Vec<u32>) {
+        if let Some(&first) = ids.first() {
+            self.selected_object = Some(ObjRef::new(ObjKind::Shape, first));
+            self.selected_ink = ids;
+        } else {
+            self.selected_object = None;
+            self.selected_ink.clear();
+        }
+    }
+
+    /// Clears the object selection, including any ink strokes selected together.
+    pub fn clear_object_selection(&mut self) {
+        self.selected_object = None;
+        self.selected_ink.clear();
     }
 
     /// Deletes the selected object (Delete and Backspace). False when nothing on the active
     /// sheet is selected, so the key clears cells instead.
     pub fn delete_selected_object(&mut self) -> bool {
-        let Some(o) = self.selected_object.take() else { return false };
-        if !self.session.active().and_then(|d| d.wb.active()).is_some_and(|sh| sh.has_object(o)) {
+        let objs = self.selected_object_refs();
+        if objs.is_empty() {
             return false;
         }
-        self.run_or_alert("object.delete", json!({"kind": o.kind.name(), "id": o.id}));
+        let live = self.session.active().and_then(|d| d.wb.active()).map(|sh| objs.into_iter().filter(|o| sh.has_object(*o)).collect::<Vec<_>>());
+        let Some(live) = live else {
+            self.clear_object_selection();
+            return false;
+        };
+        if live.is_empty() {
+            self.clear_object_selection();
+            return false;
+        }
+        self.clear_object_selection();
+        if live.len() > 1 {
+            let kind = live[0].kind;
+            let ids: Vec<u32> = live.iter().map(|o| o.id).collect();
+            self.run_or_alert("object.delete", json!({"kind": kind.name(), "ids": ids}));
+        } else {
+            let o = live[0];
+            self.run_or_alert("object.delete", json!({"kind": o.kind.name(), "id": o.id}));
+        }
         true
     }
 
     /// Drops the selection when its object is gone from the active sheet (deleted, undone, or
     /// another sheet or workbook became active).
     pub fn prune_selected_object(&mut self) {
-        if let Some(o) = self.selected_object
-            && !self.session.active().and_then(|d| d.wb.active()).is_some_and(|sh| sh.has_object(o))
-        {
+        let state = self.session.active().and_then(|d| d.wb.active()).map(|sh| {
+            let primary_ok = self.selected_object.is_none_or(|o| sh.has_object(o));
+            let live_ink: Vec<u32> =
+                self.selected_ink.iter().copied().filter(|&id| sh.shapes.iter().any(|s| s.id == id && s.kind == ShapeKind::Ink)).collect();
+            (primary_ok, live_ink)
+        });
+        let Some((primary_ok, live_ink)) = state else {
+            self.clear_object_selection();
+            return;
+        };
+        if !primary_ok {
             self.selected_object = None;
+            self.selected_ink.clear();
+        } else if self.selected_object.is_none() {
+            self.selected_ink.clear();
+        } else if let Some(o) = self.selected_object
+            && !(o.kind == ObjKind::Shape && live_ink.contains(&o.id))
+        {
+            self.selected_ink.clear();
+        } else if live_ink.len() != self.selected_ink.len() {
+            self.selected_ink = live_ink;
         }
     }
 }

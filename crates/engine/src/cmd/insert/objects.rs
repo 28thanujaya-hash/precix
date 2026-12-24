@@ -546,6 +546,29 @@ pub(super) fn alt_text(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 pub(super) fn delete_object(s: &mut Session, p: &Json) -> Result<Json> {
+    if let Some(ids) = ids_param(p, "object.delete")? {
+        let kind = str_param(p, "kind")
+            .and_then(ObjKind::parse)
+            .ok_or_else(|| bad("object.delete", "kind must be chart, image, shape, slicer, equation or control"))?;
+        let sheet = s.doc()?.wb.active_sheet();
+        {
+            let d = s.doc()?;
+            let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+            for &id in &ids {
+                if !sh.has_object(ObjRef::new(kind, id)) {
+                    return Err(bad("object.delete", "no such object"));
+                }
+            }
+        }
+        crate::cmd::controls::check_objects_unlocked(s, sheet, kind, &ids)?;
+        return edit(s, |cx| {
+            let sh = cx.sheet_mut(sheet)?;
+            for &id in &ids {
+                sh.remove_object(ObjRef::new(kind, id));
+            }
+            Ok(json!({"deleted": ids}))
+        });
+    }
     let (sheet, o) = object_param(s, p, "object.delete")?;
     edit(s, |cx| {
         cx.sheet_mut(sheet)?.remove_object(o);
@@ -554,6 +577,41 @@ pub(super) fn delete_object(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 pub(super) fn move_object(s: &mut Session, p: &Json) -> Result<Json> {
+    if let Some(moves) = p.get("moves") {
+        let moves = moves.as_array().ok_or_else(|| bad("object.move", "`moves` must be an array"))?;
+        let kind = str_param(p, "kind")
+            .and_then(ObjKind::parse)
+            .ok_or_else(|| bad("object.move", "kind must be chart, image, shape, slicer, equation or control"))?;
+        let sheet = s.doc()?.wb.active_sheet();
+        let mut parsed = Vec::with_capacity(moves.len());
+        for m in moves {
+            let id = m
+                .get("id")
+                .and_then(Json::as_u64)
+                .and_then(|v| u32::try_from(v).ok())
+                .ok_or_else(|| bad("object.move", "each move needs an `id`"))?;
+            parsed.push((id, cell_param(s, m, "at")?, f64_param(m, "dx"), f64_param(m, "dy"), f64_param(m, "width"), f64_param(m, "height")));
+        }
+        {
+            let d = s.doc()?;
+            let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+            for &(id, ..) in &parsed {
+                if !sh.has_object(ObjRef::new(kind, id)) {
+                    return Err(bad("object.move", "no such object"));
+                }
+            }
+        }
+        let ids: Vec<u32> = parsed.iter().map(|m| m.0).collect();
+        crate::cmd::controls::check_objects_unlocked(s, sheet, kind, &ids)?;
+        return edit(s, |cx| {
+            let sh = cx.sheet_mut(sheet)?;
+            for &(id, at, dx, dy, width, height) in &parsed {
+                let Some(a) = sh.object_anchor_mut(ObjRef::new(kind, id)) else { return Err(bad("object.move", "no such object")) };
+                apply_anchor_move(a, at, dx, dy, width, height);
+            }
+            Ok(Json::Null)
+        });
+    }
     let (sheet, o) = object_param(s, p, "object.move")?;
     let at = cell_param(s, p, "at")?;
     let rotation = f64_param(p, "rotation").filter(|v| v.is_finite());
@@ -568,21 +626,7 @@ pub(super) fn move_object(s: &mut Session, p: &Json) -> Result<Json> {
     }
     edit(s, |cx| {
         let Some(a) = cx.sheet_mut(sheet)?.object_anchor_mut(o) else { return Err(bad("object.move", "no such object")) };
-        if let Some(at) = at {
-            a.cell = at;
-        }
-        if let Some(v) = f64_param(p, "dx") {
-            a.dx = v.clamp(-MAX_OBJECT_OFFSET, MAX_OBJECT_OFFSET) as f32;
-        }
-        if let Some(v) = f64_param(p, "dy") {
-            a.dy = v.clamp(-MAX_OBJECT_OFFSET, MAX_OBJECT_OFFSET) as f32;
-        }
-        if let Some(v) = f64_param(p, "width") {
-            a.width = v.clamp(1.0, size_cap(a.width)) as f32;
-        }
-        if let Some(v) = f64_param(p, "height") {
-            a.height = v.clamp(0.0, size_cap(a.height)) as f32;
-        }
+        apply_anchor_move(a, at, f64_param(p, "dx"), f64_param(p, "dy"), f64_param(p, "width"), f64_param(p, "height"));
         if let Some(r) = rotation
             && let Some(shape) = cx.sheet_mut(sheet)?.shapes.iter_mut().find(|x| x.id == o.id)
         {
@@ -590,6 +634,38 @@ pub(super) fn move_object(s: &mut Session, p: &Json) -> Result<Json> {
         }
         Ok(Json::Null)
     })
+}
+
+fn ids_param(p: &Json, cmd: &str) -> Result<Option<Vec<u32>>> {
+    match p.get("ids") {
+        None => Ok(None),
+        Some(Json::Array(a)) => {
+            let ids = a
+                .iter()
+                .map(|v| v.as_u64().and_then(|x| u32::try_from(x).ok()).ok_or_else(|| bad(cmd, "`ids` must be an array of object ids")))
+                .collect::<Result<Vec<_>>>()?;
+            Ok(Some(ids))
+        }
+        Some(_) => Err(bad(cmd, "`ids` must be an array of object ids")),
+    }
+}
+
+fn apply_anchor_move(a: &mut Anchor, at: Option<CellRef>, dx: Option<f64>, dy: Option<f64>, width: Option<f64>, height: Option<f64>) {
+    if let Some(at) = at {
+        a.cell = at;
+    }
+    if let Some(v) = dx {
+        a.dx = v.clamp(-MAX_OBJECT_OFFSET, MAX_OBJECT_OFFSET) as f32;
+    }
+    if let Some(v) = dy {
+        a.dy = v.clamp(-MAX_OBJECT_OFFSET, MAX_OBJECT_OFFSET) as f32;
+    }
+    if let Some(v) = width {
+        a.width = v.clamp(1.0, size_cap(a.width)) as f32;
+    }
+    if let Some(v) = height {
+        a.height = v.clamp(0.0, size_cap(a.height)) as f32;
+    }
 }
 
 /// Sets an object's anchor mode (Excel's "Move and size with cells" / "Move but don't size with

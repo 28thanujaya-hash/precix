@@ -4,16 +4,13 @@ use gridcraft_core::CellRef;
 use gridcraft_model::{Anchor, Color, Shape, ShapeKind};
 use serde_json::{Value as Json, json};
 
-use super::{CommandSpec, EngineError, Result, Session, bad, bool_param, cmd, edit, f64_param, has_doc, ok, str_param, u32_param};
+use super::{CommandSpec, EngineError, Result, Session, bad, bool_param, cmd, edit, f64_param, has_doc, str_param, u32_param};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(noundo "draw.pen", "Pen", ["Draw", "Tools"], None, "{on?: bool, color?: hex, width?: 2}", has_doc, pen),
         cmd!(noundo "draw.eraser", "Eraser", ["Draw", "Tools"], None, "{on?: bool}", has_doc, eraser),
-        cmd!(noundo "draw.lasso", "Lasso Select", ["Draw", "Tools"], None, "{} (selects ink by dragging; same as Select Objects)", has_doc, |s, _| {
-            s.draw_tool = String::new();
-            ok()
-        }),
+        cmd!(noundo "draw.lasso", "Lasso Select", ["Draw", "Tools"], None, "{on?: bool}", has_doc, lasso),
         cmd!("draw.stroke", "Ink Stroke", [], None, "{points: [[x,y],…] in sheet points, color?: hex, width?: 2}", has_doc, stroke),
         cmd!(
             "draw.inkToShape",
@@ -42,6 +39,12 @@ fn pen(s: &mut Session, p: &Json) -> Result<Json> {
 fn eraser(s: &mut Session, p: &Json) -> Result<Json> {
     let on = bool_param(p, "on").unwrap_or(s.draw_tool != "eraser");
     s.draw_tool = if on { "eraser".into() } else { String::new() };
+    Ok(json!({"tool": s.draw_tool}))
+}
+
+fn lasso(s: &mut Session, p: &Json) -> Result<Json> {
+    let on = bool_param(p, "on").unwrap_or(s.draw_tool != "lasso");
+    s.draw_tool = if on { "lasso".into() } else { String::new() };
     Ok(json!({"tool": s.draw_tool}))
 }
 

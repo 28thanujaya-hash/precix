@@ -145,7 +145,12 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
                             app.begin_edit(Some(String::new()), false);
                         }
                     }
-                    Key::Escape if app.selected_object.is_some() => app.selected_object = None,
+                    Key::Escape if !app.session.draw_tool.is_empty() => {
+                        app.grid.lasso.clear();
+                        let id = if app.session.draw_tool == "lasso" { "draw.lasso" } else { "draw.pen" };
+                        let _ = app.run(id, json!({"on": false}));
+                    }
+                    Key::Escape if app.selected_object.is_some() || !app.selected_ink.is_empty() => app.clear_object_selection(),
                     Key::Escape => cancel_pending_and_selection_mode(app),
                     Key::Space if !cmd && !shift && is_checkbox(sh, app) => app.run_or_alert("cell.toggleCheckbox", json!({})),
                     // F8 Extend Selection, Shift+F8 Add or Remove Selection: each toggles its mode.

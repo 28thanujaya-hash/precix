@@ -50,6 +50,7 @@ impl SheetApp {
             request_focus: true,
             rect: None,
         });
+        self.selected_ink.clear();
         self.selected_object = Some(gridcraft_engine::model::ObjRef::new(gridcraft_engine::model::ObjKind::Shape, id));
         self.grid.drag = crate::grid::Drag::None;
         self.grid.drag_select = false;

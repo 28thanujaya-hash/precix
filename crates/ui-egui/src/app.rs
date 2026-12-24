@@ -87,6 +87,7 @@ impl SheetApp {
             capture_geometry: None,
             capture_geometry_from_raw: false,
             selected_object: None,
+            selected_ink: Vec::new(),
             chart_cache: Default::default(),
             spark_cache: Default::default(),
             name_volatility: Default::default(),

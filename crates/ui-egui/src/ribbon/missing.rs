@@ -796,7 +796,7 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
         }
         if big_button(ui, Icon::Picture, "Place\nin Cell", "Moves the picture into the cell under its corner", false).clicked() {
             act(app, "picture.placeInCell", json!({"id": picture}));
-            app.selected_object = None;
+            app.clear_object_selection();
         }
     });
 }
@@ -882,7 +882,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
     match tab {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
         "Insert" => &[(Icon::Checkbox, "Forms")],
-        "Draw" => &[(Icon::Shapes, "Lasso\nSelect"), (Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
+        "Draw" => &[(Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
         "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Group, "Group")],
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[

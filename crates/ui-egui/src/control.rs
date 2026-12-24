@@ -153,6 +153,8 @@ pub fn inspect(app: &SheetApp, ctx: &egui::Context) -> Json {
         "backstage": app.backstage.as_ref().map(|b| b.page.id()),
         "message": app.message.as_ref().map(|(t, m)| json!({"title": t, "text": m})),
         "selectedObject": app.selected_object,
+        "selectedInk": app.selected_ink_ids(),
+        "selectedObjects": app.selected_object_refs(),
         // The id when the selection is a chart, as before `selectedObject`.
         "selectedChart": app.selected_chart(),
         "mode": format!("{:?}", app.session.mode),
@@ -250,7 +252,7 @@ fn dialog_cancel(app: &mut SheetApp) -> Outcome {
 fn select_object(app: &mut SheetApp, p: &Json) -> Outcome {
     use gridcraft_engine::model::{ObjKind, ObjRef};
     let Some(id) = p.get("id").and_then(Json::as_u64) else {
-        app.selected_object = None;
+        app.clear_object_selection();
         return ok(Json::Null);
     };
     let Some(sh) = app.session.active().and_then(|d| d.wb.active()) else { return err("no document") };
@@ -263,6 +265,7 @@ fn select_object(app: &mut SheetApp, p: &Json) -> Outcome {
         let geo = crate::grid::Geo::new(sh, r, app.view().scroll);
         crate::chartview::object_rect(&geo, sh, o).map(|r| geo.mirror_rect(r))
     });
+    app.selected_ink.clear();
     app.selected_object = Some(o);
     ok(json!({"selected": o, "rect": rect.map(|r| [r.left(), r.top(), r.width(), r.height()])}))
 }

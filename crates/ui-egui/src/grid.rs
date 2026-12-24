@@ -8,7 +8,7 @@ use std::sync::Arc;
 use egui::{Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use gridcraft_engine::cf::{CfCache, CfLook};
 use gridcraft_engine::core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value, col_to_letters};
-use gridcraft_engine::model::{BorderLine, BorderStyle, Color, HAlign, LineIndex, PatternType, Sheet, Style, Underline, VAlign, Workbook};
+use gridcraft_engine::model::{Anchor, BorderLine, BorderStyle, Color, HAlign, LineIndex, PatternType, Sheet, Style, Underline, VAlign, Workbook};
 use serde_json::json;
 
 use crate::SheetApp;
@@ -201,6 +201,12 @@ pub enum Drag {
         /// step of an earlier drag.
         stepped: bool,
     },
+    /// Moving several selected ink strokes together (the anchors they started from).
+    Objects {
+        objs: Vec<(gridcraft_engine::model::ObjRef, Anchor)>,
+        start: Pos2,
+        stepped: bool,
+    },
     /// Turning a shape about the centre of `rect` (its screen rect as the drag began).
     Rotate {
         obj: gridcraft_engine::model::ObjRef,
@@ -389,6 +395,8 @@ pub struct GridState {
     pub pivot_pane_hidden: bool,
     /// Ink stroke being drawn (sheet points).
     pub ink: Vec<[f32; 2]>,
+    /// Free loop being drawn by Lasso Select (sheet points).
+    pub lasso: Vec<[f32; 2]>,
     /// Page ranges for Page Break Preview, cached per (doc uid, revision, sheet).
     pub pages: Option<PagesCache>,
     /// The PivotTable Fields pane's `pivot.fields` answer, cached per (doc uid, revision, pivot):

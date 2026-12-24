@@ -329,7 +329,7 @@ pub fn interact(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, 
     let Some(c) = find(sh, o.id).cloned() else { return false };
     let p = inner(geo, r, p);
     let Some(part) = part_at(r, &c, geo.z, p) else { return false };
-    app.selected_object = None;
+    app.clear_object_selection();
     app.grid.focused_control = Some(c.id);
     let undo_start = app.session.active().map_or(0, |d| d.undo.len());
     let grab = if part == Part::Thumb {

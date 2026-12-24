@@ -187,6 +187,7 @@ fn selection(app: &mut SheetApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let sel = obj.is_some() && app.selected_object == obj;
             if ui.selectable_label(sel, it["name"].as_str().unwrap_or("")).clicked() {
+                app.selected_ink.clear();
                 app.selected_object = obj;
             }
             if ui.small_button("▲").on_hover_text("Bring Forward").clicked() {
@@ -432,17 +433,17 @@ fn navigation_go(app: &mut SheetApp, action: NavAction) {
     match action {
         NavAction::Sheet { sheet } => {
             app.run_or_alert("sheet.activate", json!({"sheet": sheet}));
-            app.selected_object = None;
+            app.clear_object_selection();
         }
         NavAction::Range { sheet, range } => {
             app.run_or_alert("selection.set", json!({"sheet": sheet, "range": range}));
-            app.selected_object = None;
+            app.clear_object_selection();
             app.grid.ensure_visible = true;
         }
         NavAction::Name { sheet, name } => {
             app.run_or_alert("sheet.activate", json!({"sheet": sheet}));
             app.run_or_alert("edit.goTo", json!({"reference": name}));
-            app.selected_object = None;
+            app.clear_object_selection();
             app.grid.ensure_visible = true;
         }
         NavAction::Object { sheet, id, anchor } => {
