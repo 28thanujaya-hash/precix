@@ -1,9 +1,10 @@
-//! Right-hand task panes: Comments, Watch Window, Selection Pane, Format Chart, Format Shape.
+//! Right-hand task panes: Comments, Watch Window, Selection Pane, Navigation, Format Chart, Format Shape.
 
 use egui::{Color32, Ui, vec2};
 use serde_json::{Value as Json, json};
 
-use gridcraft_engine::model::{ObjKind, ObjRef};
+use gridcraft_engine::core::CellRef;
+use gridcraft_engine::model::{ObjKind, ObjRef, Visibility, Workbook};
 
 use crate::SheetApp;
 use crate::theme::{self, Tokens};
@@ -28,6 +29,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 "comments" => "Comments",
                 "watch" => "Watch Window",
                 "selection" => "Selection",
+                "navigation" => "Navigation",
                 "formatChart" => "Format Chart Area",
                 "formatShape" => "Format Shape",
                 _ => "",
@@ -47,6 +49,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             "comments" => comments(app, ui),
             "watch" => watch(app, ui),
             "selection" => selection(app, ui),
+            "navigation" => navigation(app, ui),
             "formatChart" => format_chart(app, ui),
             "formatShape" => format_shape(app, ui),
             _ => {}
@@ -194,6 +197,178 @@ fn selection(app: &mut SheetApp, ui: &mut Ui) {
                 app.run_or_alert("object.delete", json!({"kind": kind, "id": id}));
             }
         });
+    }
+}
+
+/// Where a Navigation pane row goes.
+#[derive(Clone)]
+enum NavAction {
+    Sheet { sheet: usize },
+    Range { sheet: usize, range: String },
+    Name { sheet: usize, name: String },
+    Object { sheet: usize, id: u32, anchor: CellRef },
+}
+
+/// One row of the Navigation pane: a sheet or something under it.
+struct NavRow {
+    label: String,
+    depth: u8,
+    sheet: usize,
+    action: NavAction,
+}
+
+/// The Navigation pane: every visible sheet with its tables, PivotTables, charts, pictures, shapes
+/// and defined names. The list is filtered as the search is typed, and only the rows in view are
+/// laid out each frame.
+fn navigation(app: &mut SheetApp, ui: &mut Ui) {
+    let mut query = std::mem::take(&mut app.grid.navigation_search);
+    ui.horizontal(|ui| {
+        let label = ui.label("Search");
+        ui.add(
+            egui::TextEdit::singleline(&mut query)
+                .hint_text("Find a sheet, table, chart, picture, shape or name")
+                .desired_width(ui.available_width()),
+        )
+        .labelled_by(label.id);
+    });
+    app.grid.navigation_search = query.clone();
+    let Some((mut rows, active_sheet)) = app.session.active().map(|d| (navigation_rows(&d.wb), d.wb.active_sheet())) else {
+        ui.label(egui::RichText::new("No workbook is open.").italics());
+        return;
+    };
+    let query = query.trim().to_lowercase();
+    if !query.is_empty() {
+        let hits: std::collections::HashSet<usize> =
+            rows.iter().filter(|r| r.depth > 0 && r.label.to_lowercase().contains(&query)).map(|r| r.sheet).collect();
+        rows.retain(|r| r.label.to_lowercase().contains(&query) || (r.depth == 0 && hits.contains(&r.sheet)));
+    }
+    let selected_object = app.selected_object;
+    let mut clicked = None;
+    if rows.is_empty() {
+        ui.label(egui::RichText::new("No matching entries.").italics());
+        return;
+    }
+    let row_height = ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
+    egui::ScrollArea::vertical().auto_shrink([false, true]).show_rows(ui, row_height, rows.len(), |ui, range| {
+        for row in &rows[range] {
+            let selected = if row.depth == 0 {
+                row.sheet == active_sheet
+            } else {
+                matches!(&row.action, NavAction::Object { id, .. } if selected_object.is_some_and(|o| o.id == *id))
+            };
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), row_height), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add_space(row.depth as f32 * 14.0);
+                if ui.selectable_label(selected, &row.label).clicked() {
+                    clicked = Some(row.action.clone());
+                }
+            });
+        }
+    });
+    if let Some(action) = clicked {
+        navigation_go(app, action);
+    }
+}
+
+/// Builds the Navigation pane's rows from sheet metadata only; no cell is read or walked.
+fn navigation_rows(wb: &Workbook) -> Vec<NavRow> {
+    let visible: Vec<usize> = wb.sheets.iter().enumerate().filter(|(_, s)| s.visibility == Visibility::Visible).map(|(i, _)| i).collect();
+    let Some(&first_visible) = visible.first() else { return Vec::new() };
+    let mut names_by_sheet: Vec<Vec<String>> = vec![Vec::new(); wb.sheets.len()];
+    for n in wb.names.iter() {
+        if n.hidden {
+            continue;
+        }
+        let sheet = match n.scope {
+            Some(i) if wb.sheet(i).is_some_and(|s| s.visibility == Visibility::Visible) => Some(i),
+            Some(_) => None,
+            None => {
+                let formula = n.formula.trim().trim_start_matches('=');
+                gridcraft_engine::formula::parse(formula)
+                    .ok()
+                    .and_then(|expr| {
+                        expr.references()
+                            .into_iter()
+                            .find_map(|r| r.sheet_name())
+                            .and_then(|name| wb.sheet_index(name))
+                            .filter(|&i| wb.sheet(i).is_some_and(|s| s.visibility == Visibility::Visible))
+                    })
+                    .or(Some(first_visible))
+            }
+        };
+        if let Some(i) = sheet {
+            names_by_sheet[i].push(n.name.clone());
+        }
+    }
+    let mut rows = Vec::new();
+    for si in visible {
+        let Some(sh) = wb.sheet(si) else { continue };
+        rows.push(NavRow { label: sh.name.clone(), depth: 0, sheet: si, action: NavAction::Sheet { sheet: si } });
+        for t in &sh.tables {
+            rows.push(NavRow { label: t.name.clone(), depth: 1, sheet: si, action: NavAction::Range { sheet: si, range: t.range.a1() } });
+        }
+        for p in &sh.pivots {
+            rows.push(NavRow {
+                label: p.name.clone(),
+                depth: 1,
+                sheet: si,
+                action: NavAction::Range { sheet: si, range: p.last_range.map(|r| r.a1()).unwrap_or_else(|| p.anchor.a1()) },
+            });
+        }
+        for c in &sh.charts {
+            rows.push(NavRow {
+                label: format!("Chart {}", c.id),
+                depth: 1,
+                sheet: si,
+                action: NavAction::Object { sheet: si, id: c.id, anchor: c.anchor.cell },
+            });
+        }
+        for im in &sh.images {
+            rows.push(NavRow {
+                label: format!("Picture {}", im.id),
+                depth: 1,
+                sheet: si,
+                action: NavAction::Object { sheet: si, id: im.id, anchor: im.anchor.cell },
+            });
+        }
+        for sp in &sh.shapes {
+            rows.push(NavRow {
+                label: format!("{:?} {}", sp.kind, sp.id),
+                depth: 1,
+                sheet: si,
+                action: NavAction::Object { sheet: si, id: sp.id, anchor: sp.anchor.cell },
+            });
+        }
+        for name in &names_by_sheet[si] {
+            rows.push(NavRow { label: name.clone(), depth: 1, sheet: si, action: NavAction::Name { sheet: si, name: name.clone() } });
+        }
+    }
+    rows
+}
+
+/// Goes to a Navigation pane entry through the existing commands: a sheet activates, a range or
+/// name selects its cells, and an object's anchor cell scrolls into view as the object is selected.
+fn navigation_go(app: &mut SheetApp, action: NavAction) {
+    match action {
+        NavAction::Sheet { sheet } => {
+            app.run_or_alert("sheet.activate", json!({"sheet": sheet}));
+            app.selected_object = None;
+        }
+        NavAction::Range { sheet, range } => {
+            app.run_or_alert("selection.set", json!({"sheet": sheet, "range": range}));
+            app.selected_object = None;
+            app.grid.ensure_visible = true;
+        }
+        NavAction::Name { sheet, name } => {
+            app.run_or_alert("sheet.activate", json!({"sheet": sheet}));
+            app.run_or_alert("edit.goTo", json!({"reference": name}));
+            app.selected_object = None;
+            app.grid.ensure_visible = true;
+        }
+        NavAction::Object { sheet, id, anchor } => {
+            app.run_or_alert("selection.set", json!({"sheet": sheet, "range": anchor.a1()}));
+            app.grid.ensure_visible = true;
+            app.select_object_id(Some(id));
+        }
     }
 }
 

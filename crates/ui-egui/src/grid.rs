@@ -374,6 +374,8 @@ pub struct GridState {
     pub pane: Option<String>,
     /// The Format Shape pane shows its text settings first (Format Text Effects).
     pub format_shape_text: bool,
+    /// Search text of the Navigation pane.
+    pub navigation_search: String,
     /// The PivotTable Fields pane is turned off (PivotTable Analyze › Field List).
     pub pivot_pane_hidden: bool,
     /// Ink stroke being drawn (sheet points).

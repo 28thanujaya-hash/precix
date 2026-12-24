@@ -331,6 +331,15 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     if ui.checkbox(&mut on, app.ui.language.tr("Focus Row")).on_hover_text(app.ui.language.tr("Highlights the row of the selected cell")).changed() {
         act(app, "options.highlightActiveRow", json!({"on": on}));
     }
+    let navigation_open = app.grid.pane.as_deref() == Some("navigation");
+    let navigation = big_button(ui, Icon::Sheet, "Navigation", "Navigation pane", false);
+    if navigation_open {
+        let t = crate::theme::Tokens::get(ui.ctx());
+        ui.painter().rect_stroke(navigation.rect, 5.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
+    }
+    if navigation.clicked() {
+        app.grid.pane = if navigation_open { None } else { Some("navigation".into()) };
+    }
 }
 
 pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
@@ -732,7 +741,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Book, "Switch\nSheet View"),
             (Icon::Book, "Keep"),
             (Icon::Minus, "Exit"),
-            (Icon::Sheet, "Navigation"),
         ],
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
