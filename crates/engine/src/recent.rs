@@ -16,6 +16,8 @@ use serde_json::Value as Json;
 
 /// How many functions the list keeps.
 pub const MAX: usize = 10;
+/// How many imported files the Recent Sources list keeps.
+pub const MAX_SOURCES: usize = 10;
 /// The longest formula read (Excel's formula length limit): a longer one was not typed.
 const FORMULA_MAX: usize = 8_192;
 /// The most formulas read from one command: a large paste needs only its last few.
@@ -117,6 +119,34 @@ pub(crate) fn note(recent: &mut Vec<String>, id: &str, params: &Json) {
     }
 }
 
+/// Moves `path` to the front of the Recent Sources list, keeping at most [`MAX_SOURCES`] paths,
+/// newest first and once each.
+pub fn push_source(recent: &mut Vec<String>, path: &str) {
+    if path.is_empty() {
+        return;
+    }
+    let mut next: Vec<String> = Vec::with_capacity(MAX_SOURCES);
+    next.push(path.to_string());
+    for old in recent.iter() {
+        if next.len() == MAX_SOURCES {
+            break;
+        }
+        if !next.iter().any(|p| p == old) {
+            next.push(old.clone());
+        }
+    }
+    *recent = next;
+}
+
+/// Records a successful import from `path` in the Recent Sources list.
+pub(crate) fn note_source(recent: &mut Vec<String>, id: &str, params: &Json) {
+    if matches!(id, "data.fromTextCsv" | "data.getData")
+        && let Some(path) = params.get("path").and_then(Json::as_str)
+    {
+        push_source(recent, path);
+    }
+}
+
 /// Reads a saved list leniently: known function names only, at most [`MAX`]. A value that is not
 /// a list gives the default list, so a hand-edited or hostile `prefs.json` loses this list, never
 /// the other preferences.
@@ -131,6 +161,23 @@ pub(crate) fn lenient<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Stri
         let name = name.to_ascii_uppercase();
         if known(&name) && !out.contains(&name) {
             out.push(name);
+        }
+    }
+    Ok(out)
+}
+
+/// Reads a saved Recent Sources list leniently: strings only, non-empty, at most
+/// [`MAX_SOURCES`], once each. A value that is not a list gives an empty list.
+pub(crate) fn lenient_sources<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let raw = Json::deserialize(d)?;
+    let Some(list) = raw.as_array() else { return Ok(Vec::new()) };
+    let mut out = Vec::new();
+    for path in list.iter().filter_map(Json::as_str) {
+        if out.len() == MAX_SOURCES {
+            break;
+        }
+        if !path.is_empty() && !out.iter().any(|p| p == path) {
+            out.push(path.to_string());
         }
     }
     Ok(out)
@@ -203,5 +250,26 @@ mod tests {
         assert_eq!(odd.recent_functions.len(), MAX);
         let back = prefs(serde_json::to_value(&odd).unwrap());
         assert_eq!(back.recent_functions, odd.recent_functions, "the list survives a save and reload");
+    }
+
+    #[test]
+    fn recent_sources_keep_ten_newest_first_and_read_saved_lists_leniently() {
+        let mut list = Vec::new();
+        let paths: Vec<String> = (0..12).map(|i| format!("/data/{i}.csv")).collect();
+        for path in &paths {
+            push_source(&mut list, path);
+        }
+        assert_eq!(list.len(), MAX_SOURCES);
+        assert_eq!(&list[..2], [paths[11].as_str(), paths[10].as_str()]);
+        push_source(&mut list, &paths[5]);
+        assert_eq!(list[0], paths[5]);
+        assert_eq!(list.iter().filter(|p| *p == &paths[5]).count(), 1);
+        let prefs = |v: Json| serde_json::from_value::<crate::Prefs>(v).unwrap();
+        assert!(prefs(json!({"r1c1": true})).recent_sources.is_empty());
+        let bad = prefs(json!({"r1c1": true, "recentSources": 5}));
+        assert!(bad.r1c1);
+        assert!(bad.recent_sources.is_empty());
+        let odd: Vec<Json> = [json!(""), json!(3), json!("/a.csv"), json!("/a.csv"), json!("/b.csv")].to_vec();
+        assert_eq!(prefs(json!({"recentSources": odd})).recent_sources, ["/a.csv", "/b.csv"]);
     }
 }

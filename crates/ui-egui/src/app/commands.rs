@@ -72,6 +72,7 @@ impl SheetApp {
             params["fitZoomMultiplier"] = json!(f64::from(crate::grid::COMPACT_DISPLAY_SCALE) / f64::from(crate::grid::DISPLAY_SCALE));
         }
         let r = self.session.run(id, params);
+        self.ui.recent_sources = self.session.prefs.recent_sources.clone();
         if let Some(from) = zoom_from {
             crate::grid::Trace::keep_through_zoom(self, from);
         }

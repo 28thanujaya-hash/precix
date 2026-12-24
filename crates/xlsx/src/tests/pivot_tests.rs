@@ -85,6 +85,7 @@ fn workbook() -> Workbook {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     wb.names_mut().push(DefinedName {
         name: "SalesData".into(),

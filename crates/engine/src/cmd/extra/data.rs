@@ -168,24 +168,59 @@ fn too_many_cells() -> EngineError {
 }
 
 pub(super) fn from_csv(s: &mut Session, p: &Json) -> Result<Json> {
+    let path = str_param(p, "path").map(str::to_string);
     let bytes = if let Some(t) = str_param(p, "text") {
         t.as_bytes().to_vec()
-    } else if let Some(path) = str_param(p, "path") {
-        crate::io::read_file(path)?
+    } else if let Some(path) = path.as_deref() {
+        read_source(path)?
     } else {
         s.ui_requests.push(crate::UiRequest::Dialog("open".into(), json!({})));
         return ok();
     };
     let at = paste_target(s, p)?;
+    match parse_import(s, p, &bytes, at.is_some())? {
+        Imported::Records(rows) => write_json_rows(s, p, path.as_deref(), at, rows),
+        Imported::Csv { wb, src } => {
+            if let Some((sheet, cell)) = at {
+                let range = write_parsed(s, sheet, cell, &wb, src)?;
+                return pasted(s, sheet, range);
+            }
+            let name = new_sheet(s, p)?;
+            let sheet = s.doc()?.wb.active_sheet();
+            write_parsed(s, sheet, CellRef::new(0, 0), &wb, src)?;
+            Ok(as_table(s, name, src.height(), src.width(), path.as_deref()))
+        }
+    }
+}
+
+enum Imported {
+    Records(Vec<Vec<Json>>),
+    Csv { wb: Workbook, src: RangeRef },
+}
+
+/// Reads an imported source file, saying plainly when it is gone.
+fn read_source(path: &str) -> Result<Vec<u8>> {
+    crate::io::read_file(path).map_err(|e| {
+        let message = e.to_string();
+        if message.contains("No such file") || message.contains("cannot find") || message.contains("not found") || message.contains("os error 2") {
+            EngineError::Other(format!("The file '{path}' is no longer there. It may have been moved or deleted."))
+        } else {
+            let detail = message.split_once(": ").map(|(_, rest)| rest).unwrap_or(&message);
+            EngineError::Other(format!("Couldn't read '{path}': {detail}"))
+        }
+    })
+}
+
+fn parse_import(s: &Session, p: &Json, bytes: &[u8], pasted_at: bool) -> Result<Imported> {
     let delimiter = delimiter_param(p)?;
-    let text = String::from_utf8_lossy(&bytes);
+    let text = String::from_utf8_lossy(bytes);
     // A JSON array of objects is read as records, unless a separator says the text is delimited.
     // Any other text, such as a copied range whose first field is `[Draft]`, is delimited.
     if delimiter.is_none()
         && let Some(records) = json_records(&text)
     {
         let rows = json_rows(&records)?;
-        return write_json_rows(s, p, at, rows);
+        return Ok(Imported::Records(rows));
     }
     // With no separator given (0) the reader picks comma, semicolon or tab by the text. Dates are
     // read as serials of the workbook they go into.
@@ -196,30 +231,23 @@ pub(super) fn from_csv(s: &mut Session, p: &Json) -> Result<Json> {
         ..Default::default()
     };
     // The cell limit is enforced while parsing, before an oversized file is stored.
-    let (wb, report) = gridcraft_xlsx::read_csv_with_report(&bytes, &opts).map_err(|e| match e {
+    let (wb, report) = gridcraft_xlsx::read_csv_with_report(bytes, &opts).map_err(|e| match e {
         gridcraft_xlsx::IoError::TooLarge(_) => too_many_cells(),
         e => EngineError::Other(e.to_string()),
     })?;
     // Pasted at a cell, the text covers every field it has, blank ones included (all of them, for
     // text like `,`), so they clear what is under them; it must not lose records or fields past a
     // sheet's last row or column. Imported into a sheet of its own, it is its cells with data.
-    let src = match (at, wb.sheet(0).and_then(|sh| sh.used_range())) {
-        (Some(_), _) if report.truncated => return Err(EngineError::Other("The text has more rows or columns than a sheet has.".into())),
-        (Some(_), _) if report.records > 0 => RangeRef::new(CellRef::new(0, 0), CellRef::new(report.records - 1, report.fields.saturating_sub(1))),
-        (None, Some(used)) => used,
+    let src = match (pasted_at, wb.sheet(0).and_then(|sh| sh.used_range())) {
+        (true, _) if report.truncated => return Err(EngineError::Other("The text has more rows or columns than a sheet has.".into())),
+        (true, _) if report.records > 0 => RangeRef::new(CellRef::new(0, 0), CellRef::new(report.records - 1, report.fields.saturating_sub(1))),
+        (false, Some(used)) => used,
         _ => return Err(EngineError::Other("The file is empty.".into())),
     };
     if src.count() > MAX_IMPORT_CELLS {
         return Err(too_many_cells());
     }
-    if let Some((sheet, cell)) = at {
-        let range = write_parsed(s, sheet, cell, &wb, src)?;
-        return pasted(s, sheet, range);
-    }
-    let name = new_sheet(s, p)?;
-    let sheet = s.doc()?.wb.active_sheet();
-    write_parsed(s, sheet, CellRef::new(0, 0), &wb, src)?;
-    Ok(as_table(s, name, src.height(), src.width()))
+    Ok(Imported::Csv { wb, src })
 }
 
 /// The `delimiter` parameter as the byte the CSV reader splits at: one character other than a
@@ -303,7 +331,7 @@ fn json_rows(arr: &[Json]) -> Result<Vec<Vec<Json>>> {
     Ok(out)
 }
 
-fn write_json_rows(s: &mut Session, p: &Json, at: Option<(usize, CellRef)>, rows: Vec<Vec<Json>>) -> Result<Json> {
+fn write_json_rows(s: &mut Session, p: &Json, source_path: Option<&str>, at: Option<(usize, CellRef)>, rows: Vec<Vec<Json>>) -> Result<Json> {
     let h = u32::try_from(rows.len()).map_err(|_| too_many_cells())?;
     let w = u32::try_from(rows.iter().map(Vec::len).max().unwrap_or(1).max(1)).map_err(|_| too_many_cells())?;
     if let Some((sheet, cell)) = at {
@@ -313,7 +341,7 @@ fn write_json_rows(s: &mut Session, p: &Json, at: Option<(usize, CellRef)>, rows
     }
     let name = new_sheet(s, p)?;
     s.execute("range.setValues", json!({"range": "A1", "values": rows}))?;
-    Ok(as_table(s, name, h, w))
+    Ok(as_table(s, name, h, w, source_path))
 }
 
 /// Writes the CSV reader's cells in `src` to `sheet` from `at`, as a paste replaces cells: each
@@ -365,9 +393,22 @@ fn new_sheet(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// The imported block at A1 of the new sheet as a table with a header row, its columns fitted.
-fn as_table(s: &mut Session, name: Json, rows: u32, cols: u32) -> Json {
+fn as_table(s: &mut Session, name: Json, rows: u32, cols: u32, source_path: Option<&str>) -> Json {
     let range = RangeRef::new(CellRef::new(0, 0), CellRef::new(rows.saturating_sub(1), cols.saturating_sub(1)));
-    let _ = s.execute("insert.table", json!({"range": range.a1(), "header": true}));
+    if let Ok(r) = s.execute("insert.table", json!({"range": range.a1(), "header": true}))
+        && let Some(path) = source_path
+        && let Some(table) = r["table"].as_str()
+        && let Some(sheet) = name.as_str()
+    {
+        let (table, sheet, path) = (table.to_string(), sheet.to_string(), path.to_string());
+        let _ = edit(s, |cx| {
+            let si = cx.wb.sheet_index(&sheet).ok_or(EngineError::NoDocument)?;
+            if let Some(t) = cx.wb.sheet_mut(si).and_then(|sh| sh.tables.iter_mut().find(|t| t.name == table)) {
+                t.source_path = Some(path);
+            }
+            Ok(())
+        });
+    }
     let _ = s.execute("home.autofitColumnWidth", json!({"cols": RangeRef::cols(0, cols.saturating_sub(1)).a1()}));
     json!({"sheet": name, "rows": rows, "cols": cols})
 }
@@ -386,15 +427,179 @@ pub(super) fn from_table_range(s: &mut Session, p: &Json) -> Result<Json> {
     from_csv(s, &json!({"text": text, "delimiter": "\t", "sheet": format!("{} (2)", sh.name).chars().take(31).collect::<String>()}))
 }
 
+fn find_table(s: &Session, p: &Json) -> Result<(usize, usize)> {
+    let d = s.doc()?;
+    if let Some(n) = str_param(p, "table") {
+        return d.wb.table(n).ok_or_else(|| bad("table", format!("no table named `{n}`")));
+    }
+    let sheet = d.wb.active_sheet();
+    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+    let ti = sh
+        .tables
+        .iter()
+        .position(|t| t.range.contains(d.selection.active))
+        .ok_or_else(|| EngineError::Disabled("table.refresh".into(), "select a cell in a table".into()))?;
+    Ok((sheet, ti))
+}
+
+/// Table Design › Refresh, and Existing Connections' Refresh: reads the table's source file again
+/// and replaces the table's header and data in one undo step.
+pub(super) fn table_refresh(s: &mut Session, p: &Json) -> Result<Json> {
+    let (si, ti) = find_table(s, p)?;
+    let (name, source_path) = {
+        let d = s.doc()?;
+        let t = d.wb.sheet(si).and_then(|sh| sh.tables.get(ti)).ok_or_else(|| bad("table.refresh", "table not found"))?;
+        (t.name.clone(), t.source_path.clone())
+    };
+    let path = source_path.ok_or_else(|| EngineError::Other("This table has no source file to refresh.".into()))?;
+    let bytes = read_source(&path)?;
+    let imported = parse_import(s, &json!({}), &bytes, false)?;
+    let (h, w, header_texts) = match &imported {
+        Imported::Records(rows) => {
+            let h = u32::try_from(rows.len()).map_err(|_| too_many_cells())?;
+            let w = u32::try_from(rows.iter().map(Vec::len).max().unwrap_or(1).max(1)).map_err(|_| too_many_cells())?;
+            let header: Vec<String> = rows
+                .first()
+                .map(|r| (0..w as usize).map(|c| r.get(c).map(crate::cmd::edit::json_to_input).unwrap_or_default()).collect())
+                .unwrap_or_default();
+            (h, w, header)
+        }
+        Imported::Csv { wb, src } => {
+            let from = wb.sheet(0).ok_or(EngineError::NoDocument)?;
+            let header: Vec<String> = (0..src.width())
+                .map(|dc| {
+                    let c = CellRef::new(src.start.row, src.start.col + dc);
+                    let v = from.value(c);
+                    v.as_text().map(str::to_string).unwrap_or_else(|| v.display())
+                })
+                .collect();
+            (src.height(), src.width(), header)
+        }
+    };
+    let texts: Vec<Option<String>> = header_texts.into_iter().map(|t| (!t.trim().is_empty()).then_some(t)).collect();
+    let names = resized_column_names(&texts);
+    let sheet_name = s.doc()?.wb.sheet(si).map(|sh| sh.name.clone()).unwrap_or_default();
+    edit(s, |cx| {
+        let old = cx.wb.sheet(si).and_then(|sh| sh.tables.get(ti)).cloned().ok_or_else(|| bad("table.refresh", "table not found"))?;
+        let end = old.range.start.offset(i64::from(h) - 1, i64::from(w) - 1).ok_or_else(doesnt_fit)?;
+        let r_new = RangeRef::new(old.range.start, end);
+        if cx.wb.sheet(si).is_some_and(|sh| sh.tables.iter().enumerate().any(|(i, t)| i != ti && t.range.intersects(&r_new))) {
+            return Err(EngineError::Other("A table can't overlap another table.".into()));
+        }
+        let old_cols = old.columns.clone();
+        let new_cols: Vec<TableColumn> = names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let existing = old_cols.iter().find(|c| c.name.eq_ignore_ascii_case(name)).or_else(|| old_cols.get(i));
+                match existing {
+                    Some(x) => TableColumn { name: name.clone(), ..x.clone() },
+                    None => TableColumn {
+                        name: name.clone(),
+                        totals: TotalsFn::None,
+                        totals_label: None,
+                        formula: None,
+                        unique_name: None,
+                        query_field_id: None,
+                        xml: None,
+                    },
+                }
+            })
+            .collect();
+        let mut changed: Vec<(usize, CellRef)> = Vec::new();
+        for c in old.range.iter() {
+            if !r_new.contains(c) {
+                if let Some(sh) = cx.wb.sheet_mut(si) {
+                    sh.remove_cell(c);
+                }
+                changed.push((si, c));
+            }
+        }
+        match &imported {
+            Imported::Csv { wb: read, src } => {
+                let from = read.sheet(0).ok_or(EngineError::NoDocument)?;
+                let mut cells: Vec<(CellRef, Option<Cell>)> = Vec::new();
+                for c in src.iter() {
+                    let dest = CellRef::new(old.range.start.row + (c.row - src.start.row), old.range.start.col + (c.col - src.start.col));
+                    match from.cell(c).filter(|cell| cell.value != Value::Empty) {
+                        Some(cell) => {
+                            let format = read.styles.get(cell.style).num_fmt.clone();
+                            let mut style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
+                            if format.as_str() != "General" {
+                                style = cx.wb.styles.derive(style, |st| st.num_fmt = format.clone());
+                            }
+                            cells.push((dest, Some(Cell { value: cell.value.clone(), formula: None, style, py: None })));
+                        }
+                        None => cells.push((dest, None)),
+                    }
+                }
+                for (dest, cell) in cells {
+                    let sh = cx.sheet_mut(si)?;
+                    match cell {
+                        Some(cell) => sh.set_cell(dest, cell),
+                        None => {
+                            sh.remove_cell(dest);
+                        }
+                    }
+                    changed.push((si, dest));
+                }
+            }
+            Imported::Records(rows) => {
+                let mut cells: Vec<(CellRef, Option<Cell>)> = Vec::new();
+                for (ri, row) in rows.iter().enumerate() {
+                    for (ci, v) in row.iter().enumerate() {
+                        let Some(dest) = old.range.start.offset(ri as i64, ci as i64) else { continue };
+                        if !r_new.contains(dest) {
+                            continue;
+                        }
+                        let style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
+                        let cell = match v {
+                            Json::Null => None,
+                            Json::Number(n) => Some(Cell { value: Value::number(n.as_f64().unwrap_or(0.0)), formula: None, style, py: None }),
+                            Json::Bool(b) => Some(Cell { value: Value::Bool(*b), formula: None, style, py: None }),
+                            _ => crate::cmd::edit::input_to_cell(&crate::cmd::edit::json_to_input(v), si, dest, &mut cx.wb)?,
+                        };
+                        cells.push((dest, cell));
+                    }
+                }
+                for (dest, cell) in cells {
+                    let sh = cx.sheet_mut(si)?;
+                    match cell {
+                        Some(cell) => sh.set_cell(dest, cell),
+                        None => {
+                            sh.remove_cell(dest);
+                        }
+                    }
+                    changed.push((si, dest));
+                }
+            }
+        }
+        let sh = cx.sheet_mut(si)?;
+        if let Some(t) = sh.tables.get_mut(ti) {
+            t.range = r_new;
+            t.columns = new_cols;
+        }
+        cx.changed.extend(changed);
+        cx.structural = true;
+        Ok(json!({"table": name.clone(), "sheet": sheet_name.clone(), "range": r_new.a1(), "rows": h, "cols": w}))
+    })
+}
+
 pub(super) fn queries(s: &mut Session, _: &Json) -> Result<Json> {
     let d = s.doc()?;
     Ok(Json::Array(
         d.wb.sheets
             .iter()
             .flat_map(|sh| {
-                sh.tables
-                    .iter()
-                    .map(move |t| json!({"name": t.name, "sheet": sh.name, "range": t.range.a1(), "rows": t.range.height().saturating_sub(1)}))
+                sh.tables.iter().map(move |t| {
+                    json!({
+                        "name": t.name,
+                        "sheet": sh.name,
+                        "range": t.range.a1(),
+                        "rows": t.range.height().saturating_sub(1),
+                        "sourcePath": t.source_path,
+                    })
+                })
             })
             .collect(),
     ))

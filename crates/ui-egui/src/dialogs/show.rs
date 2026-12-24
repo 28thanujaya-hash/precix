@@ -461,6 +461,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     }
                 }
                 "customViews" => super::choices::custom_views(app, ui, &mut d, &mut open),
+                "existingConnections" => super::choices::existing_connections(app, ui, &mut open),
                 name if d.result.is_some() && super::choices::LIST_DIALOGS.contains(&name) => super::choices::list_body(app, ui, &d, &mut open),
                 _ => form(app, ui, &mut d, &mut confirm, &mut open),
             }

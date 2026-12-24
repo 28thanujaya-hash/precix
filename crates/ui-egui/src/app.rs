@@ -28,9 +28,10 @@ mod view;
 impl SheetApp {
     /// Constructs a `SheetApp` with default UI, grid, printing, control and screenshot state and the caller's session and services.
     pub fn new(session: Session, services: Services) -> SheetApp {
+        let recent_sources = session.prefs.recent_sources.clone();
         SheetApp {
             session,
-            ui: UiState::default(),
+            ui: UiState { recent_sources, ..UiState::default() },
             chrome: Chrome::default(),
             views: HashMap::new(),
             editor: None,

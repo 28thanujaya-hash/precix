@@ -5,10 +5,21 @@ use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_
 
 /// Draws the Table Design tab: rename, resize, remove duplicates, convert to range, slicer, table options and the style strip.
 pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
-    let Some((tname, header, totals, banded, banded_c, first, last, filter, style)) = app.session.active().and_then(|d| {
+    let Some((tname, header, totals, banded, banded_c, first, last, filter, style, has_source)) = app.session.active().and_then(|d| {
         let sh = d.wb.active()?;
         let t = sh.table_at(d.selection.active)?;
-        Some((t.name.clone(), t.header_row, t.totals_row, t.banded_rows, t.banded_cols, t.first_col, t.last_col, t.filter_button, t.style.clone()))
+        Some((
+            t.name.clone(),
+            t.header_row,
+            t.totals_row,
+            t.banded_rows,
+            t.banded_cols,
+            t.first_col,
+            t.last_col,
+            t.filter_button,
+            t.style.clone(),
+            t.source_path.is_some(),
+        ))
     }) else {
         return;
     };
@@ -32,6 +43,12 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     control_keytip(app, ui, &__k, "data.removeDuplicates");
     if __k.clicked() {
         act(app, "data.removeDuplicates", json!({}));
+    }
+    let refresh_tip = if has_source { "Reads the source file again and updates the table" } else { "This table has no source file to refresh" };
+    let refresh = ui.add_enabled_ui(has_source, |ui| big_button(ui, Icon::Redo, "Refresh", refresh_tip, false)).inner;
+    let refresh = if has_source { refresh } else { refresh.on_disabled_hover_text(app.ui.language.tr(refresh_tip)) };
+    if refresh.clicked() {
+        act(app, "table.refresh", json!({}));
     }
     let __k = big_button(ui, Icon::Table, "Convert\nto Range", "Convert to Range", false);
     control_keytip(app, ui, &__k, "table.convertToRange");

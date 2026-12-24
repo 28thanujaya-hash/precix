@@ -410,6 +410,7 @@ fn sample() -> Workbook {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     let png = b"\x89PNG\r\n\x1a\n0000IHDRfake".to_vec();
     s.images.push(Image {
@@ -1025,6 +1026,7 @@ fn writing_repairs_invalid_models() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     s.cells.set(at("B2"), Cell { value: Value::Number(1.0), formula: None, style: StyleId(9999), py: None });
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
@@ -1845,6 +1847,7 @@ fn table_newline_column_and_backslash_name_survive() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     s.cells.set(at("D1"), Cell::formula(Formula::new("COUNTA(\\_Prime.1[Name])")));
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
@@ -1892,6 +1895,7 @@ fn hidden_total_row_keeps_its_calculations() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     let bytes = write_xlsx(&wb).unwrap();
     let mut xml = String::new();
@@ -1970,6 +1974,7 @@ fn header_and_totals_table_without_data_row_survives() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     let (back, report) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
     assert!(report.warnings.is_empty(), "{:?}", report.warnings);
@@ -2283,6 +2288,7 @@ fn a_table_filter_criteria_survive_a_round_trip() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     // The dropdown of a table's header cell installs the sheet AutoFilter over the table's
     // range, and `data.filterBy` stores its criteria there.
@@ -2338,6 +2344,7 @@ fn a_partial_sheet_filter_is_not_folded_into_a_table() {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     });
     s.autofilter = Some(AutoFilter {
         range: rr("B1:B3"),

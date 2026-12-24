@@ -651,6 +651,7 @@ mod tests {
             table_type: None,
             connection_id: None,
             query_table: None,
+            source_path: None,
         };
         let names = table_columns(&t);
         assert_eq!(names.len(), 10_000);

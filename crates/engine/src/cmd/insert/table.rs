@@ -132,6 +132,7 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
             table_type: None,
             connection_id: None,
             query_table: None,
+            source_path: None,
         });
         cx.structural = true;
         Ok(json!({"table": name, "range": r.a1()}))

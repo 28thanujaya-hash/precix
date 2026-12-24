@@ -144,6 +144,9 @@ pub struct UiState {
     /// change. A preference like the rest of this struct — it stays on across restarts (#1901).
     pub autosave: bool,
     pub recent: Vec<String>,
+    /// Data › Recent Sources: the text/CSV files most recently imported, newest first, at most
+    /// ten. Mirrors the engine preference of the same name so the list survives both saves.
+    pub recent_sources: Vec<String>,
     /// One-shot keytip request for a ribbon control: set when a keytip action resolves to
     /// [`keytips::Action::Control`], consumed (and cleared) by the control's render site.
     #[serde(skip)]
@@ -197,6 +200,7 @@ impl Default for UiState {
             hide_ink: false,
             autosave: false,
             recent: vec![],
+            recent_sources: vec![],
             keytip_invoke: None,
             keytip_invoke_next: None,
             language: i18n::Language::En,

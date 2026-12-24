@@ -45,7 +45,10 @@ const DENIED: &[(&str, &str)] = &[
 const ALLOWED: &[&str] = &["file.properties"];
 
 /// Commands that read a file when given a `path`.
-const READS_FILES: &[&str] = &["data.getData", "data.fromTextCsv", "insert.picture", "pageLayout.background"];
+const READS_FILES: &[&str] = &["data.getData", "data.fromTextCsv", "insert.picture", "pageLayout.background", "table.refresh"];
+
+/// Commands in [`READS_FILES`] that read a file they remember without a `path` parameter.
+const READS_STORED_FILES: &[&str] = &["table.refresh"];
 
 /// File commands that only produce bytes unless given a `path` (then they write a file).
 const EXPORTS: &[&str] = &["file.exportPdf", "file.exportCsv", "file.exportHtml", "file.print", "file.printPreview", "file.saveBytes"];
@@ -70,7 +73,7 @@ pub fn macro_policy(id: &str, params: &Json, trust: Trust) -> Policy {
         Policy::Deny((*why).into())
     } else if let Some((_, why)) = DENIED_PREFIXES.iter().find(|(p, _)| id.starts_with(p)) {
         Policy::Deny((*why).into())
-    } else if READS_FILES.contains(&id) && has_path {
+    } else if READS_FILES.contains(&id) && (has_path || READS_STORED_FILES.contains(&id)) {
         Policy::NeedsPermission("reads a file".into())
     } else {
         Policy::Allow
@@ -121,6 +124,12 @@ mod tests {
         for id in ["data.getData", "data.fromTextCsv", "insert.picture", "pageLayout.background", "file.exportPdf", "file.print", "file.exportCsv"] {
             assert!(matches!(macro_policy(id, &path, Trust::Local), Policy::NeedsPermission(_)), "{id}");
             assert!(matches!(macro_policy(id, &path, Trust::FromFile), Policy::NeedsPermission(_)), "{id}");
+        }
+        // Refresh reads the table's remembered source file even without a `path` parameter.
+        let null_path = json!({"path": null});
+        for p in [&none, &path, &null_path] {
+            assert!(matches!(macro_policy("table.refresh", p, Trust::Local), Policy::NeedsPermission(_)), "{p}");
+            assert!(matches!(macro_policy("table.refresh", p, Trust::FromFile), Policy::NeedsPermission(_)), "{p}");
         }
         // Without a path they touch no file.
         for id in ["data.getData", "insert.picture", "file.exportPdf", "file.saveBytes", "file.printPreview"] {

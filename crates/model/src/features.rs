@@ -114,6 +114,10 @@ pub struct Table {
     /// stays attached to its data connection. Never refreshed.
     #[serde(default)]
     pub query_table: Option<String>,
+    /// The text/CSV file this table was imported from, kept so Refresh can read it again. Not
+    /// written to XLSX; it belongs to this computer's copy of the workbook.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_path: Option<String>,
 }
 
 impl Table {

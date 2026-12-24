@@ -206,9 +206,56 @@ pub(super) fn open(app: &mut SheetApp, name: &str, params: &Json) -> Option<Dial
             }
             list("queries", "Queries & Connections", rows)
         }
+        "existingConnections" => Dialog::custom("existingConnections", "Existing Connections", json!({})),
         "customViews" => Dialog::custom("customViews", "Custom Views", json!({"name": ""})),
         _ => return None,
     })
+}
+
+/// Data › Existing Connections: the workbook's imported tables with where each one is, and
+/// buttons to go to it or refresh it from its source file.
+pub(super) fn existing_connections(app: &mut SheetApp, ui: &mut egui::Ui, open: &mut bool) {
+    let lang = app.ui.language;
+    let rows = app.run("data.queriesConnections", json!({})).unwrap_or_default();
+    let rows = rows.as_array().cloned().unwrap_or_default();
+    if rows.is_empty() {
+        ui.label(lang.tr("This workbook has no imported sources yet."));
+        return;
+    }
+    let mut go_to: Option<(String, String)> = None;
+    let mut refresh: Option<String> = None;
+    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+        for row in rows {
+            let name = row["name"].as_str().unwrap_or("").to_string();
+            let sheet = row["sheet"].as_str().unwrap_or("").to_string();
+            let range = row["range"].as_str().unwrap_or("").to_string();
+            let has_source = row["sourcePath"].as_str().is_some_and(|p| !p.is_empty());
+            ui.horizontal(|ui| {
+                ui.label(&name);
+                ui.label(format!("{sheet}!{range}"));
+                if ui.button(lang.tr("Go To")).clicked() {
+                    go_to = Some((sheet.clone(), range.clone()));
+                }
+                let button = ui.add_enabled(has_source, egui::Button::new(lang.tr("Refresh")));
+                let button = if has_source { button } else { button.on_disabled_hover_text(lang.tr("This table has no source file to refresh.")) };
+                if button.clicked() {
+                    refresh = Some(name.clone());
+                }
+            });
+        }
+    });
+    if let Some((sheet, range)) = go_to {
+        if let Err(e) = app.run("sheet.activate", json!({"sheet": sheet})) {
+            app.alert(e);
+        } else if let Err(e) = app.run("selection.set", json!({"range": range})) {
+            app.alert(e);
+        } else {
+            *open = false;
+        }
+    }
+    if let Some(table) = refresh {
+        app.run_or_alert("table.refresh", json!({"table": table}));
+    }
 }
 
 /// The PivotTable of the active cell. With none there, a message says so.

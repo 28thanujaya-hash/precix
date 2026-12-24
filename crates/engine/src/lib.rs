@@ -474,6 +474,10 @@ pub struct Prefs {
     /// (at most [`recent::MAX`]; see [`recent`]). An application list, as in Excel.
     #[serde(deserialize_with = "recent::lenient")]
     pub recent_functions: Vec<String>,
+    /// Data › Recent Sources: the text/CSV files most recently imported, newest first (at most
+    /// [`recent::MAX_SOURCES`]). An application list, saved with the other preferences.
+    #[serde(deserialize_with = "recent::lenient_sources")]
+    pub recent_sources: Vec<String>,
 }
 
 /// The selection statistics shown on the status bar, set with `view.statusBar`. Excel turns on
@@ -509,6 +513,7 @@ impl Default for Prefs {
             formula_bar: true,
             status_bar: StatusBarStats::default(),
             recent_functions: recent::defaults(),
+            recent_sources: Vec::new(),
         }
     }
 }
@@ -935,6 +940,7 @@ impl Session {
         // script or another command runs enter formulas as well.
         if spec.journal && result.is_ok() && self.journal_paused == 0 {
             recent::note(&mut self.prefs.recent_functions, id, &params);
+            recent::note_source(&mut self.prefs.recent_sources, id, &params);
         }
         // Inside an undo group the group owns the step. A command that ended a group open before
         // it leaves the group its step and makes one of its own for what it changed after the end.

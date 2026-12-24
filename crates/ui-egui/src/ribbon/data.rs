@@ -16,6 +16,30 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     egui::Popup::menu(&gd_menu).open_memory(popup_command(keyed, gd_menu.clicked())).show(|ui| {
         menu_items(app, ui, &[("From Text/CSV…", "data.getData", json!({})), ("From Clipboard…", "dialog:fromClipboard", json!({}))]);
     });
+    if app.session.prefs.recent_sources.is_empty() && !app.ui.recent_sources.is_empty() {
+        app.session.prefs.recent_sources = app.ui.recent_sources.clone();
+    }
+    let recent = app.session.prefs.recent_sources.clone();
+    app.ui.recent_sources = recent.clone();
+    let recent_button = big_button(ui, Icon::Folder, "Recent\nSources", "Data sources imported recently", true);
+    egui::Popup::menu(&recent_button).show(|ui| {
+        let lang = app.ui.language;
+        if recent.is_empty() {
+            let note = ui.add_enabled(false, egui::Button::new(lang.tr("No recent sources yet.")));
+            note.on_disabled_hover_text(lang.tr("Import a text or CSV file first."));
+            return;
+        }
+        for path in &recent {
+            let response = ui.add(egui::Button::new(path).frame_when_inactive(false).min_size(egui::vec2(220.0, 22.0)));
+            if response.clicked() {
+                ui.close();
+                act(app, "data.fromTextCsv", json!({"path": path}));
+            }
+        }
+    });
+    if big_button(ui, Icon::Folder, "Existing\nConnections", "Existing Connections", false).clicked() {
+        app.open_dialog("existingConnections", json!({}));
+    }
     sep(ui);
     ui.vertical(|ui| {
         let __k = small_button(ui, Icon::SortAsc, "", "Sort A to Z", false);

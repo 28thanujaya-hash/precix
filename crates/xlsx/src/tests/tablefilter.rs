@@ -39,6 +39,7 @@ fn table(range: &str, cols: &[&str]) -> Table {
         table_type: None,
         connection_id: None,
         query_table: None,
+        source_path: None,
     }
 }
 

@@ -885,13 +885,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Draw" => &[(Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
         "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Group, "Group")],
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
-        "Data" => &[
-            (Icon::Picture, "From\nPicture"),
-            (Icon::Sheet, "Workbook\nLinks"),
-            (Icon::Note, "Convert to\nLinked Data"),
-            (Icon::Folder, "Existing\nConnections"),
-            (Icon::Folder, "Recent\nSources"),
-        ],
+        "Data" => &[(Icon::Picture, "From\nPicture"), (Icon::Sheet, "Workbook\nLinks"), (Icon::Note, "Convert to\nLinked Data")],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
         "View" => &[
             (Icon::PageLayout, "Reset Window\nPosition"),
@@ -902,7 +896,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         ],
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
-        "Table Design" => &[(Icon::Redo, "Refresh")],
         "Format" => &[(Icon::Group, "Group")],
         "Shape Format" => {
             &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Compress\nPictures"), (Icon::Picture, "Remove\nBackground")]
