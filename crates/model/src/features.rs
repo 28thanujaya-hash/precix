@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use gridcraft_core::{CellRef, RangeRef};
 use serde::{Deserialize, Serialize};
 
-use crate::style::{Color, Style};
+use crate::style::{Color, Style, Theme};
 
 mod pivot;
 mod print;
@@ -1606,6 +1606,113 @@ pub struct AutoFilter {
     pub criteria: Vec<(u32, FilterCriterion)>,
 }
 
+/// One of Excel's built-in slicer styles: a light or dark look for each of the six theme accents.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SlicerStyleDef {
+    pub name: &'static str,
+    /// A plain English name for the style menu ("Light Blue").
+    pub label: &'static str,
+    /// Index into [`Theme::colors`]: 4..=9 are Accent 1..6.
+    pub accent: usize,
+    pub dark: bool,
+}
+
+pub const SLICER_STYLES: [SlicerStyleDef; 12] = [
+    SlicerStyleDef { name: "SlicerStyleLight1", label: "Light Blue", accent: 4, dark: false },
+    SlicerStyleDef { name: "SlicerStyleLight2", label: "Light Orange", accent: 5, dark: false },
+    SlicerStyleDef { name: "SlicerStyleLight3", label: "Light Green", accent: 6, dark: false },
+    SlicerStyleDef { name: "SlicerStyleLight4", label: "Light Aqua", accent: 7, dark: false },
+    SlicerStyleDef { name: "SlicerStyleLight5", label: "Light Purple", accent: 8, dark: false },
+    SlicerStyleDef { name: "SlicerStyleLight6", label: "Light Lime", accent: 9, dark: false },
+    SlicerStyleDef { name: "SlicerStyleDark1", label: "Dark Blue", accent: 4, dark: true },
+    SlicerStyleDef { name: "SlicerStyleDark2", label: "Dark Orange", accent: 5, dark: true },
+    SlicerStyleDef { name: "SlicerStyleDark3", label: "Dark Green", accent: 6, dark: true },
+    SlicerStyleDef { name: "SlicerStyleDark4", label: "Dark Aqua", accent: 7, dark: true },
+    SlicerStyleDef { name: "SlicerStyleDark5", label: "Dark Purple", accent: 8, dark: true },
+    SlicerStyleDef { name: "SlicerStyleDark6", label: "Dark Lime", accent: 9, dark: true },
+];
+
+/// The style named `style`; empty means the first style, Light Blue.
+pub fn slicer_style_def(style: &str) -> Option<SlicerStyleDef> {
+    if style.is_empty() {
+        return SLICER_STYLES.first().copied();
+    }
+    SLICER_STYLES.iter().copied().find(|s| s.name.eq_ignore_ascii_case(style))
+}
+
+/// The colours a slicer is drawn with, all derived from one theme accent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SlicerStyleColors {
+    pub header_bg: [u8; 3],
+    pub header_fg: [u8; 3],
+    pub selected_bg: [u8; 3],
+    pub selected_fg: [u8; 3],
+    pub unselected_bg: [u8; 3],
+    pub unselected_fg: [u8; 3],
+    pub border: [u8; 3],
+}
+
+fn mix_rgb(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 3] {
+    let mix = |i: usize| (f32::from(a[i]) * (1.0 - t) + f32::from(b[i]) * t).round().clamp(0.0, 255.0) as u8;
+    [mix(0), mix(1), mix(2)]
+}
+
+fn luminance(c: [u8; 3]) -> f32 {
+    let lin = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
+}
+
+fn contrast(a: [u8; 3], b: [u8; 3]) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// Black or white, whichever reads better on `bg`.
+fn readable_text(bg: [u8; 3]) -> [u8; 3] {
+    let black = [0, 0, 0];
+    let white = [255, 255, 255];
+    if contrast(bg, black) >= contrast(bg, white) { black } else { white }
+}
+
+/// Darken an accent until the border is at least 3:1 against white paper.
+fn border_rgb(accent: [u8; 3]) -> [u8; 3] {
+    let mut t = 0.0;
+    while t < 0.9 {
+        let c = mix_rgb(accent, [0, 0, 0], t);
+        if contrast(c, [255, 255, 255]) >= 3.0 {
+            return c;
+        }
+        t += 0.05;
+    }
+    mix_rgb(accent, [0, 0, 0], 0.9)
+}
+
+/// Colours for the slicer style `style` in `theme`. Empty means Light Blue.
+pub fn slicer_style_colors(style: &str, theme: &Theme) -> SlicerStyleColors {
+    let def = slicer_style_def(style).unwrap_or(SLICER_STYLES[0]);
+    let base = theme.colors.get(def.accent).copied().unwrap_or(0);
+    let accent = [(base >> 16) as u8, (base >> 8) as u8, base as u8];
+    let white = [255, 255, 255];
+    let black = [0, 0, 0];
+    let (header_bg, selected_bg, unselected_bg) = if def.dark {
+        (mix_rgb(accent, black, 0.55), accent, mix_rgb(accent, black, 0.78))
+    } else {
+        (mix_rgb(accent, white, 0.80), accent, mix_rgb(accent, white, 0.90))
+    };
+    SlicerStyleColors {
+        header_bg,
+        header_fg: readable_text(header_bg),
+        selected_bg,
+        selected_fg: readable_text(selected_bg),
+        unselected_bg,
+        unselected_fg: readable_text(unselected_bg),
+        border: border_rgb(accent),
+    }
+}
+
 /// A slicer: an on-sheet filter widget bound to one column of a table. Clicking its value tiles
 /// sets that column's `FilterCriterion::Values` in the sheet's [`AutoFilter`] and re-applies it,
 /// so a slicer is just a visual front-end over the existing filter machinery.
@@ -1624,6 +1731,9 @@ pub struct Slicer {
     pub selected: Option<Vec<String>>,
     /// Number of button columns in the layout (Excel default 1).
     pub columns: u32,
+    /// Built-in slicer style name (`SlicerStyleLight1`..`Dark6`); empty is Light Blue.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub style: String,
 }
 
 /// Work counters for growth tests here and in other crates (`test-support`; never in a shipped

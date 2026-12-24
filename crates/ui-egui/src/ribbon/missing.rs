@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::controls::{act, menu_items, sep, theme_colors};
 use super::{Icon, SheetApp, Ui, big_button};
-use gridcraft_engine::model::{ImageFormat, ObjKind, ShapeKind};
+use gridcraft_engine::model::{ImageFormat, ObjKind, SLICER_STYLES, ShapeKind, slicer_style_colors, slicer_style_def};
 
 fn go(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &str, params: Value) {
     if big_button(ui, icon, label, label, false).clicked() {
@@ -384,6 +384,7 @@ pub(super) fn slicer(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
+    slicer_styles(app, ui, id);
     menu(
         app,
         ui,
@@ -400,6 +401,52 @@ pub(super) fn slicer(app: &mut SheetApp, ui: &mut Ui) {
     size_menu(app, ui, "Height", "height");
     size_menu(app, ui, "Width", "width");
     size_group(app, ui);
+}
+
+/// The built-in slicer styles: each row shows a small swatch of its accent and a plain name.
+fn slicer_styles(app: &mut SheetApp, ui: &mut Ui, id: Option<u32>) {
+    ui.add_enabled_ui(id.is_some(), |ui| {
+        let button = big_button(ui, Icon::Table, "Slicer\nStyles", "Slicer Styles", true);
+        egui::Popup::menu(&button).show(|ui| {
+            let Some(id) = id else { return };
+            let (current_style, theme) = app
+                .session
+                .active()
+                .map(|d| {
+                    let style = d.wb.active().and_then(|sh| sh.slicers.iter().find(|s| s.id == id)).map(|s| s.style.clone()).unwrap_or_default();
+                    (style, d.wb.theme.clone())
+                })
+                .unwrap_or_default();
+            let selected_style = slicer_style_def(&current_style).map(|d| d.name).unwrap_or("SlicerStyleLight1");
+            for def in SLICER_STYLES {
+                let selected = def.name == selected_style;
+                let sc = slicer_style_colors(def.name, &theme);
+                ui.horizontal(|ui| {
+                    let (swatch, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+                    let swatch_fill = egui::Color32::from_rgb(sc.selected_bg[0], sc.selected_bg[1], sc.selected_bg[2]);
+                    let swatch_border = egui::Color32::from_rgb(sc.border[0], sc.border[1], sc.border[2]);
+                    ui.painter().rect_filled(swatch, 2.0, swatch_fill);
+                    ui.painter().rect_stroke(swatch, 2.0, egui::Stroke::new(1.0, swatch_border), egui::StrokeKind::Inside);
+                    let label = app.ui.language.tr(def.label).to_owned();
+                    let response = ui.add(egui::Button::selectable(selected, label).frame_when_inactive(false).min_size(egui::vec2(190.0, 20.0)));
+                    if selected {
+                        let t = crate::theme::Tokens::get(ui.ctx());
+                        ui.painter().text(
+                            response.rect.right_center() - egui::vec2(8.0, 0.0),
+                            egui::Align2::RIGHT_CENTER,
+                            "✓",
+                            crate::theme::ui_bold(12.0),
+                            t.accent,
+                        );
+                    }
+                    if response.clicked() {
+                        ui.close();
+                        act(app, "slicer.set", json!({"slicer": id, "style": def.name}));
+                    }
+                });
+            }
+        });
+    });
 }
 
 pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
@@ -861,7 +908,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Shape Format" => {
             &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Compress\nPictures"), (Icon::Picture, "Remove\nBackground")]
         }
-        "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],
+        "Slicer" => &[(Icon::Group, "Group"), (Icon::Filter, "Report\nConnections")],
         "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
         _ => &[],
     }

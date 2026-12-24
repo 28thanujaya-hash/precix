@@ -272,7 +272,55 @@ pub(super) fn draw_objects(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, 
             draw_prims(pg, prims, Xf { ox: x, oy: y, k: b.k });
         }
     }
+    for sl in &sh.slicers {
+        let r = anchor_rect(sh, &sl.anchor);
+        if !visible(r) {
+            continue;
+        }
+        let (x, y, w, h) = place(r);
+        draw_slicer(pg, wb, si, sl, (x, y, w, h), b.k);
+    }
     pg.restore();
+}
+
+/// Draws one slicer as printed: its header, value tiles and border in the colours of its style.
+fn draw_slicer(pg: &mut Page, wb: &Workbook, si: usize, sl: &gridcraft_model::Slicer, (x, y, w, h): (f32, f32, f32, f32), z: f32) {
+    let sc = gridcraft_model::slicer_style_colors(&sl.style, &wb.theme);
+    let header_h = 26.0 * z;
+    let pad = 6.0 * z;
+    let gap = 3.0 * z;
+    let tile_h = 22.0 * z;
+    let cols = sl.columns.max(1) as f32;
+    let inner_left = x + pad;
+    let inner_top = y + header_h + pad;
+    let inner_w = (w - 2.0 * pad).max(1.0);
+    let tile_w = ((inner_w - (cols - 1.0) * gap) / cols).max(1.0);
+    pg.fill_rect(x, y, w, h, [255, 255, 255]);
+    pg.fill_rect(x, y, w, header_h, sc.header_bg);
+    let cap = if sl.caption.is_empty() { sl.column.as_str() } else { sl.caption.as_str() };
+    let header_size = (12.5 * z).max(1.0);
+    pg.save();
+    pg.clip_rect(x, y, (w - pad - 20.0 * z).max(1.0), header_h);
+    pg.text(x + 8.0 * z, y + header_h / 2.0 + header_size * 0.35, header_size, Font::HelveticaBold, sc.header_fg, cap);
+    pg.restore();
+    let items = crate::cmd::slicer::slicer_items(wb, si, sl);
+    for (i, (val, on)) in items.iter().enumerate() {
+        let col = (i as f32) % cols;
+        let row = (i as f32 / cols).floor();
+        let tx = inner_left + col * (tile_w + gap);
+        let ty = inner_top + row * (tile_h + gap);
+        if tx < x || ty < y || tx >= x + w || ty >= y + h {
+            continue;
+        }
+        let (fill, fg) = if *on { (sc.selected_bg, sc.selected_fg) } else { (sc.unselected_bg, sc.unselected_fg) };
+        pg.fill_rect(tx, ty, tile_w, tile_h, fill);
+        let size = (12.0 * z).max(1.0);
+        pg.save();
+        pg.clip_rect(tx, ty, tile_w, tile_h);
+        pg.text(tx + 6.0 * z, ty + tile_h / 2.0 + size * 0.35, size, Font::Helvetica, fg, val);
+        pg.restore();
+    }
+    pg.rect_stroke(x, y, w, h, (1.0 * z).max(0.25), sc.border);
 }
 
 fn draw_sparklines(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, b: &Block, block: RangeRef) {

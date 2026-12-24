@@ -42,7 +42,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Slicer Settings",
             ["Slicer", "Slicer"],
             None,
-            "{slicer?: id, caption?, columns?: 1, width?, height?}",
+            "{slicer?: id, caption?, columns?: 1, width?, height?, style?: SlicerStyleLight1..Light6|SlicerStyleDark1..Dark6|\"\"}",
             has_doc,
             slicer_set
         ),
@@ -154,6 +154,7 @@ fn insert_slicer(s: &mut Session, p: &Json) -> Result<Json> {
         anchor: Anchor { cell: at, dx: 4.0, dy: 4.0, width, height, mode: AnchorMode::MoveOnly },
         selected: None,
         columns,
+        style: String::new(),
     };
     edit(s, |cx| {
         cx.sheet_mut(sheet)?.slicers.push(slicer);
@@ -249,6 +250,14 @@ fn slicer_set(s: &mut Session, p: &Json) -> Result<Json> {
     let columns = u32_param(p, "columns");
     let width = f64_param(p, "width");
     let height = f64_param(p, "height");
+    let style = match str_param(p, "style") {
+        Some(style) => match gridcraft_model::slicer_style_def(style) {
+            Some(_) if style.is_empty() => Some(String::new()),
+            Some(def) => Some(def.name.to_string()),
+            None => return Err(bad("slicer.set", format!("unknown slicer style `{style}`"))),
+        },
+        None => None,
+    };
     edit(s, |cx| {
         let sl = cx.sheet_mut(sheet)?.slicers.get_mut(idx).ok_or_else(|| bad("slicer.set", "no slicer"))?;
         if let Some(c) = &caption {
@@ -262,6 +271,9 @@ fn slicer_set(s: &mut Session, p: &Json) -> Result<Json> {
         }
         if let Some(h) = height {
             sl.anchor.height = h.clamp(20.0, 2000.0) as f32;
+        }
+        if let Some(style) = &style {
+            sl.style = style.clone();
         }
         Ok(json!({"slicer": id}))
     })

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use egui::epaint::{PathShape, PathStroke};
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use gridcraft_chart::{ChartLabels, HAlign, Prim, VAlign};
-use gridcraft_engine::model::{Anchor, ObjKind, ObjRef, ShapeKind, Sheet, Workbook};
+use gridcraft_engine::model::{Anchor, ObjKind, ObjRef, ShapeKind, Sheet, Workbook, slicer_style_colors};
 
 use crate::SheetApp;
 use crate::grid::Geo;
@@ -608,6 +608,7 @@ pub fn slicer_layout(rect: Rect, z: f32, n: usize, columns: u32) -> SlicerLayout
 
 fn paint_slicers(p: &Painter, geo: &Geo, wb: &Workbook, si: usize, sh: &Sheet) {
     let tk = theme::Tokens::get(p.ctx());
+    let rgb = |color: [u8; 3]| Color32::from_rgb(color[0], color[1], color[2]);
     for sl in &sh.slicers {
         let r = anchor_rect(geo, sh, &sl.anchor);
         if !r.intersects(p.clip_rect()) {
@@ -615,30 +616,32 @@ fn paint_slicers(p: &Painter, geo: &Geo, wb: &Workbook, si: usize, sh: &Sheet) {
         }
         let items = gridcraft_engine::cmd::slicer::slicer_items(wb, si, sl);
         let lay = slicer_layout(r, geo.z, items.len(), sl.columns);
+        let sc = slicer_style_colors(&sl.style, &wb.theme);
         let radius = 4.0 * geo.z;
         // Card + soft shadow.
         p.rect_filled(r.translate(vec2(0.0, 1.5)), radius, Color32::from_black_alpha(18));
         p.rect_filled(r, radius, tk.window);
-        p.rect_stroke(r, radius, Stroke::new(1.0, tk.separator), StrokeKind::Inside);
+        p.rect_stroke(r, radius, Stroke::new(1.0, rgb(sc.border)), StrokeKind::Inside);
         // Header.
-        p.rect_filled(lay.header, radius, tk.accent_soft);
-        p.rect_filled(Rect::from_min_max(pos2(lay.header.left(), lay.header.bottom() - radius), lay.header.max), 0.0, tk.accent_soft);
+        p.rect_filled(lay.header, radius, rgb(sc.header_bg));
+        p.rect_filled(Rect::from_min_max(pos2(lay.header.left(), lay.header.bottom() - radius), lay.header.max), 0.0, rgb(sc.header_bg));
         let cap = if sl.caption.is_empty() { sl.column.clone() } else { sl.caption.clone() };
-        p.text(lay.header.left_center() + vec2(8.0 * geo.z, 0.0), Align2::LEFT_CENTER, cap, theme::ui_bold(12.5 * geo.z), tk.accent_dark);
+        p.text(lay.header.left_center() + vec2(8.0 * geo.z, 0.0), Align2::LEFT_CENTER, cap, theme::ui_bold(12.5 * geo.z), rgb(sc.header_fg));
         // Clear-filter button (tinted when a filter is active).
         let filtered = sl.selected.is_some();
         if let Some(icon) = crate::icons::from_name("filter") {
-            crate::icons::paint(p, lay.clear, icon, if filtered { tk.accent } else { tk.text_dim });
+            let color = if filtered { rgb(sc.header_fg) } else { rgb(sc.header_fg).gamma_multiply(0.55) };
+            crate::icons::paint(p, lay.clear, icon, color);
         }
         // Value tiles.
         for ((val, on), tr) in items.iter().zip(&lay.tiles) {
             if !r.contains(tr.left_top()) {
                 continue; // overflowed the card; skip (no scroll yet)
             }
-            let (fill, fg) = if *on { (tk.accent, tk.on_accent) } else { (tk.hover, tk.text_dim) };
-            p.rect_filled(*tr, 3.0 * geo.z, fill);
+            let (fill, fg) = if *on { (sc.selected_bg, sc.selected_fg) } else { (sc.unselected_bg, sc.unselected_fg) };
+            p.rect_filled(*tr, 3.0 * geo.z, rgb(fill));
             let cp = p.with_clip_rect(tr.intersect(p.clip_rect()));
-            cp.text(tr.left_center() + vec2(6.0 * geo.z, 0.0), Align2::LEFT_CENTER, val, theme::ui_font(12.0 * geo.z), fg);
+            cp.text(tr.left_center() + vec2(6.0 * geo.z, 0.0), Align2::LEFT_CENTER, val, theme::ui_font(12.0 * geo.z), rgb(fg));
         }
     }
 }
