@@ -152,6 +152,27 @@ impl SheetApp {
                 None => self.notice = Some(Notice { text, kind: NoticeKind::Warning, action: None }),
             }
         }
+        if id == "picture.compress"
+            && let Ok(r) = &r
+        {
+            let pictures = r.get("pictures").and_then(Json::as_u64).unwrap_or(0);
+            let saved = r.get("saved").and_then(Json::as_u64).unwrap_or(0);
+            let lang = self.ui.language;
+            let text = if pictures == 0 {
+                lang.tr("There are no pictures on this sheet to compress.").to_string()
+            } else if saved == 0 {
+                lang.tr("The pictures are already as small as needed at this resolution.").to_string()
+            } else {
+                let before = bytes_text(r.get("before").and_then(Json::as_u64).unwrap_or(0));
+                let after = bytes_text(r.get("after").and_then(Json::as_u64).unwrap_or(0));
+                let saved = bytes_text(saved);
+                lang.tr_fill(
+                    "The pictures are {saved} smaller, from {before} to {after}.",
+                    &[("saved", &saved), ("before", &before), ("after", &after)],
+                )
+            };
+            self.toast = Some((text, now_ms()));
+        }
         self.prune_side_by_side();
         r
     }
@@ -608,6 +629,17 @@ impl SheetApp {
             Some(b) => b.select_page(page, true),
             None => self.backstage = Some(backstage::Backstage::new(page)),
         }
+    }
+}
+
+/// A byte count in plain words for a toast (whole bytes, then KB or MB).
+fn bytes_text(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{bytes} bytes")
+    } else if bytes < 1024 * 1024 {
+        format!("{:.1} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
     }
 }
 

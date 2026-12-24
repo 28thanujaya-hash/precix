@@ -1213,6 +1213,25 @@ impl Dialog {
                 ],
                 json!({"chart": p("chart")}),
             ),
+            "compressPictures" => Dialog::form(
+                "compressPictures",
+                "Compress Pictures",
+                "picture.compress",
+                vec![
+                    Check { key: "onlyThisPicture", label: "Apply only to this picture" },
+                    Choice {
+                        key: "ppi",
+                        label: "Resolution (pixels per inch)",
+                        options: vec![
+                            ("330", "330 pixels per inch"),
+                            ("220", "220 pixels per inch"),
+                            ("150", "150 pixels per inch"),
+                            ("96", "96 pixels per inch"),
+                        ],
+                    },
+                ],
+                json!({"id": p("id"), "onlyThisPicture": true, "ppi": "220"}),
+            ),
             "insertPicture" => picture_dialog(app, &params, active),
             "pickList" => Dialog::custom("pickList", "Pick From List", json!({})),
             "assignAction" => return crate::control_ui::open_assign(app, &params),

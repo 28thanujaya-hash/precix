@@ -496,6 +496,95 @@ pub(super) fn picture_format(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
+/// Stored pixels for `image` at `ppi`, or `None` when the new bytes should not replace the old:
+/// the picture is already small enough and re-encoding did not shrink it.
+fn compressed_picture_bytes(image: &Image, ppi: f64) -> Option<Vec<u8>> {
+    let data = image.data.as_slice();
+    let (w, h) = crate::io::image_size(data)?;
+    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > 64_000_000 {
+        return None;
+    }
+    let format = image::guess_format(data).ok()?;
+    if !matches!(format, image::ImageFormat::Png | image::ImageFormat::Jpeg) {
+        return None;
+    }
+    // Sheet extents are pixels at 96 dpi; the picture needs no more pixels than its display size
+    // at the chosen resolution, and never more than it already has.
+    let need_w = (f64::from(image.anchor.width.max(0.0)) * ppi / 96.0).floor().max(1.0);
+    let need_h = (f64::from(image.anchor.height.max(0.0)) * ppi / 96.0).floor().max(1.0);
+    let max_w = (need_w as u64).clamp(1, u64::from(w)) as u32;
+    let max_h = (need_h as u64).clamp(1, u64::from(h)) as u32;
+    let scale = (f64::from(max_w) / f64::from(w)).min(f64::from(max_h) / f64::from(h)).min(1.0);
+    let new_w = ((f64::from(w) * scale).floor() as u32).clamp(1, max_w);
+    let new_h = ((f64::from(h) * scale).floor() as u32).clamp(1, max_h);
+    let decoded = image::load_from_memory(data).ok()?;
+    let resized = if decoded.width() != new_w || decoded.height() != new_h {
+        decoded.resize_exact(new_w, new_h, image::imageops::FilterType::Triangle)
+    } else {
+        decoded
+    };
+    let mut out = Vec::new();
+    resized.write_to(&mut std::io::Cursor::new(&mut out), format).ok()?;
+    (out.len() < data.len()).then_some(out)
+}
+
+/// Shape Format › Compress Pictures: shrinks one picture or every picture on the active sheet
+/// to the pixels its displayed size needs at `ppi`, in one undo step.
+pub(super) fn compress_pictures(s: &mut Session, p: &Json) -> Result<Json> {
+    const CMD: &str = "picture.compress";
+    let ppi =
+        f64_param(p, "ppi").filter(|v| v.is_finite() && (1.0..=2400.0).contains(v)).ok_or_else(|| bad(CMD, "`ppi` must be between 1 and 2400"))?;
+    let only = match p.get("id") {
+        None | Some(Json::Null) => None,
+        Some(v) => Some(v.as_u64().and_then(|x| u32::try_from(x).ok()).ok_or_else(|| bad(CMD, "`id` must be a picture id"))?),
+    };
+    let d = s.doc()?;
+    let sheet = d.wb.active_sheet();
+    let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
+    if sh.is_protected() {
+        return Err(EngineError::Other(PROTECTED.into()));
+    }
+    if let Some(id) = only
+        && !sh.images.iter().any(|i| i.id == id)
+    {
+        return Err(bad(CMD, "no such picture"));
+    }
+    let targets: Vec<&Image> = sh.images.iter().filter(|i| only.is_none_or(|id| i.id == id)).collect();
+    let mut before = 0u64;
+    let mut after = 0u64;
+    let mut changed = 0u64;
+    let mut replacements: Vec<(u32, std::sync::Arc<Vec<u8>>)> = Vec::new();
+    for &image in &targets {
+        let old_len = image.data.len() as u64;
+        before += old_len;
+        if let Some(bytes) = compressed_picture_bytes(image, ppi) {
+            let new_len = bytes.len() as u64;
+            after += new_len;
+            changed += 1;
+            replacements.push((image.id, std::sync::Arc::new(bytes)));
+        } else {
+            after += old_len;
+        }
+    }
+    let result = json!({
+        "pictures": targets.len(),
+        "changed": changed,
+        "before": before,
+        "after": after,
+        "saved": before.saturating_sub(after),
+    });
+    if replacements.is_empty() {
+        return Ok(result);
+    }
+    edit(s, |cx| {
+        let sh = cx.sheet_mut(sheet)?;
+        for (id, data) in replacements {
+            find_image(sh, id)?.data = data;
+        }
+        Ok(result)
+    })
+}
+
 pub(super) fn picture_in_cell(s: &mut Session, p: &Json) -> Result<Json> {
     let (sheet, image) = picture_param(s, p, "picture.placeInCell")?;
     let mime = validate_cell_picture(&image.data)?;

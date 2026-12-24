@@ -28,8 +28,8 @@ use chart::{chart_delete, chart_set, chart_switch, insert_chart};
 use cond_format::{add_cf, clear_cf, insert_icon, manage_cf};
 use links::{comment, delete_comment, insert_link, open_link, reply_comment, resolve_comment, show_note};
 use objects::{
-    alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_format, picture_in_cell, reset_picture,
-    set_anchor_mode, shape_format, shape_set_kind, shape_set_text,
+    alt_text, compress_pictures, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_format, picture_in_cell,
+    reset_picture, set_anchor_mode, shape_format, shape_set_kind, shape_set_text,
 };
 pub(crate) use table::write_totals;
 use table::{format_as_table, insert_table, table_convert, table_flag, table_rename, table_style, table_total_fn};
@@ -216,6 +216,15 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id} moves a floating picture into the cell under its top-left corner → {cell}",
             has_doc,
             picture_in_cell
+        ),
+        cmd!(
+            "picture.compress",
+            "Compress Pictures",
+            ["Picture Format", "Adjust"],
+            None,
+            "{id?, ppi: 1..2400} shrinks a picture (or every picture on the sheet without `id`) to the pixels its size on the sheet needs at that resolution; never enlarges and keeps the old bytes when the new ones are not smaller → {pictures, changed, before, after, saved}",
+            has_doc,
+            compress_pictures
         ),
         cmd!(
             "object.move",

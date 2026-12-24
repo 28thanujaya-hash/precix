@@ -809,6 +809,7 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
         if big_button(ui, Icon::Picture, "Reset\nPicture", "Gives the picture its first size again", false).clicked() {
             act(app, "picture.reset", json!({"id": picture}));
         }
+        dialog(app, ui, Icon::Picture, "Compress\nPictures", "compressPictures", json!({"id": picture}));
         if big_button(ui, Icon::Picture, "Place\nin Cell", "Moves the picture into the cell under its corner", false).clicked() {
             act(app, "picture.placeInCell", json!({"id": picture}));
             app.clear_object_selection();
@@ -906,9 +907,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Format" => &[(Icon::Group, "Group")],
-        "Shape Format" => {
-            &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Compress\nPictures"), (Icon::Picture, "Remove\nBackground")]
-        }
+        "Shape Format" => &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Remove\nBackground")],
         "Slicer" => &[(Icon::Group, "Group"), (Icon::Filter, "Report\nConnections")],
         "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
         _ => &[],

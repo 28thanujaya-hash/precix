@@ -149,6 +149,16 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
                 }
             }
         }
+        "compressPictures" => {
+            let ppi = d.values.get("ppi").and_then(Json::as_str).and_then(|s| s.parse::<f64>().ok()).unwrap_or(220.0);
+            let mut params = json!({"ppi": ppi});
+            if d.values.get("onlyThisPicture").and_then(Json::as_bool).unwrap_or(true)
+                && let Some(id) = d.values.get("id").filter(|v| !v.is_null())
+            {
+                params["id"] = id.clone();
+            }
+            v = params;
+        }
         _ => {}
     }
     v
