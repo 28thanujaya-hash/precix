@@ -226,7 +226,7 @@ pub(super) fn draw_objects(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, 
             pg.restore();
         }
         if let Some(color) = format.border_color.and_then(|c| gridcraft_model::Color::resolve(&c, &wb.theme)) {
-            let width = (format.border_width_pt.max(0.0) as f32 * b.scale).max(0.25);
+            let width = (format.border_width_pt.max(0.0) * b.scale).max(0.25);
             pg.polygon(&rounded_rect_points((x, y, w, h), radius), None, Some((color, width)));
         }
     }

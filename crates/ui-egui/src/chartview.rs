@@ -461,7 +461,7 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             p.rect_filled(r, 0.0, Tokens::get(p.ctx()).sheet_track);
         }
         if let Some(color) = format.border_color.and_then(|c| c.resolve(&wb.theme)).map(theme::color32) {
-            let width = (format.border_width_pt.max(0.0) as f32 * (4.0 / 3.0) * geo.z).max(0.5);
+            let width = (format.border_width_pt.max(0.0) * (4.0 / 3.0) * geo.z).max(0.5);
             p.rect_stroke(r, radius, Stroke::new(width, color), StrokeKind::Inside);
         }
         done(start, r);

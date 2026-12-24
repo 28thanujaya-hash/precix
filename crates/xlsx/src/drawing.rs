@@ -691,8 +691,15 @@ fn write_image_format(object: &mut craft_xml::El, format: &ImageFormat, theme: &
     if !sp.is_empty()
         && let Some(el) = object.child_mut("xdr:spPr")
     {
-        el.children
-            .retain(|node| !matches!(node, craft_xml::Node::El(child) if matches!(child.name.as_str(), "a:prstGeom" | "a:ln" | "a:effectLst")));
+        // The plain rectangle stays unless rounded corners take its place: Excel needs a geometry.
+        el.children.retain(|node| match node {
+            craft_xml::Node::El(child) => match child.name.as_str() {
+                "a:prstGeom" => !format.rounded_corners,
+                "a:ln" | "a:effectLst" => false,
+                _ => true,
+            },
+            _ => true,
+        });
         append_a_children(el, &sp);
     }
     let mut blip = String::new();

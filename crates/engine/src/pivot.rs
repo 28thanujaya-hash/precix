@@ -279,7 +279,7 @@ impl ReportStyle<'_> {
             RowKind::Filter => ci == 0,
             _ => false,
         };
-        let body_start = self.out.row_kinds.iter().rposition(|k| *k == RowKind::Header).map_or(usize::from(self.out.body_offset), |i| i + 1);
+        let body_start = self.out.row_kinds.iter().rposition(|k| *k == RowKind::Header).map_or(self.out.body_offset as usize, |i| i + 1);
         let in_body = matches!(rk, RowKind::Item(_) | RowKind::Subtotal);
         let opts = StyleOpts {
             row_headers: self.pt.row_headers,

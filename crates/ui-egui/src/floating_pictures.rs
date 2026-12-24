@@ -125,7 +125,7 @@ fn texture_side(want: u32, gpu_max: usize) -> u32 {
 
 /// Decodes a picture to fit a `side` × `side` square, and says whether that is the whole picture
 /// (it was no larger, or `side` is as large as a texture may be).
-fn decode(data: &[u8], side: u32, format: &ImageFormat) -> Option<(egui::ColorImage, bool)> {
+fn decode(data: &[u8], side: u32, look: &ImageFormat) -> Option<(egui::ColorImage, bool)> {
     let format = image::guess_format(data).ok()?;
     let (w, h) = image::ImageReader::with_format(Cursor::new(data), format).into_dimensions().ok()?;
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE || u64::from(w) * u64::from(h) > MAX_PIXELS {
@@ -145,7 +145,7 @@ fn decode(data: &[u8], side: u32, format: &ImageFormat) -> Option<(egui::ColorIm
     let rgba = picture.into_rgba8();
     let (width, height) = (rgba.width() as usize, rgba.height() as usize);
     let mut raw = rgba.into_raw();
-    format.apply_pixels(&mut raw);
+    look.apply_pixels(&mut raw);
     Some((egui::ColorImage::from_rgba_unmultiplied([width, height], &raw), complete))
 }
 
