@@ -24,6 +24,7 @@ mod data;
 mod find;
 mod format_cells;
 mod function_arguments;
+mod ink_help;
 mod insert_function;
 mod names;
 mod paste;
@@ -1124,6 +1125,7 @@ impl Dialog {
             "manageRules" => Dialog::custom("manageRules", "Conditional Formatting Rules Manager", json!({})),
             "newFormattingRule" => cond_format_rules::new_rule_dialog(app, &params),
             "commandSearch" => Dialog::custom("commandSearch", "Search Commands", json!({})),
+            "inkHelp" => Dialog::custom("inkHelp", "Ink Help", json!({})),
             "agents" => Dialog::custom("agents", "Agent Control", json!({})),
             "about" => {
                 let mut d = Dialog::custom("about", "About PreciX", json!({}));

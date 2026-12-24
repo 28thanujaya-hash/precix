@@ -273,6 +273,7 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
             act(app, "edit.redo", json!({}));
         }
     });
+    dialog(app, ui, Icon::Search, "Ink\nHelp", "inkHelp", json!({}));
 }
 
 pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
@@ -569,13 +570,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
     match tab {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
         "Insert" => &[(Icon::Checkbox, "Forms")],
-        "Draw" => &[
-            (Icon::Shapes, "Lasso\nSelect"),
-            (Icon::Pen, "Action\nPen"),
-            (Icon::Search, "Ink\nHelp"),
-            (Icon::Pen, "Ink\nReplay"),
-            (Icon::Function, "Ink to\nMath"),
-        ],
+        "Draw" => &[(Icon::Shapes, "Lasso\nSelect"), (Icon::Pen, "Action\nPen"), (Icon::Pen, "Ink\nReplay"), (Icon::Function, "Ink to\nMath")],
         "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Picture, "Background..."), (Icon::Group, "Group")],
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[
