@@ -93,12 +93,20 @@ impl SheetApp {
             ed.sync_caret = true;
         }
         if id == "view.arrangeAll"
-            && self.native_windows
             && let Ok(r) = &r
         {
             let arrange = r.get("arrange").and_then(Json::as_str).unwrap_or("tiled").to_string();
             let windows = r.get("windows").and_then(Json::as_array).map(|a| a.iter().filter_map(Json::as_u64).collect()).unwrap_or_default();
-            self.arrange_windows = Some((arrange, windows));
+            let visible: Vec<u64> = self.session.windows().iter().filter(|w| !w.hidden).map(|w| w.id).collect();
+            if arrange == "vertical" && windows.len() == 2 && visible.len() == 2 && windows.iter().all(|w| visible.contains(w)) {
+                self.side_by_side = Some((windows[0], windows[1]));
+            } else {
+                self.side_by_side = None;
+                self.synchronous_scroll = false;
+            }
+            if self.native_windows {
+                self.arrange_windows = Some((arrange, windows));
+            }
         }
         // The new chart is selected, as after inserting any object, so Delete removes it, not its data.
         if id == "insert.chart"
@@ -143,6 +151,7 @@ impl SheetApp {
                 None => self.notice = Some(Notice { text, kind: NoticeKind::Warning, action: None }),
             }
         }
+        self.prune_side_by_side();
         r
     }
 
@@ -329,6 +338,14 @@ impl SheetApp {
             "view.focusCell" => {
                 self.ui.focus_cell = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.focus_cell);
                 Ok(json!({"on": self.ui.focus_cell}))
+            }
+            "view.synchronousScrolling" => {
+                if !self.has_side_by_side() {
+                    Err("Synchronous Scrolling needs two windows shown side by side".into())
+                } else {
+                    self.synchronous_scroll = p.get("on").and_then(Json::as_bool).unwrap_or(!self.synchronous_scroll);
+                    Ok(json!({"on": self.synchronous_scroll}))
+                }
             }
             "review.hideInk" => {
                 self.ui.hide_ink = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.hide_ink);

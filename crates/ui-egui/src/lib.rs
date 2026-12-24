@@ -277,6 +277,18 @@ pub struct SheetApp {
     /// Scroll position per (window id, sheet uid): each sheet keeps its own when sheets are
     /// inserted, deleted or moved.
     pub views: HashMap<(u64, u64), SheetView>,
+    /// The two visible windows View › Arrange All last laid out side by side, when they are the
+    /// only visible windows. Synchronous Scrolling and Reset Window Position act only on them.
+    pub(crate) side_by_side: Option<(u64, u64)>,
+    /// View › Synchronous Scrolling: while on, scrolling one of the side-by-side windows scrolls
+    /// the other by the same distance.
+    pub(crate) synchronous_scroll: bool,
+    /// The view last seen for each (window id, sheet uid), so a scroll made by the wheel, a
+    /// scroll bar, the keyboard or the control channel carries to the other window.
+    sync_scroll_seen: HashMap<(u64, u64), SheetView>,
+    /// Targets just moved by Synchronous Scrolling: their next observed position (possibly
+    /// clamped by their own window) is not a new scroll to carry back.
+    sync_scroll_ignore: std::collections::HashSet<(u64, u64)>,
     pub editor: Option<editor::EditState>,
     pub text_box_editor: Option<text_box::EditState>,
     pub dialog: Option<dialogs::Dialog>,

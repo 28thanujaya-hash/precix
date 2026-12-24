@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use super::controls::{act, menu_items, sep, theme_colors};
-use super::{Icon, SheetApp, Ui, big_button};
+use super::{Icon, SheetApp, Ui, big_button, big_toggle_button};
 use gridcraft_engine::model::{ImageFormat, ObjKind, SLICER_STYLES, ShapeKind, slicer_style_colors, slicer_style_def};
 
 fn go(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &str, params: Value) {
@@ -322,6 +322,23 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         if app.session.windows().iter().filter(|w| !w.hidden).count() < 2 {
             act(app, "view.newWindow", json!({}));
         }
+        act(app, "view.arrangeAll", json!({"arrange": "vertical"}));
+    }
+    let side_by_side = app.has_side_by_side();
+    let on = side_by_side && app.synchronous_scroll_on();
+    let sync =
+        ui.add_enabled_ui(side_by_side, |ui| big_toggle_button(ui, Icon::Sheet, "Synchronous\nScrolling", "Scroll both windows together", on)).inner;
+    let sync = if side_by_side { sync } else { sync.on_disabled_hover_text(app.ui.language.tr("Arrange two windows side by side first")) };
+    if sync.clicked() {
+        act(app, "view.synchronousScrolling", json!({"on": !on}));
+    }
+    let reset = ui
+        .add_enabled_ui(side_by_side, |ui| {
+            big_button(ui, Icon::PageLayout, "Reset Window\nPosition", "Put the two windows in equal halves of the area", false)
+        })
+        .inner;
+    let reset = if side_by_side { reset } else { reset.on_disabled_hover_text(app.ui.language.tr("Arrange two windows side by side first")) };
+    if reset.clicked() {
         act(app, "view.arrangeAll", json!({"arrange": "vertical"}));
     }
     dialog(app, ui, Icon::Book, "Custom\nViews...", "customViews", json!({}));
@@ -890,13 +907,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[(Icon::Picture, "From\nPicture"), (Icon::Sheet, "Workbook\nLinks"), (Icon::Note, "Convert to\nLinked Data")],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
-        "View" => &[
-            (Icon::PageLayout, "Reset Window\nPosition"),
-            (Icon::Sheet, "Synchronous\nScrolling"),
-            (Icon::Book, "Switch\nSheet View"),
-            (Icon::Book, "Keep"),
-            (Icon::Minus, "Exit"),
-        ],
+        "View" => &[(Icon::Book, "Switch\nSheet View"), (Icon::Book, "Keep"), (Icon::Minus, "Exit")],
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Format" => &[(Icon::Group, "Group")],

@@ -34,6 +34,10 @@ impl SheetApp {
             ui: UiState { recent_sources, ..UiState::default() },
             chrome: Chrome::default(),
             views: HashMap::new(),
+            side_by_side: None,
+            synchronous_scroll: false,
+            sync_scroll_seen: HashMap::new(),
+            sync_scroll_ignore: Default::default(),
             editor: None,
             text_box_editor: None,
             dialog: None,
@@ -291,6 +295,7 @@ impl SheetApp {
         widgets::toast(self, &ctx);
         // Last, so its resize cursors win over the widgets under the window edges.
         ribbon::window_frame(self, &ctx);
+        self.sync_scrolled_views();
         // The update flow and the framework dialogs run once per frame, in the root window.
         if ctx.viewport_id() == egui::ViewportId::ROOT {
             #[cfg(not(target_arch = "wasm32"))]

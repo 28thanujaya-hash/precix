@@ -119,6 +119,19 @@ impl Session {
         self.windows.iter().find(|w| w.id == id)
     }
 
+    /// The uid of the sheet window `id` shows: the active sheet for the window holding the live
+    /// view, else the sheet its parked view remembers (found by name when sheets move).
+    pub fn window_sheet_uid(&self, id: u64) -> Option<u64> {
+        let w = self.window(id)?;
+        let di = self.document_index(w.doc_uid)?;
+        let d = self.docs.get(di)?;
+        let si = match &w.view {
+            None => d.wb.active_sheet(),
+            Some(v) => d.wb.sheets.iter().position(|s| s.name == v.sheet_name).unwrap_or(v.sheet),
+        };
+        d.wb.sheets.get(si).map(|s| s.uid.get())
+    }
+
     /// A workbook's windows in opening order.
     fn windows_of(&self, doc: u64) -> impl Iterator<Item = &WindowState> {
         self.windows.iter().filter(move |w| w.doc_uid == doc)
