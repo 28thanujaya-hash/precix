@@ -68,7 +68,7 @@ impl SheetApp {
     fn saved_view_for_window_sheet(&self, window: u64, sheet_uid: u64) -> SheetView {
         let Some(doc_uid) = self.session.window(window).map(|w| w.doc_uid) else { return SheetView::default() };
         let Some(doc) = self.session.documents().iter().find(|d| d.uid == doc_uid) else { return SheetView::default() };
-        doc.wb.sheets.iter().find(|sh| sh.uid.get() == sheet_uid).map(saved_sheet_view).unwrap_or_default()
+        doc.wb.sheets.iter().find(|sh| sh.uid.get() == sheet_uid).map(|sh| saved_sheet_view(sh)).unwrap_or_default()
     }
 
     /// The two visible windows shown side by side, when they are still the only visible windows.

@@ -96,7 +96,8 @@ impl SheetApp {
             && let Ok(r) = &r
         {
             let arrange = r.get("arrange").and_then(Json::as_str).unwrap_or("tiled").to_string();
-            let windows = r.get("windows").and_then(Json::as_array).map(|a| a.iter().filter_map(Json::as_u64).collect()).unwrap_or_default();
+            let windows: Vec<u64> =
+                r.get("windows").and_then(Json::as_array).map(|a| a.iter().filter_map(Json::as_u64).collect()).unwrap_or_default();
             let visible: Vec<u64> = self.session.windows().iter().filter(|w| !w.hidden).map(|w| w.id).collect();
             if arrange == "vertical" && windows.len() == 2 && visible.len() == 2 && windows.iter().all(|w| visible.contains(w)) {
                 self.side_by_side = Some((windows[0], windows[1]));
