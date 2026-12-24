@@ -355,16 +355,31 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             sp.format.stroke_width_pt().map(|width| width as f32 * (4.0 / 3.0) * geo.z)
         };
         let outline = Stroke::new(line_width.unwrap_or(1.0), line);
-        // Shape Effects › shadow: an offset copy of the shape's outline behind the shape.
+        // Shape Effects › shadow: an offset filled copy behind a filled shape, or an outline copy
+        // behind an unfilled shape, line, arrow or ink.
         if !matches!(sp.kind, ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation)
             && let Some(shadow) = sp.format.shadow.and_then(|c| c.resolve(&wb.theme)).map(theme::color32)
         {
             let off = vec2(3.0 * geo.z, 3.0 * geo.z);
             let sr = r.translate(off);
             let stroke = Stroke::new(line_width.unwrap_or(1.0), shadow);
+            let filled_shadow =
+                !sp.format.no_fill && sp.fill.resolve(&wb.theme).is_some() && !matches!(sp.kind, ShapeKind::Line | ShapeKind::Arrow | ShapeKind::Ink);
             match sp.kind {
-                ShapeKind::Rectangle | ShapeKind::TextBox => p.rect_stroke(sr, 0.0, stroke, StrokeKind::Inside),
-                ShapeKind::RoundedRectangle => p.rect_stroke(sr, 10.0 * geo.z, stroke, StrokeKind::Inside),
+                ShapeKind::Rectangle | ShapeKind::TextBox => {
+                    if filled_shadow {
+                        p.rect_filled(sr, 0.0, shadow);
+                    } else {
+                        p.rect_stroke(sr, 0.0, stroke, StrokeKind::Inside);
+                    }
+                }
+                ShapeKind::RoundedRectangle => {
+                    if filled_shadow {
+                        p.rect_filled(sr, 10.0 * geo.z, shadow);
+                    } else {
+                        p.rect_stroke(sr, 10.0 * geo.z, stroke, StrokeKind::Inside);
+                    }
+                }
                 ShapeKind::Ellipse => {
                     let pts: Vec<Pos2> = (0..64)
                         .map(|i| {
@@ -372,14 +387,19 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
                             pos2(sr.center().x + sr.width() / 2.0 * a.cos(), sr.center().y + sr.height() / 2.0 * a.sin())
                         })
                         .collect();
-                    p.add(PathShape::convex_polygon(pts, Color32::TRANSPARENT, stroke));
+                    if filled_shadow {
+                        p.add(PathShape::convex_polygon(pts, shadow, Stroke::NONE));
+                    } else {
+                        p.add(PathShape::convex_polygon(pts, Color32::TRANSPARENT, stroke));
+                    }
                 }
                 ShapeKind::Triangle => {
-                    p.add(PathShape::convex_polygon(
-                        vec![pos2(sr.center().x, sr.top()), sr.right_bottom(), sr.left_bottom()],
-                        Color32::TRANSPARENT,
-                        stroke,
-                    ));
+                    let pts = vec![pos2(sr.center().x, sr.top()), sr.right_bottom(), sr.left_bottom()];
+                    if filled_shadow {
+                        p.add(PathShape::convex_polygon(pts, shadow, Stroke::NONE));
+                    } else {
+                        p.add(PathShape::convex_polygon(pts, Color32::TRANSPARENT, stroke));
+                    }
                 }
                 ShapeKind::Line | ShapeKind::Arrow => {
                     p.line_segment([sr.left_top(), sr.right_bottom()], Stroke::new(line_width.unwrap_or(2.0), shadow));

@@ -376,6 +376,8 @@ pub struct GridState {
     pub format_shape_text: bool,
     /// Search text of the Navigation pane.
     pub navigation_search: String,
+    /// Built rows of the Navigation pane, rebuilt when the workbook or its sheet list changes.
+    pub(crate) navigation_cache: Option<crate::panes::NavigationCache>,
     /// The PivotTable Fields pane is turned off (PivotTable Analyze › Field List).
     pub pivot_pane_hidden: bool,
     /// Ink stroke being drawn (sheet points).

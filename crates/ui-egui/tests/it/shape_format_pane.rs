@@ -121,6 +121,10 @@ fn format_text_effects_opens_the_pane_text_part_and_undoes() {
     click(&mut h, "Format Text Effects");
     assert_eq!(h.state().grid.pane.as_deref(), Some("formatShape"));
     h.run_steps(2);
+    assert!(
+        h.get_by_label("Text").rect().top() < h.get_by_label("Shape").rect().top(),
+        "Format Text Effects shows the Text part above the Shape part"
+    );
     checkbox(&mut h, "Text Shadow");
     let sh = shape(&h, id);
     assert_eq!(sh.format.text_shadow, Some(Color::from_hex("#808080").unwrap()));

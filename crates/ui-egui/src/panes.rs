@@ -4,7 +4,7 @@ use egui::{Color32, Ui, vec2};
 use serde_json::{Value as Json, json};
 
 use gridcraft_engine::core::CellRef;
-use gridcraft_engine::model::{ObjKind, ObjRef, Visibility, Workbook};
+use gridcraft_engine::model::{ObjKind, ObjRef, Shape, ShapeKind, Visibility, Workbook};
 
 use crate::SheetApp;
 use crate::theme::{self, Tokens};
@@ -217,6 +217,15 @@ struct NavRow {
     action: NavAction,
 }
 
+/// The Navigation pane's built rows and what they were built from.
+pub(crate) struct NavigationCache {
+    doc: u64,
+    revision: u64,
+    workbook: usize,
+    sheets: Vec<(u64, String, Visibility)>,
+    rows: Vec<NavRow>,
+}
+
 /// The Navigation pane: every visible sheet with its tables, PivotTables, charts, pictures, shapes
 /// and defined names. The list is filtered as the search is typed, and only the rows in view are
 /// laid out each frame.
@@ -232,38 +241,64 @@ fn navigation(app: &mut SheetApp, ui: &mut Ui) {
         .labelled_by(label.id);
     });
     app.grid.navigation_search = query.clone();
-    let Some((mut rows, active_sheet)) = app.session.active().map(|d| (navigation_rows(&d.wb), d.wb.active_sheet())) else {
+    let Some((doc, revision, workbook, sheets, active_sheet)) = app.session.active().map(|d| {
+        (
+            d.uid,
+            d.revision,
+            std::sync::Arc::as_ptr(&d.wb) as usize,
+            d.wb.sheets.iter().map(|s| (s.uid.get(), s.name.clone(), s.visibility)).collect::<Vec<_>>(),
+            d.wb.active_sheet(),
+        )
+    }) else {
         ui.label(egui::RichText::new("No workbook is open.").italics());
         return;
     };
+    let stale =
+        !app.grid.navigation_cache.as_ref().is_some_and(|c| c.doc == doc && c.revision == revision && c.workbook == workbook && c.sheets == sheets);
+    if stale {
+        let rows = app.session.active().map(|d| navigation_rows(&d.wb)).unwrap_or_default();
+        app.grid.navigation_cache = Some(NavigationCache { doc, revision, workbook, sheets, rows });
+    }
     let query = query.trim().to_lowercase();
-    if !query.is_empty() {
-        let hits: std::collections::HashSet<usize> =
-            rows.iter().filter(|r| r.depth > 0 && r.label.to_lowercase().contains(&query)).map(|r| r.sheet).collect();
-        rows.retain(|r| r.label.to_lowercase().contains(&query) || (r.depth == 0 && hits.contains(&r.sheet)));
-    }
     let selected_object = app.selected_object;
-    let mut clicked = None;
-    if rows.is_empty() {
-        ui.label(egui::RichText::new("No matching entries.").italics());
-        return;
-    }
-    let row_height = ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
-    egui::ScrollArea::vertical().auto_shrink([false, true]).show_rows(ui, row_height, rows.len(), |ui, range| {
-        for row in &rows[range] {
-            let selected = if row.depth == 0 {
-                row.sheet == active_sheet
-            } else {
-                matches!(&row.action, NavAction::Object { id, .. } if selected_object.is_some_and(|o| o.id == *id))
-            };
-            ui.allocate_ui_with_layout(vec2(ui.available_width(), row_height), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.add_space(row.depth as f32 * 14.0);
-                if ui.selectable_label(selected, &row.label).clicked() {
-                    clicked = Some(row.action.clone());
+    let clicked = {
+        let Some(cache) = app.grid.navigation_cache.as_ref() else { return };
+        let rows = &cache.rows;
+        let filtered: Option<Vec<&NavRow>> = if query.is_empty() {
+            None
+        } else {
+            let hits: std::collections::HashSet<usize> =
+                rows.iter().filter(|r| r.depth > 0 && r.label.to_lowercase().contains(&query)).map(|r| r.sheet).collect();
+            Some(rows.iter().filter(|r| r.label.to_lowercase().contains(&query) || (r.depth == 0 && hits.contains(&r.sheet))).collect())
+        };
+        let count = filtered.as_ref().map_or(rows.len(), Vec::len);
+        let mut clicked = None;
+        if count == 0 {
+            ui.label(egui::RichText::new("No matching entries.").italics());
+        } else {
+            let row_height = ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
+            egui::ScrollArea::vertical().auto_shrink([false, true]).show_rows(ui, row_height, count, |ui, range| {
+                for i in range {
+                    let row = match &filtered {
+                        Some(list) => list[i],
+                        None => &rows[i],
+                    };
+                    let selected = if row.depth == 0 {
+                        row.sheet == active_sheet
+                    } else {
+                        matches!(&row.action, NavAction::Object { id, .. } if selected_object.is_some_and(|o| o.id == *id))
+                    };
+                    ui.allocate_ui_with_layout(vec2(ui.available_width(), row_height), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.add_space(row.depth as f32 * 14.0);
+                        if ui.selectable_label(selected, &row.label).clicked() {
+                            clicked = Some(row.action.clone());
+                        }
+                    });
                 }
             });
         }
-    });
+        clicked
+    };
     if let Some(action) = clicked {
         navigation_go(app, action);
     }
@@ -593,6 +628,26 @@ fn format_shape(app: &mut SheetApp, ui: &mut Ui) {
         return;
     };
     let theme = app.session.active().map(|d| d.wb.theme.clone()).unwrap_or_default();
+    let has_text = shape_has_text(shape.kind);
+    if app.grid.format_shape_text && has_text {
+        text_part(app, ui, &shape, &theme);
+        ui.separator();
+        shape_part(app, ui, &shape, &theme);
+    } else {
+        shape_part(app, ui, &shape, &theme);
+        if has_text {
+            ui.separator();
+            text_part(app, ui, &shape, &theme);
+        }
+    }
+}
+
+fn shape_has_text(kind: ShapeKind) -> bool {
+    !matches!(kind, ShapeKind::Line | ShapeKind::Arrow | ShapeKind::Ink | ShapeKind::Icon | ShapeKind::Equation)
+}
+
+/// The Format Shape pane's shape settings: fill, outline, shadow, width, height and rotation.
+fn shape_part(app: &mut SheetApp, ui: &mut Ui, shape: &Shape, theme: &gridcraft_engine::model::Theme) {
     let id = shape.id;
     ui.label(egui::RichText::new("Shape").strong());
     let mut fill = None;
@@ -656,18 +711,11 @@ fn format_shape(app: &mut SheetApp, ui: &mut Ui) {
             app.run_or_alert("object.move", json!({"kind": "shape", "id": id, "rotation": r}));
         }
     }
-    let has_text = !matches!(
-        shape.kind,
-        gridcraft_engine::model::ShapeKind::Line
-            | gridcraft_engine::model::ShapeKind::Arrow
-            | gridcraft_engine::model::ShapeKind::Ink
-            | gridcraft_engine::model::ShapeKind::Icon
-            | gridcraft_engine::model::ShapeKind::Equation
-    );
-    if !has_text {
-        return;
-    }
-    ui.separator();
+}
+
+/// The Format Shape pane's text settings: text fill, outline, shadow, size, bold and italic.
+fn text_part(app: &mut SheetApp, ui: &mut Ui, shape: &Shape, theme: &gridcraft_engine::model::Theme) {
+    let id = shape.id;
     ui.label(egui::RichText::new("Text").strong());
     let mut text_fill = None;
     ui.menu_button("Text Fill", |ui| {

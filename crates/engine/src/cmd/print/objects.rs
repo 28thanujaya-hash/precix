@@ -316,11 +316,13 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
         [cx + dx * cs - dy * sn, cy + dx * sn + dy * cs]
     };
     let off = 3.0 * b.k;
-    let shadow = if matches!(shp.kind, ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation) {
+    let shadow_color = if matches!(shp.kind, ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation) {
         None
     } else {
-        shp.format.shadow.and_then(|c| rgb_of(c, wb)).map(|c| (c, line_width.unwrap_or(0.75 * b.k).max(0.25)))
+        shp.format.shadow.and_then(|c| rgb_of(c, wb))
     };
+    let shadow = shadow_color.map(|c| (c, line_width.unwrap_or(0.75 * b.k).max(0.25)));
+    let filled_shadow = fill.is_some() && !shp.format.no_fill && !matches!(shp.kind, ShapeKind::Line | ShapeKind::Arrow | ShapeKind::Ink);
     match shp.kind {
         ShapeKind::Ellipse => {
             let pts: Vec<[f32; 2]> = (0..72)
@@ -329,22 +331,30 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
                     turn([x + w / 2.0 + w / 2.0 * a.cos(), y + h / 2.0 + h / 2.0 * a.sin()])
                 })
                 .collect();
-            if let Some(sl) = shadow {
+            if let Some(sc) = shadow_color {
                 let spts: Vec<[f32; 2]> = (0..72)
                     .map(|i| {
                         let a = i as f32 / 72.0 * std::f32::consts::TAU;
                         turn([x + off + w / 2.0 + w / 2.0 * a.cos(), y + off + h / 2.0 + h / 2.0 * a.sin()])
                     })
                     .collect();
-                pg.polygon(&spts, None, Some(sl));
+                if filled_shadow {
+                    pg.polygon(&spts, Some(sc), None);
+                } else if let Some(sl) = shadow {
+                    pg.polygon(&spts, None, Some(sl));
+                }
             }
             pg.polygon(&pts, fill, line);
         }
         ShapeKind::Triangle => {
             let pts = [[x + w / 2.0, y], [x + w, y + h], [x, y + h]].map(turn);
-            if let Some(sl) = shadow {
+            if let Some(sc) = shadow_color {
                 let spts = [[x + off + w / 2.0, y + off], [x + off + w, y + off + h], [x + off, y + off + h]].map(turn);
-                pg.polygon(&spts, None, Some(sl));
+                if filled_shadow {
+                    pg.polygon(&spts, Some(sc), None);
+                } else if let Some(sl) = shadow {
+                    pg.polygon(&spts, None, Some(sl));
+                }
             }
             pg.polygon(&pts, fill, line);
         }
@@ -374,9 +384,13 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
         }
         _ => {
             let pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(turn);
-            if let Some(sl) = shadow {
+            if let Some(sc) = shadow_color {
                 let spts = [[x + off, y + off], [x + off + w, y + off], [x + off + w, y + off + h], [x + off, y + off + h]].map(turn);
-                pg.polygon(&spts, None, Some(sl));
+                if filled_shadow {
+                    pg.polygon(&spts, Some(sc), None);
+                } else if let Some(sl) = shadow {
+                    pg.polygon(&spts, None, Some(sl));
+                }
             }
             pg.polygon(&pts, fill, line);
         }
