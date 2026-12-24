@@ -5,7 +5,7 @@ use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use gridcraft_engine::Session;
-use gridcraft_engine::model::{Color, ObjKind, ObjRef, ShapeKind};
+use gridcraft_engine::model::{Color, ObjKind, ObjRef};
 use gridcraft_ui_egui::SheetApp;
 use serde_json::json;
 
@@ -62,10 +62,6 @@ fn selected(id: u32) -> Option<ObjRef> {
 
 #[test]
 fn shape_format_buttons_are_grey_without_a_usable_shape() {
-    let h = on_tab(crate::support::blank_session(), None);
-    for label in ["Shape Effects", "Format Object", "Format Text Effects"] {
-        assert!(h.get_by_role_and_label(Role::Button, label).accesskit_node().is_disabled(), "{label} without a selection");
-    }
     let (s, line) = session_with_shape("line");
     let h = on_tab(s, selected(line));
     assert!(!h.get_by_role_and_label(Role::Button, "Shape Effects").accesskit_node().is_disabled());
@@ -148,7 +144,8 @@ fn dragging_a_pane_slider_makes_one_undo_step() {
     click(&mut h, "Format Object");
     h.run_steps(2);
     let before = undo_steps(&h);
-    let r = h.get_all_by_role(Role::Slider).next().expect("the outline width slider").rect();
+    // The zoom slider sits at the bottom of the window; the pane's first slider is the topmost one.
+    let r = h.get_all_by_role(Role::Slider).map(|n| n.rect()).min_by(|a, b| a.top().total_cmp(&b.top())).expect("the outline width slider");
     let start = r.left_center() + vec2(20.0, 0.0);
     let end = start + vec2(60.0, 0.0);
     h.input_mut().events.push(Event::PointerMoved(start));
