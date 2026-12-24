@@ -1,7 +1,37 @@
+use gridcraft_engine::model::Sheet;
+
 /// Per-sheet view state (scroll position in sheet points).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SheetView {
     pub scroll: egui::Vec2,
+    /// The scroll position of each pane while the sheet is split: indexed top/bottom then
+    /// left/right, holding the sheet point shown at the pane's top-left corner.
+    pub split: Option<SplitScroll>,
+}
+
+/// Split-pane scroll state, tied to the split layout it was made for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SplitScroll {
+    pub key: SplitKey,
+    pub origins: [[egui::Vec2; 2]; 2],
+    pub active: (usize, usize),
+}
+
+/// The split layout a [`SplitScroll`] belongs to: the pane sizes and the scrolling pane's
+/// top-left cell. Changing the split through the command makes a new key, resetting pane scrolls.
+pub type SplitKey = (u64, u64, Option<(u32, u32)>);
+
+impl SheetView {
+    /// The key of a sheet's split layout, or `None` when the sheet is not split.
+    pub fn split_key(sh: &Sheet) -> Option<SplitKey> {
+        let sp = sh.split_pane.as_ref()?;
+        let x = sp.x.filter(|v| v.is_finite() && *v > 0.0).map(f64::to_bits).unwrap_or(0);
+        let y = sp.y.filter(|v| v.is_finite() && *v > 0.0).map(f64::to_bits).unwrap_or(0);
+        if x == 0 && y == 0 {
+            return None;
+        }
+        Some((x, y, sp.top_left.map(|c| (c.row, c.col))))
+    }
 }
 
 /// Severity of a notice shown in the info bar under the ribbon.

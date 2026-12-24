@@ -16,12 +16,15 @@ pub(super) fn update_cursor(app: &mut SheetApp, ui: &egui::Ui, resp: &egui::Resp
     let pos = pointer.interact_pos().or(pointer.hover_pos()).map(|p| geo.mirror_pos(p));
     let in_cells = pos.is_some_and(|p| geo.in_cells(p));
     let (freeze_cols, freeze_rows) = freeze_handles(geo);
+    let (split_v, split_h) = geo.split_bars();
     // Hover bookkeeping also serves cell notes, independently of who owns the cursor.
     if resp.hovered()
         && let Some(p) = pos
         && !freeze_cols.contains(p)
         && !freeze_rows.contains(p)
-        && !matches!(app.grid.drag, Drag::Freeze { .. })
+        && !split_v.is_some_and(|r| r.contains(p))
+        && !split_h.is_some_and(|r| r.contains(p))
+        && !matches!(app.grid.drag, Drag::Freeze { .. } | Drag::Split { .. })
     {
         app.grid.hover_cell = in_cells.then(|| geo.cell_at(sh, p));
     }
@@ -59,6 +62,7 @@ fn drag_cursor(drag: &Drag, rtl: bool) -> Option<CursorIcon> {
         Drag::ResizeCol { .. } => Some(CursorIcon::ResizeColumn),
         Drag::ResizeRow { .. } => Some(CursorIcon::ResizeRow),
         Drag::Freeze { cols, .. } => Some(if *cols { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical }),
+        Drag::Split { cols, .. } => Some(if *cols { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical }),
         Drag::Rotate { .. } => Some(CursorIcon::Crosshair),
         Drag::Object { handle: Some(h), .. } | Drag::ChartData { corner: h, .. } => Some(h.cursor(rtl)),
     }
@@ -66,8 +70,14 @@ fn drag_cursor(drag: &Drag, rtl: bool) -> Option<CursorIcon> {
 
 /// The cursor over the grid when no drag owns it: freeze bars, header edges, the fill handle, cells.
 fn hover_cursor(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response, pointer: &egui::PointerState, geo: &Geo, sh: &Sheet, p: Pos2) {
+    let (split_v, split_h) = geo.split_bars();
+    if split_v.is_some_and(|r| r.contains(p)) || split_h.is_some_and(|r| r.contains(p)) {
+        let cols = split_v.is_some_and(|r| r.contains(p));
+        ctx.set_cursor_icon(if cols { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
+        return;
+    }
     let (freeze_cols, freeze_rows) = freeze_handles(geo);
-    if freeze_cols.contains(p) || freeze_rows.contains(p) {
+    if geo.split.is_none() && (freeze_cols.contains(p) || freeze_rows.contains(p)) {
         freeze_cursor(app, ctx, resp, pointer, freeze_cols.contains(p));
         return;
     }

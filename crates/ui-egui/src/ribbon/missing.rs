@@ -894,7 +894,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         ],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
         "View" => &[
-            (Icon::Table, "Split"),
             (Icon::PageLayout, "Reset Window\nPosition"),
             (Icon::Sheet, "Synchronous\nScrolling"),
             (Icon::Book, "Switch\nSheet View"),

@@ -187,7 +187,12 @@ fn scroll_to(app: &mut SheetApp, p: &Json) -> Outcome {
     let Some(offsets) = p.as_object().filter(|o| !o.is_empty() && o.keys().all(|k| matches!(k.as_str(), "x" | "y"))) else {
         return err("expected x and/or y scroll offsets for the active sheet");
     };
-    let mut scroll = app.view().scroll;
+    let current = app.view();
+    let split_active = current.split.as_ref().map(|s| s.active);
+    let mut scroll = match (split_active, current.split.as_ref()) {
+        (Some((v, h)), Some(s)) => s.origins[v][h],
+        _ => current.scroll,
+    };
     for (axis, component) in [("x", &mut scroll.x), ("y", &mut scroll.y)] {
         if let Some(offset) = offsets.get(axis) {
             let Some(offset) = offset.as_f64().map(|n| n as f32).filter(|n| n.is_finite()) else {
@@ -197,7 +202,13 @@ fn scroll_to(app: &mut SheetApp, p: &Json) -> Outcome {
         }
     }
     let Some(view) = app.view_mut() else { return err("no active sheet") };
-    view.scroll = scroll;
+    if let Some((v, h)) = split_active {
+        if let Some(s) = view.split.as_mut() {
+            s.origins[v][h] = scroll;
+        }
+    } else {
+        view.scroll = scroll;
+    }
     // A selection command earlier in the same control batch may still have a reveal queued.
     app.grid.ensure_visible = false;
     app.grid.reveal_moving_end = false;

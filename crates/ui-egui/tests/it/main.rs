@@ -132,6 +132,7 @@ mod show_objects;
 mod shrink_to_fit;
 mod slicer_styles_button;
 mod sort_dialog_columns;
+mod split_panes;
 mod status_bar_menu;
 mod support;
 mod symbol_glyphs;

@@ -179,8 +179,7 @@ fn pivot_chart_without_a_pivot_offers_one_and_charts_it() {
 /// What the app cannot do yet stays on the ribbon, grey, so the missing work can be seen.
 #[test]
 fn unbuilt_features_stay_on_the_ribbon_in_grey() {
-    for (tab, label) in [("Home", "Office Clipboard"), ("Insert", "Forms"), ("Page Layout", "Effects"), ("View", "Split"), ("Help", "Show Training")]
-    {
+    for (tab, label) in [("Home", "Office Clipboard"), ("Insert", "Forms"), ("Page Layout", "Effects"), ("Help", "Show Training")] {
         let h = on_tab(sales(), tab, None);
         let button = h.get_by_role_and_label(egui::accesskit::Role::Button, label);
         assert!(button.accesskit_node().is_disabled(), "{tab} > {label} cannot be pressed");

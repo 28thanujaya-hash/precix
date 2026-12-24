@@ -2,7 +2,7 @@ use super::Trace;
 use super::cursor::update_cursor;
 use super::editor::{in_cell_editor, list_picker, list_search, validation_arrow};
 use super::geo::Geo;
-use super::interact::{interact, paint_freeze_handles};
+use super::interact::{interact, paint_freeze_handles, paint_split_bars};
 use super::menus::{context_menu, error_check_tag, fill_menu, fill_options_tag, filter_menu, header_menu, object_menu};
 use super::quadrant::{LabelHit, QuadrantPaint, mirror_painted, paint_quadrant};
 use super::selection::{SelectionPaintInput, paint_selection};
@@ -42,6 +42,37 @@ fn kept_cf(app: &mut SheetApp, wb: &Workbook, si: usize) -> CfCache {
     }
 }
 
+/// Resets a sheet's per-pane scroll origins when its split layout changed, and drops them when
+/// the sheet is no longer split.
+fn sync_split_view(view: &mut crate::SheetView, sh: &Sheet, geo: &Geo) {
+    let key = crate::SheetView::split_key(sh);
+    match (key, geo.split.as_ref()) {
+        (Some(key), Some(_)) => {
+            let stale = view.split.map_or(true, |s| s.key != key);
+            if stale {
+                view.split = Some(crate::state::SplitScroll { key, origins: geo.split_origins, active: geo.split_active });
+            } else if let Some(s) = &mut view.split {
+                if !geo.split.as_ref().is_some_and(|sp| sp.has_y) {
+                    s.active.0 = 0;
+                }
+                if !geo.split.as_ref().is_some_and(|sp| sp.has_x) {
+                    s.active.1 = 0;
+                }
+            }
+        }
+        _ => view.split = None,
+    }
+}
+
+fn apply_split_state(geo: &mut Geo, view: &crate::SheetView) {
+    if geo.split.is_some()
+        && let Some(s) = &view.split
+    {
+        geo.split_origins = s.origins;
+        geo.split_active = s.active;
+    }
+}
+
 pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     let available = ui.available_rect_before_wrap();
@@ -72,16 +103,24 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
         Rect::from_min_max(pos2((rect.left() + ruler).min(rect.right()), (rect.top() + ruler).min(rect.bottom())), rect.max)
     };
     let Some(lines) = sheet_lines(app, &wb, si) else { return };
-    let make_geo = |app: &mut SheetApp, scroll: egui::Vec2| -> Geo {
-        if paper {
+    let make_geo = |app: &mut SheetApp, view: &crate::SheetView| -> Geo {
+        let scroll = view.scroll;
+        let mut g = if paper {
             let probe = Geo::with_lines(sh, grid_rect, scroll, &lines);
             if let Some(g) = crate::paper_view::grid_for(app, &wb, si, sh, probe.cells.size(), scroll) {
                 let g = crate::paper_view::with_dragged_margin(app, &wb, si, g);
-                return Geo::paged_with_lines(sh, grid_rect, scroll, g, &lines);
+                Geo::paged_with_lines(sh, grid_rect, scroll, g, &lines)
+            } else {
+                Geo::with_lines(sh, rect, scroll, &lines)
             }
-        }
-        Geo::with_lines(sh, rect, scroll, &lines)
+        } else {
+            Geo::with_lines(sh, rect, scroll, &lines)
+        };
+        apply_split_state(&mut g, view);
+        g
     };
+    let probe = make_geo(app, &view);
+    sync_split_view(&mut view, sh, &probe);
     // Scrolling.
     let (scroll_delta, zoom_delta, modifiers, now) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers, i.time));
     // Any click on the grid stops an Ink Replay before this frame paints.
@@ -121,7 +160,8 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
             }
             app.grid.wheel_zoom = Some(zooming);
         } else if scroll_delta != egui::Vec2::ZERO {
-            let z = if paper { make_geo(app, view.scroll).z } else { sh.zoom as f32 / 100.0 * DISPLAY_SCALE };
+            let scroll_geo = make_geo(app, &view);
+            let z = if paper { scroll_geo.z } else { sh.zoom as f32 / 100.0 * DISPLAY_SCALE };
             let mut d = scroll_delta;
             // A horizontal swipe moves the content the way the fingers go, which is towards
             // higher columns on a mirrored sheet.
@@ -131,7 +171,17 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
             if modifiers.shift && d.x == 0.0 {
                 d = vec2(d.y, 0.0);
             }
-            view.scroll -= d / z;
+            let pointer = ui.input(|i| i.pointer.hover_pos()).map(|p| scroll_geo.mirror_pos(p));
+            if scroll_geo.split.is_some() {
+                if let Some((v, h)) = pointer.and_then(|p| scroll_geo.pane_at(p))
+                    && let Some(split) = view.split.as_mut()
+                {
+                    let origin = &mut split.origins[v][h];
+                    *origin = (*origin - d / z).max(egui::Vec2::ZERO);
+                }
+            } else {
+                view.scroll -= d / z;
+            }
         }
     }
     // A one-finger touch drag pans the sheet, the content following the finger; it doesn't select.
@@ -140,12 +190,23 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
         app.grid.touch_pan = true;
     }
     if app.grid.touch_pan && resp.dragged() && ui.input(|i| i.multi_touch().is_none()) {
-        let z = if paper { make_geo(app, view.scroll).z } else { sh.zoom as f32 / 100.0 * DISPLAY_SCALE };
+        let z = if paper { make_geo(app, &view).z } else { sh.zoom as f32 / 100.0 * DISPLAY_SCALE };
         let mut d = resp.drag_delta();
         if sh.right_to_left {
             d.x = -d.x;
         }
-        view.scroll -= d / z;
+        let scroll_geo = make_geo(app, &view);
+        let pointer = ui.input(|i| i.pointer.hover_pos()).map(|p| scroll_geo.mirror_pos(p));
+        if scroll_geo.split.is_some() {
+            if let Some((v, h)) = pointer.and_then(|p| scroll_geo.pane_at(p))
+                && let Some(split) = view.split.as_mut()
+            {
+                let origin = &mut split.origins[v][h];
+                *origin = (*origin - d / z).max(egui::Vec2::ZERO);
+            }
+        } else {
+            view.scroll -= d / z;
+        }
     }
     update_zoom_glide(app, ui, place, sh.zoom, now);
     view.scroll = view.scroll.max(egui::Vec2::ZERO);
@@ -153,7 +214,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     if paper {
         // Page layout units run past sheet units (margins and gaps); the end is known once the
         // pages reach the last row / column.
-        let g = make_geo(app, view.scroll);
+        let g = make_geo(app, &view);
         if let Some(pg) = &g.paper {
             let (ex, ey) = pg.extent();
             max_x = if pg.cols_complete { (ex as f32 - g.cells.width() / g.z).max(0.0) } else { 1.0e9 };
@@ -162,7 +223,15 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     }
     view.scroll.x = view.scroll.x.min(max_x);
     view.scroll.y = view.scroll.y.min(max_y);
-    let mut geo = make_geo(app, view.scroll);
+    if let Some(split) = &mut view.split {
+        for row in &mut split.origins {
+            for origin in row {
+                origin.x = origin.x.clamp(0.0, max_x.max(0.0));
+                origin.y = origin.y.clamp(0.0, max_y.max(0.0));
+            }
+        }
+    }
+    let mut geo = make_geo(app, &view);
     // Keep the active cell (or the moving end of an extension) visible after keyboard moves.
     ActiveCellVisibility { app, wb: &wb, si, sh, selection: &sel, paper, make_geo: &make_geo }.update(&mut view, &mut geo);
     // Snap scrolling to whole rows/columns at rest like Excel? Keep smooth (better on trackpads).
@@ -212,6 +281,9 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
             &mut label_hit,
         )
     };
+    if geo.split.is_some() {
+        paint_split_bars(&painter, &geo, sh, &app.grid.drag, &t);
+    }
     app.grid.cf = cf_sheet.map(|s| (s, cf));
     // Page breaks sit on the cells, under objects and the selection, as in Excel.
     paint_page_breaks(app, &painter.with_clip_rect(geo.cells), &geo, &wb, si, sh, &t);
@@ -240,8 +312,12 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     // Headers.
     if sh.show_headings {
         let headings = table_headings(&geo, sh, sel.active);
-        paint_headers(&painter, &geo, sh, &sel, &t, &quads, &headings);
-        paint_freeze_handles(&painter, &geo, sh, &app.grid.drag, &t);
+        if geo.split.is_some() {
+            paint_split_headers(&painter, &geo, sh, &sel, &t, &headings);
+        } else {
+            paint_headers(&painter, &geo, sh, &sel, &t, &quads, &headings);
+            paint_freeze_handles(&painter, &geo, sh, &app.grid.drag, &t);
+        }
     }
     crate::outline::paint(&painter, &geo, sh, &t);
     if geo.rtl {
@@ -313,7 +389,7 @@ fn selection_outline(
     outline
 }
 
-impl<F: Fn(&mut SheetApp, egui::Vec2) -> Geo> ActiveCellVisibility<'_, F> {
+impl<F: Fn(&mut SheetApp, &crate::SheetView) -> Geo> ActiveCellVisibility<'_, F> {
     fn update(&mut self, view: &mut crate::SheetView, geo: &mut Geo) {
         if !self.app.grid.ensure_visible {
             return;
@@ -338,39 +414,62 @@ impl<F: Fn(&mut SheetApp, egui::Vec2) -> Geo> ActiveCellVisibility<'_, F> {
         let before = view.scroll;
         if paper {
             crate::paper_view::ensure_covers(app, wb, si, target);
-            *geo = (self.make_geo)(app, view.scroll);
+            *geo = (self.make_geo)(app, view);
         }
         let cr = geo.cell_rect(sh, target);
         let area = Rect::from_min_max(pos2(geo.cells.left() + geo.frozen_w, geo.cells.top() + geo.frozen_h), geo.cells.max);
-        if target.row >= geo.fr {
-            if cr.top() < area.top() {
-                view.scroll.y -= (area.top() - cr.top()) / geo.z;
-            } else if cr.bottom() > area.bottom() - 2.0 {
-                view.scroll.y += (cr.bottom() - area.bottom() + 2.0) / geo.z;
+        if view.split.is_some() {
+            if let Some(split) = &mut view.split {
+                let (v, h) = split.active;
+                if let Some(pg) = geo.pane_geo(v, h) {
+                    let cr = pg.cell_rect(sh, target);
+                    let area = pg.cells;
+                    let origin = &mut split.origins[v][h];
+                    if cr.top() < area.top() {
+                        origin.y -= (area.top() - cr.top()) / pg.z;
+                    } else if cr.bottom() > area.bottom() - 2.0 {
+                        origin.y += (cr.bottom() - area.bottom() + 2.0) / pg.z;
+                    }
+                    if cr.left() < area.left() {
+                        origin.x -= (area.left() - cr.left()) / pg.z;
+                    } else if cr.right() > area.right() - 2.0 {
+                        origin.x += ((cr.right() - area.right() + 2.0) / pg.z).min((cr.left() - area.left()).max(0.0));
+                    }
+                    origin.x = origin.x.max(0.0);
+                    origin.y = origin.y.max(0.0);
+                }
             }
-        } else if from.is_some_and(|f| f.row >= geo.fr) {
-            // A move from the scrolled rows into the frozen ones (Page Up or Ctrl+Up onto a frozen
-            // row 1) brings the scrolled rows back to their top; the rows it passed over would
-            // otherwise stay out of sight.
-            view.scroll.y = 0.0;
-        }
-        if target.col >= geo.fc {
-            if cr.left() < area.left() {
-                view.scroll.x -= (area.left() - cr.left()) / geo.z;
-            } else if cr.right() > area.right() - 2.0 {
-                view.scroll.x += ((cr.right() - area.right() + 2.0) / geo.z).min(cr.left() - area.left());
+        } else {
+            if target.row >= geo.fr {
+                if cr.top() < area.top() {
+                    view.scroll.y -= (area.top() - cr.top()) / geo.z;
+                } else if cr.bottom() > area.bottom() - 2.0 {
+                    view.scroll.y += (cr.bottom() - area.bottom() + 2.0) / geo.z;
+                }
+            } else if from.is_some_and(|f| f.row >= geo.fr) {
+                // A move from the scrolled rows into the frozen ones (Page Up or Ctrl+Up onto a frozen
+                // row 1) brings the scrolled rows back to their top; the rows it passed over would
+                // otherwise stay out of sight.
+                view.scroll.y = 0.0;
             }
-        } else if from.is_some_and(|f| f.col >= geo.fc) {
-            view.scroll.x = 0.0;
+            if target.col >= geo.fc {
+                if cr.left() < area.left() {
+                    view.scroll.x -= (area.left() - cr.left()) / geo.z;
+                } else if cr.right() > area.right() - 2.0 {
+                    view.scroll.x += ((cr.right() - area.right() + 2.0) / geo.z).min(cr.left() - area.left());
+                }
+            } else if from.is_some_and(|f| f.col >= geo.fc) {
+                view.scroll.x = 0.0;
+            }
+            if extended.is_some_and(|r| r.is_full_cols()) && from.is_some_and(|f| f.row == cell.row) {
+                view.scroll.y = before.y;
+            }
+            if extended.is_some_and(|r| r.is_full_rows()) && from.is_some_and(|f| f.col == cell.col) {
+                view.scroll.x = before.x;
+            }
+            view.scroll = view.scroll.max(egui::Vec2::ZERO);
         }
-        if extended.is_some_and(|r| r.is_full_cols()) && from.is_some_and(|f| f.row == cell.row) {
-            view.scroll.y = before.y;
-        }
-        if extended.is_some_and(|r| r.is_full_rows()) && from.is_some_and(|f| f.col == cell.col) {
-            view.scroll.x = before.x;
-        }
-        view.scroll = view.scroll.max(egui::Vec2::ZERO);
-        *geo = (self.make_geo)(app, view.scroll);
+        *geo = (self.make_geo)(app, view);
     }
 }
 
@@ -458,34 +557,58 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
     let PanesInput { app, painter, geo, workbook: wb, sheet_index: si, sheet: sh, selection: sel, outline, tokens: t } = input;
     let doc = app.session.active().map_or(0, |d| d.uid);
     let background = sh.background.as_deref().map(Vec::as_slice).filter(|data| !data.is_empty());
-    // Quadrants: (rows, cols, clip).
-    let (sr0, sr1) = geo.scroll_rows(sh);
-    let (sc0, sc1) = geo.scroll_cols(sh);
-    let fr_rows = (0, geo.fr.saturating_sub(1));
-    let fr_cols = (0, geo.fc.saturating_sub(1));
-    let split = pos2(geo.cells.left() + geo.frozen_w, geo.cells.top() + geo.frozen_h);
-    let mut quads = vec![((sr0, sr1), (sc0, sc1), Rect::from_min_max(split, geo.cells.max))];
-    if geo.fr > 0 {
-        quads.push((fr_rows, (sc0, sc1), Rect::from_min_max(pos2(split.x, geo.cells.top()), pos2(geo.cells.right(), split.y))));
+    // Quadrants: each with its own geometry, rows, columns, clip rectangle and selection outline.
+    let mut quads: Vec<(Geo, (u32, u32), (u32, u32), Rect, Rect)> = Vec::new();
+    if geo.split.is_some() {
+        for (v, h, clip) in geo.split_panes() {
+            let Some(pg) = geo.pane_geo(v, h) else { continue };
+            let rows = pg.scroll_rows(sh);
+            let cols = pg.scroll_cols(sh);
+            let pane_outline = if (v, h) == geo.split_active { outline } else { pg.range_rect(sh, sel.current()) };
+            quads.push((pg, rows, cols, clip, pane_outline));
+        }
+    } else {
+        let (sr0, sr1) = geo.scroll_rows(sh);
+        let (sc0, sc1) = geo.scroll_cols(sh);
+        let fr_rows = (0, geo.fr.saturating_sub(1));
+        let fr_cols = (0, geo.fc.saturating_sub(1));
+        let split = pos2(geo.cells.left() + geo.frozen_w, geo.cells.top() + geo.frozen_h);
+        quads.push((geo.clone(), (sr0, sr1), (sc0, sc1), Rect::from_min_max(split, geo.cells.max), outline));
+        if geo.fr > 0 {
+            quads.push((
+                geo.clone(),
+                fr_rows,
+                (sc0, sc1),
+                Rect::from_min_max(pos2(split.x, geo.cells.top()), pos2(geo.cells.right(), split.y)),
+                outline,
+            ));
+        }
+        if geo.fc > 0 {
+            quads.push((
+                geo.clone(),
+                (sr0, sr1),
+                fr_cols,
+                Rect::from_min_max(pos2(geo.cells.left(), split.y), pos2(split.x, geo.cells.bottom())),
+                outline,
+            ));
+        }
+        if geo.fr > 0 && geo.fc > 0 {
+            quads.push((geo.clone(), fr_rows, fr_cols, Rect::from_min_max(geo.cells.min, split), outline));
+        }
     }
-    if geo.fc > 0 {
-        quads.push(((sr0, sr1), fr_cols, Rect::from_min_max(pos2(geo.cells.left(), split.y), pos2(split.x, geo.cells.bottom()))));
-    }
-    if geo.fr > 0 && geo.fc > 0 {
-        quads.push((fr_rows, fr_cols, Rect::from_min_max(geo.cells.min, split)));
-    }
-    for (rows, cols, clip) in &quads {
+    let mut out_quads = Vec::new();
+    for (qgeo, rows, cols, clip, pane_outline) in &quads {
         if rows.0 > rows.1 || cols.0 > cols.1 {
             continue;
         }
         let p = painter.with_clip_rect(*clip);
         let active_row = (app.ui.highlight_active_row || app.ui.focus_cell).then_some(sel.active.row);
         if let Some(data) = background {
-            paint_sheet_background(&p, geo, sh, si, doc, data, *rows, *cols);
+            paint_sheet_background(&p, qgeo, sh, si, doc, data, *rows, *cols);
         }
         paint_quadrant(QuadrantPaint {
             painter: &p,
-            geo,
+            geo: qgeo,
             workbook: wb,
             sheet_index: si,
             sheet: sh,
@@ -498,16 +621,31 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
             active_col: app.ui.focus_cell.then_some(sel.active.col),
             sparks: crate::sparkcache::Sparks::of(app, wb),
         });
-        paint_selection(SelectionPaintInput { painter: &p, geo, sheet: sh, selection: sel, outline, tokens: t, app, rows: *rows, cols: *cols });
+        paint_selection(SelectionPaintInput {
+            painter: &p,
+            geo: qgeo,
+            sheet: sh,
+            selection: sel,
+            outline: *pane_outline,
+            tokens: t,
+            app,
+            rows: *rows,
+            cols: *cols,
+        });
+        out_quads.push((*rows, *cols, *clip));
+    }
+    if geo.split.is_some() {
+        return out_quads;
     }
     // Freeze lines.
+    let split = pos2(geo.cells.left() + geo.frozen_w, geo.cells.top() + geo.frozen_h);
     if geo.fr > 0 {
         painter.line_segment([pos2(geo.cells.left(), split.y), pos2(geo.cells.right(), split.y)], Stroke::new(1.0, Color32::from_gray(150)));
     }
     if geo.fc > 0 {
         painter.line_segment([pos2(split.x, geo.cells.top()), pos2(split.x, geo.cells.bottom())], Stroke::new(1.0, Color32::from_gray(150)));
     }
-    quads
+    out_quads
 }
 
 /// Repeats a sheet's background picture behind the cells of one pane, drawing only the tiles
@@ -561,8 +699,13 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     if track.height() <= 0.0 || track.width() <= 0.0 {
         return;
     }
-    let visible = track.height() / geo.z;
-    let scroll = app.view().scroll.y;
+    let split_active = geo.split.as_ref().map(|_| geo.split_active);
+    let pane_height = split_active.and_then(|(v, h)| geo.split_pane_rect(v, h)).map_or(geo.cells.height() - geo.frozen_h, |r| r.height());
+    let visible = pane_height / geo.z;
+    let scroll = match split_active {
+        Some((v, h)) => app.view().split.map_or(0.0, |s| s.origins[v][h].y),
+        None => app.view().scroll.y,
+    };
     let last = geo.used.map(|r| r.end.row.saturating_add(10)).unwrap_or(100).clamp(100, MAX_ROWS - 1);
     let content = geo.scroll_top_of(sh, last);
     let extent = (content - visible).max(scroll).max(0.0).min(limit);
@@ -597,7 +740,13 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     next = next.clamp(0.0, limit);
     if next != scroll {
         if let Some(v) = app.view_mut() {
-            v.scroll.y = next;
+            if let Some((sv, shh)) = split_active {
+                if let Some(s) = v.split.as_mut() {
+                    s.origins[sv][shh].y = next;
+                }
+            } else {
+                v.scroll.y = next;
+            }
         }
         ui.ctx().request_repaint();
     }
@@ -614,8 +763,13 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
     let Some(geo) = app.grid.geo.clone() else { return };
     let Some(wb) = app.session.active().map(|d| d.wb.clone()) else { return };
     let Some(sh) = wb.active() else { return };
-    let visible = ((geo.cells.width() - geo.frozen_w) / geo.z).max(0.0);
-    let scroll = app.view().scroll.x;
+    let split_active = geo.split.as_ref().map(|_| geo.split_active);
+    let pane_width = split_active.and_then(|(v, h)| geo.split_pane_rect(v, h)).map_or(geo.cells.width() - geo.frozen_w, |r| r.width());
+    let visible = (pane_width / geo.z).max(0.0);
+    let scroll = match split_active {
+        Some((v, h)) => app.view().split.map_or(0.0, |s| s.origins[v][h].x),
+        None => app.view().scroll.x,
+    };
     let last = geo.used.map(|r| r.end.col.saturating_add(10)).unwrap_or(26).clamp(26, MAX_COLS - 1);
     let content = geo.scroll_left_of(sh, last);
     let extent = (content - visible).max(scroll).max(0.0);
@@ -654,7 +808,13 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
     next = next.max(0.0);
     if next != scroll {
         if let Some(v) = app.view_mut() {
-            v.scroll.x = next;
+            if let Some((sv, shh)) = split_active {
+                if let Some(s) = v.split.as_mut() {
+                    s.origins[sv][shh].x = next;
+                }
+            } else {
+                v.scroll.x = next;
+            }
         }
         ui.ctx().request_repaint();
     }
@@ -767,6 +927,29 @@ pub(crate) fn paint_headers(
     p.add(egui::Shape::convex_polygon(tri, Color32::from_gray(190), Stroke::NONE));
     p.line_segment([pos2(r.left(), geo.cells.top() - 0.5), pos2(r.right(), geo.cells.top() - 0.5)], Stroke::new(1.0, t.header_line));
     p.line_segment([pos2(geo.cells.left() - 0.5, r.top()), pos2(geo.cells.left() - 0.5, r.bottom())], Stroke::new(1.0, t.header_line));
+}
+
+/// Headers of a split sheet: the top headings are divided by the vertical bar and the row
+/// headings by the horizontal bar, each segment mapped with its pane's own scroll.
+fn paint_split_headers(p: &Painter, geo: &Geo, sh: &Sheet, sel: &gridcraft_engine::Selection, t: &Tokens, headings: &[TableHeading]) {
+    let Some(pg) = geo.pane_geo(0, 0) else { return };
+    let rows = pg.scroll_rows(sh);
+    let cols = pg.scroll_cols(sh);
+    paint_headers(p, &pg, sh, sel, t, &[(rows, cols, pg.cells)], headings);
+    if let Some((_, _, clip)) = geo.split_panes().into_iter().find(|(v, h, _)| *v == 0 && *h == 1)
+        && let Some(tr) = geo.pane_geo(0, 1)
+    {
+        let top = Rect::from_min_max(pos2(clip.left(), geo.head_top()), pos2(geo.rect.right(), geo.cells.top()));
+        let cols = tr.scroll_cols(sh);
+        paint_headers(&p.with_clip_rect(top), &tr, sh, sel, t, &[((1, 0), cols, clip)], headings);
+    }
+    if let Some((_, _, clip)) = geo.split_panes().into_iter().find(|(v, h, _)| *v == 1 && *h == 0)
+        && let Some(bl) = geo.pane_geo(1, 0)
+    {
+        let left = Rect::from_min_max(pos2(geo.head_left(), clip.top()), pos2(geo.cells.left(), geo.rect.bottom()));
+        let rows = bl.scroll_rows(sh);
+        paint_headers(&p.with_clip_rect(left), &bl, sh, sel, t, &[(rows, (1, 0), clip)], headings);
+    }
 }
 
 /// Whether the line before / after visible line `i` is hidden (zero size), so its header edges

@@ -37,7 +37,7 @@ impl SheetApp {
         let top = sh.view_top_left;
         let y = sh.row_top(top.row.max(fr)) - sh.row_top(fr);
         let x = sh.col_left(top.col.max(fc)) - sh.col_left(fc);
-        SheetView { scroll: egui::vec2(x.max(0.0) as f32, y.max(0.0) as f32) }
+        SheetView { scroll: egui::vec2(x.max(0.0) as f32, y.max(0.0) as f32), split: None }
     }
 
     /// Hands the active document's scroll positions (first visible cell per sheet) and active

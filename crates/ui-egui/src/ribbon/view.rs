@@ -98,6 +98,37 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
             ],
         );
     });
+    let split_on = app.session.active().and_then(|d| d.wb.active()).is_some_and(|sh| sh.split_pane.is_some());
+    let __k = super::big_toggle_button(ui, Icon::Table, "Split", "Split", split_on);
+    control_keytip(app, ui, &__k, "view.split");
+    if __k.clicked() || invoke(app, "view.split") {
+        if split_on {
+            act(app, "view.split", json!({}));
+        } else {
+            let active = app.session.active().map(|d| d.selection.active);
+            if active.is_some_and(|c| c.row == 0 && c.col == 0) {
+                // A1 has no cell above or left of it: split in the middle of the visible view.
+                let (x, y) = match (app.grid.geo.clone(), app.view()) {
+                    (Some(g), v) => {
+                        let c = g.cells.center();
+                        let sx = if g.fc == 0 {
+                            v.scroll.x + (c.x - g.cells.left()) / g.z
+                        } else {
+                            v.scroll.x + (c.x - g.cells.left() - g.frozen_w) / g.z
+                        };
+                        let sy =
+                            if g.fr == 0 { v.scroll.y + (c.y - g.cells.top()) / g.z } else { v.scroll.y + (c.y - g.cells.top() - g.frozen_h) / g.z };
+                        ((sx.max(1.0) * 15.0), (sy.max(1.0) * 15.0))
+                    }
+                    _ => (4800.0, 3000.0),
+                };
+                let params = json!({"x": x, "y": y});
+                act(app, "view.split", params);
+            } else {
+                act(app, "view.split", json!({}));
+            }
+        }
+    }
     switch_windows(app, ui);
     ui.vertical(|ui| {
         let label_response = ui.label(lang.tr("Display theme"));

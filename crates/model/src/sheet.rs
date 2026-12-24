@@ -165,7 +165,7 @@ pub struct Sheet {
     pub merges: Vec<RangeRef>,
     /// Frozen rows and columns (top/left).
     pub freeze: Option<(u32, u32)>,
-    /// XLSX split panes are kept for save. The grid only displays frozen panes.
+    /// Unfrozen split panes (View › Split), saved in the file and shown as independently scrolling panes.
     #[serde(skip)]
     pub split_pane: Option<SplitPane>,
     pub tab_color: Option<Color>,

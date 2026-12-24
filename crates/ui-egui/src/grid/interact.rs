@@ -76,6 +76,15 @@ pub(super) fn interact(
     }
     // Hit-testing works in logical coordinates (see `Geo::rtl`).
     let pos = pointer.interact_pos().or(pointer.hover_pos()).map(|p| geo.mirror_pos(p));
+    if geo.split.is_some()
+        && (primary_clicked || resp.drag_started())
+        && let Some(p) = pos
+        && let Some((v, h)) = geo.pane_at(p)
+        && let Some(view) = app.view_mut()
+        && let Some(split) = view.split.as_mut()
+    {
+        split.active = (v, h);
+    }
     let in_cells = pos.is_some_and(|p| geo.in_cells(p));
     let in_col_header = pos.is_some_and(|p| p.y < geo.cells.top() && p.y >= geo.head_top() && p.x >= geo.cells.left());
     let in_row_header = pos.is_some_and(|p| p.x < geo.cells.left() && p.x >= geo.head_left() && p.y >= geo.cells.top());
@@ -216,6 +225,18 @@ pub(super) fn interact(
 
     if handle_header_autofit(app, &input) {
         return;
+    }
+    if resp.double_clicked()
+        && let Some(p) = pos
+    {
+        let (vbar, hbar) = geo.split_bars();
+        if vbar.is_some_and(|r| r.contains(p)) || hbar.is_some_and(|r| r.contains(p)) {
+            app.grid.drag = Drag::None;
+            app.grid.drag_select = false;
+            app.run_or_alert("view.unfreezePanes", json!({}));
+            resp.request_focus();
+            return;
+        }
     }
 
     // Double-click the fill handle: a double-click is also a click, so run it before the handle press returns.
@@ -449,9 +470,23 @@ fn handle_press(app: &mut SheetApp, input: &InteractionInput<'_>) {
         return;
     }
     // Freeze handles sit on the header edges (and the corner's edges when nothing is frozen).
-    if freeze_cols.contains(p) || freeze_rows.contains(p) {
+    if geo.split.is_none() && (freeze_cols.contains(p) || freeze_rows.contains(p)) {
         app.grid.drag = Drag::Freeze { cols: freeze_cols.contains(p), to: None };
         return;
+    }
+    if geo.split.is_some() {
+        let (vbar, hbar) = geo.split_bars();
+        let on_v = vbar.is_some_and(|r| r.contains(p));
+        let on_h = hbar.is_some_and(|r| r.contains(p));
+        if on_v || on_h {
+            let cols = match (vbar, hbar, on_v, on_h) {
+                (Some(v), Some(h), true, true) => (p.x - v.center().x).abs() <= (p.y - h.center().y).abs(),
+                (_, _, true, _) => true,
+                _ => false,
+            };
+            app.grid.drag = Drag::Split { cols, to: None };
+            return;
+        }
     }
     if in_corner {
         note_selecting_press(app);
@@ -782,9 +817,9 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
         if p.x < geo.cells.left() + edge * 0.5 && !matches!(app.grid.drag, Drag::ResizeCol { .. }) {
             auto.x = -30.0;
         }
-        let pc = CellRef::new(
-            geo.row_at(sh, p.y.clamp(geo.cells.top() + 1.0, geo.cells.bottom() - 1.0)),
-            geo.col_at(sh, p.x.clamp(geo.cells.left() + 1.0, geo.cells.right() - 1.0)),
+        let pc = geo.cell_at(
+            sh,
+            pos2(p.x.clamp(geo.cells.left() + 1.0, geo.cells.right() - 1.0), p.y.clamp(geo.cells.top() + 1.0, geo.cells.bottom() - 1.0)),
         );
         match app.grid.drag.clone() {
             Drag::Select => {
@@ -835,6 +870,9 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
             }
             Drag::Freeze { cols, .. } => {
                 app.grid.drag = Drag::Freeze { cols, to: Some(freeze_boundary(geo, sh, p, cols)) };
+            }
+            Drag::Split { cols, .. } => {
+                app.grid.drag = Drag::Split { cols, to: Some(split_boundary(geo, sh, p, cols)) };
             }
             Drag::Fill { menu, .. } => {
                 let src = sel.current();
@@ -912,6 +950,11 @@ fn handle_release(app: &mut SheetApp, input: &InteractionInput<'_>) {
                     // A1 (nothing left frozen) unfreezes.
                     app.run_or_alert("view.freezePanes", json!({"cell": CellRef::new(rows, cols).a1()}));
                 }
+            }
+            Drag::Split { cols, to: Some(to) } => {
+                let (rows_now, cols_now) = split_boundaries(sh);
+                let (row, col) = if cols { (rows_now, to) } else { (to, cols_now) };
+                app.run_or_alert("view.split", json!({"row": row, "col": col}));
             }
             Drag::Move { to: Some(to), .. } => {
                 let src = sel.current();
@@ -1063,10 +1106,8 @@ fn point_header_to(app: &mut SheetApp, geo: &Geo, sh: &Sheet, wb: &Workbook, dra
 }
 
 fn select_to_pointer(app: &mut SheetApp, geo: &Geo, sh: &Sheet, wb: &Workbook, p: Pos2) {
-    let cell = CellRef::new(
-        geo.row_at(sh, p.y.clamp(geo.cells.top() + 1.0, geo.cells.bottom() - 1.0)),
-        geo.col_at(sh, p.x.clamp(geo.cells.left() + 1.0, geo.cells.right() - 1.0)),
-    );
+    let cell =
+        geo.cell_at(sh, pos2(p.x.clamp(geo.cells.left() + 1.0, geo.cells.right() - 1.0), p.y.clamp(geo.cells.top() + 1.0, geo.cells.bottom() - 1.0)));
     if let Some(d) = app.dialog.as_mut().filter(|d| d.picks_references()) {
         d.pick_reference(cell, &sh.name, true);
     } else if let Some(ed) = app.editor.as_mut()
@@ -1156,7 +1197,12 @@ fn scroll_by(app: &mut SheetApp, d: egui::Vec2) {
     if d != egui::Vec2::ZERO
         && let Some(v) = app.view_mut()
     {
-        v.scroll = (v.scroll + d).max(egui::Vec2::ZERO);
+        if let Some(split) = v.split.as_mut() {
+            let (sv, sh) = split.active;
+            split.origins[sv][sh] = (split.origins[sv][sh] + d).max(egui::Vec2::ZERO);
+        } else {
+            v.scroll = (v.scroll + d).max(egui::Vec2::ZERO);
+        }
     }
 }
 
@@ -1239,6 +1285,38 @@ fn freeze_boundary(geo: &Geo, sh: &Sheet, p: Pos2, cols: bool) -> u32 {
     }
 }
 
+/// How many columns (or rows) a split bar dropped at `p` puts on its top/left side. The bar
+/// snaps to the nearest gridline and leaves at least one row/column on each side.
+fn split_boundary(geo: &Geo, sh: &Sheet, p: Pos2, cols: bool) -> u32 {
+    if cols {
+        let x = ((p.x - geo.cells.left()) / geo.z).max(0.0) as f64;
+        let c = sh.col_at(x).min(MAX_COLS - 2);
+        let left = sh.col_left(c);
+        let b = if x - left > f64::from(sh.col_width(c)) * 0.5 { c.saturating_add(1) } else { c };
+        b.clamp(1, MAX_COLS - 2)
+    } else {
+        let y = ((p.y - geo.cells.top()) / geo.z).max(0.0) as f64;
+        let r = sh.row_at(y).min(MAX_ROWS - 2);
+        let top = sh.row_top(r);
+        let b = if y - top > f64::from(sh.row_height(r)) * 0.5 { r.saturating_add(1) } else { r };
+        b.clamp(1, MAX_ROWS - 2)
+    }
+}
+
+/// The row and column boundaries of a sheet's current split, as `view.split` takes them.
+fn split_boundaries(sh: &Sheet) -> (u32, u32) {
+    let Some(sp) = &sh.split_pane else { return (0, 0) };
+    let row =
+        sp.y.filter(|v| v.is_finite() && *v > 0.0)
+            .map(|v| sp.top_left.filter(|c| c.row > 0).map_or_else(|| sh.row_at(v / 15.0), |c| c.row))
+            .unwrap_or(0);
+    let col =
+        sp.x.filter(|v| v.is_finite() && *v > 0.0)
+            .map(|v| sp.top_left.filter(|c| c.col > 0).map_or_else(|| sh.col_at(v / 15.0), |c| c.col))
+            .unwrap_or(0);
+    (row, col)
+}
+
 /// Paints the freeze handles and, while one is dragged, where the freeze line will go.
 pub(super) fn paint_freeze_handles(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, t: &Tokens) {
     let (cols, rows) = freeze_handles(geo);
@@ -1253,6 +1331,27 @@ pub(super) fn paint_freeze_handles(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Dr
         } else {
             let y = geo.cells.top() + sh.row_top(to) as f32 * geo.z;
             p.line_segment([pos2(geo.head_left(), y), pos2(geo.cells.right(), y)], stroke);
+        }
+    }
+}
+
+/// Paints the split bars and, while one is dragged, where the new split will go.
+pub(super) fn paint_split_bars(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, t: &Tokens) {
+    let bar = Color32::from_gray(150);
+    if let Some(x) = geo.split_x() {
+        p.line_segment([pos2(x, geo.cells.top()), pos2(x, geo.cells.bottom())], Stroke::new(1.0, bar));
+    }
+    if let Some(y) = geo.split_y() {
+        p.line_segment([pos2(geo.cells.left(), y), pos2(geo.cells.right(), y)], Stroke::new(1.0, bar));
+    }
+    if let Drag::Split { cols, to: Some(to) } = *drag {
+        let stroke = Stroke::new(2.0, t.accent);
+        if cols {
+            let x = geo.cells.left() + sh.col_left(to) as f32 * geo.z;
+            p.line_segment([pos2(x, geo.cells.top()), pos2(x, geo.cells.bottom())], stroke);
+        } else {
+            let y = geo.cells.top() + sh.row_top(to) as f32 * geo.z;
+            p.line_segment([pos2(geo.cells.left(), y), pos2(geo.cells.right(), y)], stroke);
         }
     }
 }

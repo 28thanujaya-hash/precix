@@ -1,6 +1,6 @@
 use super::{
-    CellRef, EngineError, Json, Result, Session, SheetViewMode, VIEWS_NAME, WATCH_NAME, Workbook, bad, bool_param, edit, json, ok, split_sheet,
-    stash_get, stash_map, stash_set, str_param, target_sheet, u32_param,
+    CellRef, EngineError, Json, Result, Session, SheetViewMode, VIEWS_NAME, WATCH_NAME, Workbook, bad, bool_param, cell_param_on, edit, f64_param,
+    json, ok, split_sheet, stash_get, stash_map, stash_set, str_param, target_sheet, u32_param,
 };
 
 /// Switches a sheet's view. Like zoom, the view is saved with the file but is not an edit: it
@@ -163,9 +163,72 @@ pub(super) fn custom_views(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(stash_get(&s.doc()?.wb, VIEWS_NAME))
 }
 
-pub(super) fn split(s: &mut Session, _: &Json) -> Result<Json> {
-    let has = s.doc()?.wb.active().is_some_and(|sh| sh.freeze.is_some());
-    if has { s.execute("view.unfreezePanes", json!({})) } else { s.execute("view.freezePanes", json!({})) }
+pub(super) fn split(s: &mut Session, p: &Json) -> Result<Json> {
+    let si = target_sheet(s, p)?;
+    let explicit = ["row", "col", "cell", "x", "y"].iter().any(|k| p.get(*k).is_some());
+    let clear = {
+        let d = s.doc()?;
+        let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+        !explicit && sh.split_pane.is_some()
+    };
+    if clear {
+        return edit(s, |cx| {
+            cx.sheet_mut(si)?.split_pane = None;
+            Ok(json!({"split": null}))
+        });
+    }
+    let (x, y, top_left) = {
+        let d = s.doc()?;
+        let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+        if p.get("x").is_some() || p.get("y").is_some() {
+            let x = f64_param(p, "x").filter(|v| v.is_finite() && *v > 0.0);
+            let y = f64_param(p, "y").filter(|v| v.is_finite() && *v > 0.0);
+            let col = x.map(|v| sh.col_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_COLS - 1);
+            let row = y.map(|v| sh.row_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_ROWS - 1);
+            (x, y, CellRef::new(row, col))
+        } else if p.get("row").is_some() || p.get("col").is_some() {
+            let row = u32_param(p, "row").unwrap_or(0).min(gridcraft_core::MAX_ROWS - 1);
+            let col = u32_param(p, "col").unwrap_or(0).min(gridcraft_core::MAX_COLS - 1);
+            let x = (col > 0).then(|| sh.col_left(col) * 15.0);
+            let y = (row > 0).then(|| sh.row_top(row) * 15.0);
+            (x, y, CellRef::new(row, col))
+        } else {
+            let at = match cell_param_on(s, p, "cell", si)? {
+                Some(c) => c,
+                None if si == d.wb.active_sheet() => d.selection.active,
+                None => return Err(bad("view.split", "missing `cell`: the selection is on the active sheet")),
+            };
+            let (row, col) = if at.row == 0 && at.col == 0 {
+                (10u32.min(gridcraft_core::MAX_ROWS - 1), 5u32.min(gridcraft_core::MAX_COLS - 1))
+            } else {
+                (at.row.min(gridcraft_core::MAX_ROWS - 1), at.col.min(gridcraft_core::MAX_COLS - 1))
+            };
+            let x = (col > 0).then(|| sh.col_left(col) * 15.0);
+            let y = (row > 0).then(|| sh.row_top(row) * 15.0);
+            (x, y, CellRef::new(row, col))
+        }
+    };
+    let active_pane = match (y.is_some(), x.is_some()) {
+        (true, true) => "bottomRight",
+        (true, false) => "bottomLeft",
+        (false, true) => "topRight",
+        (false, false) => "topLeft",
+    };
+    let has_split = x.is_some() || y.is_some();
+    edit(s, |cx| {
+        let sh = cx.sheet_mut(si)?;
+        sh.freeze = None;
+        sh.split_pane =
+            has_split.then(|| gridcraft_model::sheet::SplitPane { x, y, top_left: Some(top_left), active_pane: Some(active_pane.to_string()) });
+        Ok(json!({
+            "split": has_split.then(|| json!({
+                "x": x,
+                "y": y,
+                "topLeft": top_left.a1(),
+                "activePane": active_pane,
+            }))
+        }))
+    })
 }
 
 pub(super) fn new_window(s: &mut Session, _: &Json) -> Result<Json> {

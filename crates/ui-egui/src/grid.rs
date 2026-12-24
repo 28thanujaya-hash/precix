@@ -181,6 +181,11 @@ pub enum Drag {
         cols: bool,
         to: Option<u32>,
     },
+    /// Dragging a split bar: `cols` for the vertical bar, `to` the line (column or row) it moves to.
+    Split {
+        cols: bool,
+        to: Option<u32>,
+    },
     /// Moving the selection by its border (cut & paste).
     Move {
         grab: CellRef,
