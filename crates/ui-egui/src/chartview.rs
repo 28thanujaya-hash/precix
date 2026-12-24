@@ -431,10 +431,38 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             continue;
         }
         let start = p.add(egui::Shape::Noop);
+        let format = &im.format;
+        let radius = if format.rounded_corners { (10.0 * geo.z).min(r.width() / 2.0).min(r.height() / 2.0) } else { 0.0 };
+        if format.shadow {
+            let off = vec2(3.0 * geo.z, 3.0 * geo.z);
+            p.add(PathShape::convex_polygon(rounded_rect_points(r.translate(off), radius), Color32::from_black_alpha(60), Stroke::NONE));
+        }
         if let Some(tex) = crate::floating_pictures::texture(p.ctx(), doc, im, r) {
-            p.image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            if radius > 0.5 {
+                // The same rounded outline as the border, with the picture mapped onto it.
+                let pts = rounded_rect_points(r, radius);
+                let mut mesh = egui::Mesh::default();
+                mesh.texture_id = tex.id();
+                for q in &pts {
+                    mesh.vertices.push(egui::epaint::Vertex {
+                        pos: *q,
+                        uv: pos2((q.x - r.left()) / r.width(), (q.y - r.top()) / r.height()),
+                        color: Color32::WHITE,
+                    });
+                }
+                for i in 1..pts.len().saturating_sub(1) {
+                    mesh.add_triangle(0, i as u32, i as u32 + 1);
+                }
+                p.add(egui::Shape::mesh(mesh));
+            } else {
+                p.image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            }
         } else {
             p.rect_filled(r, 0.0, Tokens::get(p.ctx()).sheet_track);
+        }
+        if let Some(color) = format.border_color.and_then(|c| c.resolve(&wb.theme)).map(theme::color32) {
+            let width = (format.border_width_pt.max(0.0) as f32 * (4.0 / 3.0) * geo.z).max(0.5);
+            p.rect_stroke(r, radius, Stroke::new(width, color), StrokeKind::Inside);
         }
         done(start, r);
     }

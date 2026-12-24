@@ -784,6 +784,17 @@ impl Page {
         self.op(&s);
     }
 
+    /// Intersects the clip with a polygon (until the next [`Page::restore`]).
+    pub fn clip_polygon(&mut self, pts: &[[f32; 2]]) {
+        if pts.len() < 3 || !pts.iter().all(|p| finite(p)) || self.full() {
+            return;
+        }
+        let mut s = String::new();
+        self.path(&mut s, pts, true);
+        s.push_str(" W n");
+        self.op(&s);
+    }
+
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Rgb) {
         if !(extent(w) && extent(h) && finite(&[x, y])) || self.full() {
             return;

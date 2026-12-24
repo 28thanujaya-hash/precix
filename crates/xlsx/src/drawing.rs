@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 
 use craft_xlsx::{Anchor as CraftAnchor, Drawing as CraftDrawing, Item as CraftItem, Marker as CraftMarker, Placement as CraftPlacement};
 use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS};
-use gridcraft_model::{Anchor, AnchorMode, Color, Image, Shape, ShapeFormat, ShapeKind, ShapeTextAlign, ShapeTextAnchor, Sheet, Theme};
+use gridcraft_model::{Anchor, AnchorMode, Color, Image, ImageFormat, Shape, ShapeFormat, ShapeKind, ShapeTextAlign, ShapeTextAnchor, Sheet, Theme};
 
 use crate::IoError;
 use crate::read::Ctx;
@@ -142,6 +142,36 @@ fn mime_for(name: &str) -> &'static str {
     }
 }
 
+fn read_image_format(obj: &El) -> ImageFormat {
+    let mut format = ImageFormat::default();
+    if let Some(sp) = obj.child("spPr") {
+        format.rounded_corners = sp.child("prstGeom").and_then(|g| g.attr("prst")) == Some("roundRect");
+        format.shadow = sp.path(&["effectLst", "outerShdw"]).is_some();
+        if let Some(ln) = sp.child("ln") {
+            if ln.child("noFill").is_none()
+                && let Some(color) = ln.child("solidFill").and_then(dml_color)
+            {
+                format.border_color = Some(color);
+                if let Some(w) = ln.attr_i64("w").map(craft_drawingml::emu_to_pt).filter(|w| w.is_finite() && *w >= 0.0) {
+                    format.border_width_pt = w.clamp(0.0, 1584.0) as f32;
+                }
+            }
+        }
+    }
+    if let Some(blip) = obj.path(&["blipFill", "blip"]) {
+        if let Some(lum) = blip.child("lum") {
+            let value = |name: &str| -> i16 { lum.attr_f64(name).map(|v| (v / 1000.0).round().clamp(-100.0, 100.0) as i16).unwrap_or(0) };
+            format.brightness = value("bright");
+            format.contrast = value("contrast");
+        }
+        if let Some(amt) = blip.child("alphaModFix").and_then(|a| a.attr_f64("amt")) {
+            format.transparency = (100.0 - amt / 1000.0).round().clamp(0.0, 100.0) as u8;
+        }
+        format.grayscale = blip.child("grayscl").is_some();
+    }
+    format
+}
+
 pub fn read_drawing(cx: &mut Ctx<'_>, part: &str, sheet: &mut Sheet) -> Result<(), IoError> {
     let Some(bytes) = cx.pkg.read(part)? else {
         cx.warn(format!("missing part {part}"));
@@ -204,8 +234,9 @@ pub fn read_drawing(cx: &mut Ctx<'_>, part: &str, sheet: &mut Sheet) -> Result<(
                         continue;
                     };
                     let alt = obj.path(&["nvPicPr", "cNvPr"]).and_then(|c| c.attr("descr")).unwrap_or("").to_string();
+                    let format = read_image_format(obj);
                     let id = cx.next_object_id();
-                    sheet.images.push(Image { id, anchor, data: data.into(), mime: mime_for(&target).to_string(), alt });
+                    sheet.images.push(Image { id, anchor, data: data.into(), mime: mime_for(&target).to_string(), alt, format });
                 }
                 "graphicFrame" => {
                     let Some(gd) = obj.path(&["graphic", "graphicData"]) else { continue };
@@ -625,6 +656,65 @@ fn parse_craft_fragment(xml: &str) -> Option<craft_xml::El> {
     opts.parse(xml.as_bytes()).ok()
 }
 
+/// Appends DrawingML elements parsed from `inner` (in the `a` namespace) to `parent`.
+fn append_a_children(parent: &mut craft_xml::El, inner: &str) {
+    if inner.is_empty() {
+        return;
+    }
+    let xml = format!(r#"<root xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">{inner}</root>"#);
+    if let Some(root) = parse_craft_fragment(&xml) {
+        parent.children.extend(root.children);
+    }
+}
+
+/// Writes a picture's `spPr` (rounded corners, border, shadow) and `blip` (corrections,
+/// transparency, grayscale) settings in DrawingML.
+fn write_image_format(object: &mut craft_xml::El, format: &ImageFormat, theme: &Theme) {
+    if format.is_default() {
+        return;
+    }
+    let mut sp = String::new();
+    if format.rounded_corners {
+        sp.push_str(r#"<a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom>"#);
+    }
+    if let Some(color) = format.border_color
+        && let Some(c) = srgb(&color, theme)
+    {
+        let width = craft_drawingml::pt_to_emu(f64::from(format.border_width_pt.max(0.0)));
+        let _ = write!(sp, r#"<a:ln w="{width}"><a:solidFill>{c}</a:solidFill></a:ln>"#);
+    }
+    if format.shadow {
+        sp.push_str(
+            r#"<a:effectLst><a:outerShdw blurRad="38100" dist="38100" dir="2700000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="40000"/></a:srgbClr></a:outerShdw></a:effectLst>"#,
+        );
+    }
+    if !sp.is_empty()
+        && let Some(el) = object.child_mut("xdr:spPr")
+    {
+        el.children
+            .retain(|node| !matches!(node, craft_xml::Node::El(child) if matches!(child.name.as_str(), "a:prstGeom" | "a:ln" | "a:effectLst")));
+        append_a_children(el, &sp);
+    }
+    let mut blip = String::new();
+    if format.transparency > 0 {
+        let amt = u32::from(100u8.saturating_sub(format.transparency.min(100))) * 1000;
+        let _ = write!(blip, r#"<a:alphaModFix amt="{amt}"/>"#);
+    }
+    if format.grayscale {
+        blip.push_str("<a:grayscl/>");
+    }
+    if format.brightness != 0 || format.contrast != 0 {
+        let bright = i32::from(format.brightness.clamp(-100, 100)) * 1000;
+        let contrast = i32::from(format.contrast.clamp(-100, 100)) * 1000;
+        let _ = write!(blip, r#"<a:lum bright="{bright}" contrast="{contrast}"/>"#);
+    }
+    if !blip.is_empty()
+        && let Some(el) = object.child_mut("xdr:blipFill").and_then(|bf| bf.child_mut("a:blip"))
+    {
+        append_a_children(el, &blip);
+    }
+}
+
 fn xfrm(a: &Anchor, tag: &str) -> String {
     xfrm_rot(a, tag, 0.0)
 }
@@ -663,6 +753,7 @@ pub fn write_drawing(sheet: &Sheet, theme: &Theme, objs: &[Obj<'_>]) -> String {
                     ext.set_attr("cx", e(img.anchor.width));
                     ext.set_attr("cy", e(img.anchor.height));
                 }
+                write_image_format(&mut anchor.object, &img.format, theme);
                 items.push(CraftItem::Anchor(anchor));
             }
             Obj::Chart(ch, rid) if crate::chartex::is_chartex(ch.kind) => {

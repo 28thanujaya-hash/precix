@@ -150,9 +150,26 @@ fn anchor_rect(sh: &Sheet, a: &Anchor) -> (f64, f64, f64, f64) {
     (sh.col_left(a.cell.col) + a.dx as f64, sh.row_top(a.cell.row) + a.dy as f64, a.width.max(0.0) as f64, a.height.max(0.0) as f64)
 }
 
+/// A rounded rectangle outline, clockwise from the top left.
+fn rounded_rect_points((x, y, w, h): (f32, f32, f32, f32), radius: f32) -> Vec<[f32; 2]> {
+    let rad = radius.max(0.0).min(w / 2.0).min(h / 2.0);
+    if rad < 0.5 {
+        return vec![[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    }
+    [((x + rad, y + rad), 180.0_f32), ((x + w - rad, y + rad), 270.0), ((x + w - rad, y + h - rad), 0.0), ((x + rad, y + h - rad), 90.0)]
+        .into_iter()
+        .flat_map(|((cx, cy), from)| {
+            (0..=8).map(move |i| {
+                let a = (from + i as f32 * 90.0 / 8.0).to_radians();
+                [cx + a.cos() * rad, cy + a.sin() * rad]
+            })
+        })
+        .collect()
+}
+
 /// Decodes an embedded picture to RGBA, downscaled to at most `max_w`×`max_h` pixels, unless the
 /// PDF has no `room` left for it.
-fn decode_image(data: &[u8], max_w: u32, max_h: u32, room: u64) -> Option<Decoded> {
+fn decode_image(data: &[u8], max_w: u32, max_h: u32, room: u64, format: &gridcraft_model::ImageFormat) -> Option<Decoded> {
     let (w, h) = crate::io::image_size(data)?;
     if w == 0 || h == 0 || w as u64 * h as u64 > 60_000_000 || !fits(room, w.min(max_w.max(1)), h.min(max_h.max(1))) {
         return None;
@@ -161,7 +178,9 @@ fn decode_image(data: &[u8], max_w: u32, max_h: u32, room: u64) -> Option<Decode
     let img = if img.width() > max_w.max(1) || img.height() > max_h.max(1) { img.thumbnail(max_w.max(1), max_h.max(1)) } else { img };
     let rgba = img.to_rgba8();
     let (pw, ph) = (rgba.width(), rgba.height());
-    Some((rgba.into_raw(), pw, ph))
+    let mut raw = rgba.into_raw();
+    format.apply_pixels(&mut raw);
+    Some((raw, pw, ph))
 }
 
 /// Draws charts, pictures, shapes and sparklines overlapping the body block of a page.
@@ -186,12 +205,29 @@ pub(super) fn draw_objects(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, 
             continue;
         }
         let (x, y, w, h) = place(r);
+        let format = &im.format;
+        let radius = if format.rounded_corners { (10.0 * b.k).min(w / 2.0).min(h / 2.0) } else { 0.0 };
+        if format.shadow {
+            let off = 3.0 * b.k;
+            pg.polygon(&rounded_rect_points((x + off, y + off, w, h), radius), Some([150, 150, 150]), None);
+        }
         // About 150 dpi is plenty for print.
         let (mw, mh) = (((w / 72.0) * 150.0).ceil().clamp(1.0, 4000.0) as u32, ((h / 72.0) * 150.0).ceil().clamp(1.0, 4000.0) as u32);
         let room = pg.image_room();
-        if let Some(decoded) = pics.get(PicKey::Floating(si, imi), || decode_image(&im.data, mw, mh, room)) {
+        if format.rounded_corners {
+            pg.save();
+            pg.clip_polygon(&rounded_rect_points((x, y, w, h), radius));
+        }
+        if let Some(decoded) = pics.get(PicKey::Floating(si, imi), || decode_image(&im.data, mw, mh, room, format)) {
             let (px, pw, ph) = &*decoded;
             pg.image_rgba(Rect::new(x, y, w, h), px, [*pw, *ph]);
+        }
+        if format.rounded_corners {
+            pg.restore();
+        }
+        if let Some(color) = format.border_color.and_then(|c| gridcraft_model::Color::resolve(&c, &wb.theme)) {
+            let width = (format.border_width_pt.max(0.0) as f32 * b.scale).max(0.25);
+            pg.polygon(&rounded_rect_points((x, y, w, h), radius), None, Some((color, width)));
         }
     }
     for shp in &sh.shapes {

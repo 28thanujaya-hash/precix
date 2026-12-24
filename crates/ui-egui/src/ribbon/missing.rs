@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::controls::{act, menu_items, sep, theme_colors};
 use super::{Icon, SheetApp, Ui, big_button};
-use gridcraft_engine::model::ObjKind;
+use gridcraft_engine::model::{ImageFormat, ObjKind};
 
 fn go(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &str, params: Value) {
     if big_button(ui, icon, label, label, false).clicked() {
@@ -499,6 +499,92 @@ fn shape_styles(app: &mut SheetApp, ui: &mut Ui) {
 fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
     let picture = app.selected_object.filter(|o| o.kind == ObjKind::Image).map(|o| o.id);
     ui.add_enabled_ui(picture.is_some(), |ui| {
+        let current = picture.map(|id| picture_format_of(app, id)).unwrap_or_default();
+        let rows = |items: &[(&'static str, Value)]| -> Vec<(&'static str, &'static str, Value)> {
+            items.iter().map(|(label, value)| (*label, "picture.format", value.clone())).collect()
+        };
+        let border = big_button(ui, Icon::Shapes, "Picture\nBorder", "Line around the picture", true);
+        egui::Popup::menu(&border).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            if let Some(color) = crate::widgets::color_palette(ui, &theme_colors(app), "No Border") {
+                if let Some(id) = picture {
+                    let border = if color == "none" { Value::Null } else { json!(color) };
+                    act(app, "picture.format", json!({"id": id, "borderColor": border}));
+                }
+                ui.close();
+            }
+            ui.separator();
+            for width in [0.75f32, 1.5, 3.0, 6.0] {
+                let label = format!("{width} pt");
+                if ui.button(app.ui.language.tr(&label)).clicked() {
+                    if let Some(id) = picture {
+                        let params = if current.border_color.is_none() {
+                            json!({"id": id, "borderColor": "#000000", "borderWidth": width})
+                        } else {
+                            json!({"id": id, "borderWidth": width})
+                        };
+                        act(app, "picture.format", params);
+                    }
+                    ui.close();
+                }
+            }
+        });
+        let styles = big_button(ui, Icon::Picture, "Picture\nStyles", "Ready-made looks for the picture", true);
+        egui::Popup::menu(&styles).show(|ui| {
+            menu_items(
+                app,
+                ui,
+                &rows(&[
+                    ("No Style", json!({"id": picture, "borderColor": null, "shadow": false, "rounded": false})),
+                    ("Simple Frame", json!({"id": picture, "borderColor": "#000000", "borderWidth": 0.75, "shadow": false, "rounded": false})),
+                    ("Thick Black Frame", json!({"id": picture, "borderColor": "#000000", "borderWidth": 3, "shadow": false, "rounded": false})),
+                    ("Rounded Corners", json!({"id": picture, "borderColor": null, "borderWidth": 0.75, "shadow": false, "rounded": true})),
+                    ("Drop Shadow", json!({"id": picture, "borderColor": null, "borderWidth": 0.75, "shadow": true, "rounded": false})),
+                ]),
+            );
+        });
+        let effects = big_button(ui, Icon::Shapes, "Picture\nEffects", "Shadow and rounded corners", true);
+        egui::Popup::menu(&effects).show(|ui| {
+            menu_items(
+                app,
+                ui,
+                &rows(&[
+                    ("Shadow On", json!({"id": picture, "shadow": true})),
+                    ("Shadow Off", json!({"id": picture, "shadow": false})),
+                    ("Rounded Corners On", json!({"id": picture, "rounded": true})),
+                    ("Rounded Corners Off", json!({"id": picture, "rounded": false})),
+                ]),
+            );
+        });
+        let corrections = big_button(ui, Icon::Picture, "Corrections", "Brightness and contrast", true);
+        egui::Popup::menu(&corrections).show(|ui| {
+            menu_items(
+                app,
+                ui,
+                &rows(&[
+                    ("Brightness +20%", json!({"id": picture, "brightness": 20})),
+                    ("Brightness -20%", json!({"id": picture, "brightness": -20})),
+                    ("Contrast +20%", json!({"id": picture, "contrast": 20})),
+                    ("Contrast -20%", json!({"id": picture, "contrast": -20})),
+                    ("Reset Corrections", json!({"id": picture, "brightness": 0, "contrast": 0})),
+                ]),
+            );
+        });
+        let transparency = big_button(ui, Icon::Picture, "Transparency", "See through the picture", true);
+        egui::Popup::menu(&transparency).show(|ui| {
+            let values: Vec<(&str, String)> = [0u8, 15, 30, 50, 65, 80, 95].into_iter().map(|p| ("", format!("{p}%"))).collect();
+            let options: Vec<Value> = [0u8, 15, 30, 50, 65, 80, 95].into_iter().map(|p| json!({"id": picture, "transparency": p})).collect();
+            let items: Vec<(&str, &str, Value)> =
+                values.iter().zip(options).map(|((_, label), value)| (label.as_str(), "picture.format", value)).collect();
+            menu_items(app, ui, &items);
+        });
+        let artistic = big_button(ui, Icon::Picture, "Artistic\nEffects", "Black and white photo", true);
+        egui::Popup::menu(&artistic).show(|ui| {
+            menu_items(
+                app,
+                ui,
+                &rows(&[("None", json!({"id": picture, "grayscale": false})), ("Black and White Photo", json!({"id": picture, "grayscale": true}))]),
+            );
+        });
         dialog(app, ui, Icon::Picture, "Change\nPicture", "insertPicture", json!({"replace": picture}));
         if big_button(ui, Icon::Picture, "Reset\nPicture", "Gives the picture its first size again", false).clicked() {
             act(app, "picture.reset", json!({"id": picture}));
@@ -508,6 +594,15 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
             app.selected_object = None;
         }
     });
+}
+
+fn picture_format_of(app: &SheetApp, id: u32) -> ImageFormat {
+    app.session
+        .active()
+        .and_then(|d| d.wb.active())
+        .and_then(|sh| sh.images.iter().find(|image| image.id == id))
+        .map(|image| image.format.clone())
+        .unwrap_or_default()
 }
 
 /// Text Fill, Text Outline, Text Effects and Text Styles of the selected shape's words.
@@ -624,12 +719,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Settings, "Format\nObject"),
             (Icon::Settings, "Format Text\nEffects"),
             (Icon::Picture, "Compress\nPictures"),
-            (Icon::Shapes, "Picture\nBorder"),
-            (Icon::Picture, "Picture\nStyles"),
-            (Icon::Shapes, "Picture\nEffects"),
-            (Icon::Picture, "Artistic\nEffects"),
-            (Icon::Picture, "Corrections"),
-            (Icon::Picture, "Transparency"),
             (Icon::Picture, "Remove\nBackground"),
         ],
         "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],

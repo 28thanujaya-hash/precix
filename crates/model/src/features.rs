@@ -966,6 +966,87 @@ pub struct Image {
     pub data: std::sync::Arc<Vec<u8>>,
     pub mime: String,
     pub alt: String,
+    /// Picture formatting (border, shadow, rounded corners, corrections, transparency, grayscale).
+    /// The picture's own bytes stay untouched.
+    #[serde(default, skip_serializing_if = "ImageFormat::is_default")]
+    pub format: ImageFormat,
+}
+
+/// Formatting for a floating picture, saved in XLSX as DrawingML `spPr` and `blip` settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ImageFormat {
+    /// Border colour; `None` means no border.
+    pub border_color: Option<Color>,
+    /// Border width in points.
+    pub border_width_pt: f32,
+    /// Drop shadow behind the picture.
+    pub shadow: bool,
+    /// Rounded corners.
+    pub rounded_corners: bool,
+    /// Brightness correction, -100..=100.
+    pub brightness: i16,
+    /// Contrast correction, -100..=100.
+    pub contrast: i16,
+    /// Transparency, 0..=100.
+    pub transparency: u8,
+    /// Black and white photo (`a:grayscl`).
+    pub grayscale: bool,
+}
+
+impl Default for ImageFormat {
+    fn default() -> Self {
+        Self {
+            border_color: None,
+            border_width_pt: 0.75,
+            shadow: false,
+            rounded_corners: false,
+            brightness: 0,
+            contrast: 0,
+            transparency: 0,
+            grayscale: false,
+        }
+    }
+}
+
+impl ImageFormat {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Applies the corrections to decoded RGBA pixels. The encoded picture bytes are never changed.
+    pub fn apply_pixels(&self, rgba: &mut [u8]) {
+        if !self.grayscale && self.brightness == 0 && self.contrast == 0 && self.transparency == 0 {
+            return;
+        }
+        let brightness = f32::from(self.brightness.clamp(-100, 100)) / 100.0;
+        let contrast = f32::from(self.contrast.clamp(-100, 100)) / 100.0;
+        let alpha = f32::from(100u8.saturating_sub(self.transparency.min(100))) / 100.0;
+        let contrast_factor = (1.0 + contrast).max(0.0);
+        for px in rgba.chunks_exact_mut(4) {
+            let mut c = [f32::from(px[0]), f32::from(px[1]), f32::from(px[2])];
+            if self.grayscale {
+                let y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+                c = [y, y, y];
+            }
+            if brightness != 0.0 {
+                for v in &mut c {
+                    *v = if brightness > 0.0 { *v + (255.0 - *v) * brightness } else { *v * (1.0 + brightness) };
+                }
+            }
+            if contrast != 0.0 {
+                for v in &mut c {
+                    *v = (*v - 127.5) * contrast_factor + 127.5;
+                }
+            }
+            if self.transparency != 0 {
+                px[3] = (f32::from(px[3]) * alpha).round().clamp(0.0, 255.0) as u8;
+            }
+            px[0] = c[0].round().clamp(0.0, 255.0) as u8;
+            px[1] = c[1].round().clamp(0.0, 255.0) as u8;
+            px[2] = c[2].round().clamp(0.0, 255.0) as u8;
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

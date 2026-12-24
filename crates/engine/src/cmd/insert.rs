@@ -5,8 +5,8 @@ use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef};
 use gridcraft_formula::adjust::{Axis, Edit};
 use gridcraft_model::{
     Anchor, BorderLine, BorderStyle, Borders, Cell, CellPicture, CfOperator, CfRule, CfValueKind, Chart, ChartKind, Color, Comment, CondFormat, Fill,
-    Formula, Hyperlink, Image, LegendPos, ObjKind, ObjRef, Series, Shape, ShapeKind, Sheet, Sparkline, SparklineKind, Style, Table, TableColumn,
-    TotalsFn, Workbook,
+    Formula, Hyperlink, Image, ImageFormat, LegendPos, ObjKind, ObjRef, Series, Shape, ShapeKind, Sheet, Sparkline, SparklineKind, Style, Table,
+    TableColumn, TotalsFn, Workbook,
 };
 use serde_json::{Value as Json, json};
 
@@ -28,8 +28,8 @@ use chart::{chart_delete, chart_set, chart_switch, insert_chart};
 use cond_format::{add_cf, clear_cf, insert_icon, manage_cf};
 use links::{comment, delete_comment, insert_link, open_link, reply_comment, resolve_comment, show_note};
 use objects::{
-    alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_in_cell, reset_picture, set_anchor_mode,
-    shape_set_kind, shape_set_text,
+    alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_format, picture_in_cell, reset_picture,
+    set_anchor_mode, shape_set_kind, shape_set_text,
 };
 use table::{format_as_table, insert_table, table_convert, table_flag, table_rename, table_style, table_total_fn};
 pub fn specs() -> Vec<CommandSpec> {
@@ -188,6 +188,15 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id} gives a picture back the size it had when it was inserted → {width, height}",
             has_doc,
             reset_picture
+        ),
+        cmd!(
+            "picture.format",
+            "Format Picture",
+            ["Picture Format", "Adjust"],
+            None,
+            "{id, borderColor?: \"#RRGGBB\" | null, borderWidth?: 0..1584 (pt), shadow?: bool, rounded?: bool, brightness?: -100..100, contrast?: -100..100, transparency?: 0..100, grayscale?: bool}",
+            has_doc,
+            picture_format
         ),
         cmd!(
             "picture.placeInCell",

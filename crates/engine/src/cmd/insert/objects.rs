@@ -1,7 +1,7 @@
 use super::{
-    Anchor, CellPicture, CellRef, Color, EngineError, Image, Json, MAX_OBJECT_OFFSET, ObjKind, ObjRef, PROTECTED, Result, Session, Shape, ShapeKind,
-    Sparkline, SparklineKind, anchor_mode_name, anchor_mode_param, bad, bool_param, cell_param, edit, f64_param, json, locked_cell_error, ok,
-    size_cap, str_param, u32_param,
+    Anchor, CellPicture, CellRef, Color, EngineError, Image, ImageFormat, Json, MAX_OBJECT_OFFSET, ObjKind, ObjRef, PROTECTED, Result, Session,
+    Shape, ShapeKind, Sparkline, SparklineKind, anchor_mode_name, anchor_mode_param, bad, bool_param, cell_param, edit, f64_param, json,
+    locked_cell_error, ok, size_cap, str_param, u32_param,
 };
 
 #[cfg(test)]
@@ -167,6 +167,7 @@ pub(super) fn insert_picture(s: &mut Session, p: &Json) -> Result<Json> {
         data: data.into(),
         mime,
         alt: str_param(p, "alt").unwrap_or("").into(),
+        format: Default::default(),
     };
     let sheet = d.wb.active_sheet();
     edit(s, |cx| {
@@ -358,9 +359,81 @@ pub(super) fn reset_picture(s: &mut Session, p: &Json) -> Result<Json> {
     let scale = (640.0 / w.max(1) as f32).min(1.0);
     let (width, height) = (w as f32 * scale, h as f32 * scale);
     edit(s, |cx| {
-        let anchor = &mut find_image(cx.sheet_mut(sheet)?, image.id)?.anchor;
-        (anchor.width, anchor.height) = (width, height);
+        let found = find_image(cx.sheet_mut(sheet)?, image.id)?;
+        found.format = ImageFormat::default();
+        (found.anchor.width, found.anchor.height) = (width, height);
         Ok(json!({"width": width, "height": height}))
+    })
+}
+
+fn bool_setting(p: &Json, keys: &[&str], cmd: &str) -> Result<Option<bool>> {
+    for key in keys {
+        if let Some(v) = p.get(*key) {
+            return v.as_bool().map(Some).ok_or_else(|| bad(cmd, format!("`{key}` must be true or false")));
+        }
+    }
+    Ok(None)
+}
+
+fn number_setting(p: &Json, keys: &[&str], cmd: &str) -> Result<Option<f64>> {
+    for key in keys {
+        if let Some(v) = p.get(*key) {
+            let n = v.as_f64().filter(|n| n.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a number")))?;
+            return Ok(Some(n));
+        }
+    }
+    Ok(None)
+}
+
+pub(super) fn picture_format(s: &mut Session, p: &Json) -> Result<Json> {
+    const CMD: &str = "picture.format";
+    let (sheet, image) = picture_param(s, p, CMD)?;
+    let mut format = image.format.clone();
+    if let Some(v) = p.get("borderColor").or_else(|| p.get("border_color")) {
+        format.border_color = match v {
+            Json::Null => None,
+            Json::String(s) if s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("auto") => None,
+            Json::String(s) => Some(Color::from_hex(s).ok_or_else(|| bad(CMD, "`borderColor` must be a hex colour or null"))?),
+            _ => return Err(bad(CMD, "`borderColor` must be a hex colour or null")),
+        };
+    }
+    if let Some(width) = number_setting(p, &["borderWidth", "borderWidthPt", "border_width"], CMD)? {
+        if !(0.0..=1584.0).contains(&width) {
+            return Err(bad(CMD, "`borderWidth` must be between 0 and 1584 points"));
+        }
+        format.border_width_pt = width as f32;
+    }
+    if let Some(shadow) = bool_setting(p, &["shadow"], CMD)? {
+        format.shadow = shadow;
+    }
+    if let Some(rounded) = bool_setting(p, &["rounded", "roundedCorners", "rounded_corners"], CMD)? {
+        format.rounded_corners = rounded;
+    }
+    if let Some(brightness) = number_setting(p, &["brightness"], CMD)? {
+        if !(-100.0..=100.0).contains(&brightness) || brightness.fract() != 0.0 {
+            return Err(bad(CMD, "`brightness` must be a whole number from -100 to 100"));
+        }
+        format.brightness = brightness as i16;
+    }
+    if let Some(contrast) = number_setting(p, &["contrast"], CMD)? {
+        if !(-100.0..=100.0).contains(&contrast) || contrast.fract() != 0.0 {
+            return Err(bad(CMD, "`contrast` must be a whole number from -100 to 100"));
+        }
+        format.contrast = contrast as i16;
+    }
+    if let Some(transparency) = number_setting(p, &["transparency"], CMD)? {
+        if !(0.0..=100.0).contains(&transparency) || transparency.fract() != 0.0 {
+            return Err(bad(CMD, "`transparency` must be a whole number from 0 to 100"));
+        }
+        format.transparency = transparency as u8;
+    }
+    if let Some(grayscale) = bool_setting(p, &["grayscale", "grayScale"], CMD)? {
+        format.grayscale = grayscale;
+    }
+    let id = image.id;
+    edit(s, |cx| {
+        find_image(cx.sheet_mut(sheet)?, id)?.format = format;
+        Ok(json!({"image": id}))
     })
 }
 

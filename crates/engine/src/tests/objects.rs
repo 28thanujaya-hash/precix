@@ -1,7 +1,7 @@
 //! Floating objects of every kind: found, moved, listed, stacked and deleted by `{kind, id}`.
 
 use gridcraft_core::CellRef;
-use gridcraft_model::{Anchor, AnchorMode, ObjKind, ObjRef, Sheet};
+use gridcraft_model::{Anchor, AnchorMode, ImageFormat, ObjKind, ObjRef, Sheet};
 use serde_json::json;
 
 use super::s;
@@ -574,6 +574,69 @@ fn picture_tools_change_reset_and_place_in_a_cell() {
     let sheet = s.doc().unwrap().wb.active().unwrap();
     assert!(sheet.images.is_empty());
     assert_eq!(sheet.cell_pictures.get(&at("C3")).map(|p| p.alt.clone()), Some("Our logo".into()));
+}
+
+/// Picture Format checks every setting's range, records one undo step and Reset Picture clears it.
+#[test]
+fn picture_format_checks_values_and_resets() {
+    let png = || {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(8, 6).write_to(&mut out, image::ImageFormat::Png).unwrap();
+        crate::io::base64_encode(out.get_ref())
+    };
+    let mut s = Session::new();
+    s.new_workbook();
+    let id = s.execute("insert.picture", json!({"base64": png(), "at": "C3"})).unwrap()["image"].as_u64().unwrap() as u32;
+    let format = |s: &Session| s.doc().unwrap().wb.active().unwrap().images[0].format.clone();
+    let undo_before = s.doc().unwrap().undo.len();
+    for wrong in [
+        json!({"id": id, "brightness": 101}),
+        json!({"id": id, "brightness": -101}),
+        json!({"id": id, "contrast": 101}),
+        json!({"id": id, "contrast": -101}),
+        json!({"id": id, "transparency": 101}),
+        json!({"id": id, "transparency": -1}),
+        json!({"id": id, "brightness": 12.5}),
+        json!({"id": id, "borderWidth": -1}),
+        json!({"id": id, "borderWidth": 2000}),
+        json!({"id": id, "borderColor": "not-a-colour"}),
+        json!({"id": id, "shadow": "yes"}),
+        json!({"id": id, "transparency": "50"}),
+    ] {
+        assert!(s.execute("picture.format", wrong.clone()).is_err(), "{wrong}");
+    }
+    assert_eq!(format(&s), ImageFormat::default(), "wrong values change nothing");
+    assert_eq!(s.doc().unwrap().undo.len(), undo_before, "wrong values add no undo step");
+
+    let bytes = s.doc().unwrap().wb.active().unwrap().images[0].data.clone();
+    s.execute(
+        "picture.format",
+        json!({
+            "id": id,
+            "borderColor": "#C00000",
+            "borderWidth": 6,
+            "shadow": true,
+            "rounded": true,
+            "brightness": 20,
+            "contrast": -20,
+            "transparency": 30,
+            "grayscale": true,
+        }),
+    )
+    .unwrap();
+    let f = format(&s);
+    assert_eq!(f.border_color, Some(gridcraft_model::Color::Rgb(0xC00000)));
+    assert_eq!(f.border_width_pt, 6.0);
+    assert!(f.shadow && f.rounded_corners && f.grayscale);
+    assert_eq!((f.brightness, f.contrast, f.transparency), (20, -20, 30));
+    assert_eq!(s.doc().unwrap().wb.active().unwrap().images[0].data, bytes, "the picture bytes stay as they were");
+    assert_eq!(s.doc().unwrap().undo.len(), undo_before + 1, "one undo step");
+
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(format(&s), ImageFormat::default());
+    s.execute("picture.format", json!({"id": id, "shadow": true, "brightness": 20})).unwrap();
+    s.execute("picture.reset", json!({"id": id})).unwrap();
+    assert_eq!(format(&s), ImageFormat::default(), "Reset Picture clears the format");
 }
 
 /// Shape Format: the words of an ordinary shape take a fill, an outline and a shadow.

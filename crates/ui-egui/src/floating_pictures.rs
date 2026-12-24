@@ -8,7 +8,7 @@ use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
 use egui::TextureHandle;
-use gridcraft_engine::model::Image;
+use gridcraft_engine::model::{Image, ImageFormat};
 
 /// Larger pictures are not decoded: the header is read first, so nothing is allocated for them.
 const MAX_SIDE: u32 = 16_384;
@@ -30,6 +30,10 @@ struct Key {
     doc: u64,
     id: u32,
     len: usize,
+    brightness: i16,
+    contrast: i16,
+    transparency: u8,
+    grayscale: bool,
 }
 
 #[derive(Default)]
@@ -67,7 +71,7 @@ impl Cache {
     }
 
     /// The texture for picture `key` drawn with its longer side `want` pixels long.
-    fn texture(&mut self, ctx: &egui::Context, key: Key, data: &[u8], want: u32) -> Option<TextureHandle> {
+    fn texture(&mut self, ctx: &egui::Context, key: Key, data: &[u8], format: &ImageFormat, want: u32) -> Option<TextureHandle> {
         let frame = ctx.cumulative_frame_nr();
         let side = texture_side(want, ctx.input(|i| i.max_texture_side));
         if let Some(entry) = self.entries.get_mut(&key) {
@@ -80,7 +84,7 @@ impl Cache {
         if let Some(old) = self.entries.remove(&key) {
             self.bytes = self.bytes.saturating_sub(old.bytes);
         }
-        let decoded = decode(data, side);
+        let decoded = decode(data, side, format);
         let bytes = decoded.as_ref().map_or(0, |(image, _)| image.pixels.len().saturating_mul(4));
         while self.entries.len() >= MAX_CACHE_ITEMS || self.bytes.saturating_add(bytes) > MAX_CACHE_BYTES {
             let oldest = self.entries.iter().filter(|(_, e)| e.used.saturating_add(1) < frame).min_by_key(|(_, e)| e.used).map(|(key, _)| *key);
@@ -121,7 +125,7 @@ fn texture_side(want: u32, gpu_max: usize) -> u32 {
 
 /// Decodes a picture to fit a `side` × `side` square, and says whether that is the whole picture
 /// (it was no larger, or `side` is as large as a texture may be).
-fn decode(data: &[u8], side: u32) -> Option<(egui::ColorImage, bool)> {
+fn decode(data: &[u8], side: u32, format: &ImageFormat) -> Option<(egui::ColorImage, bool)> {
     let format = image::guess_format(data).ok()?;
     let (w, h) = image::ImageReader::with_format(Cursor::new(data), format).into_dimensions().ok()?;
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE || u64::from(w) * u64::from(h) > MAX_PIXELS {
@@ -139,7 +143,10 @@ fn decode(data: &[u8], side: u32) -> Option<(egui::ColorImage, bool)> {
         picture = picture.thumbnail(side, side);
     }
     let rgba = picture.into_rgba8();
-    Some((egui::ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()), complete))
+    let (width, height) = (rgba.width() as usize, rgba.height() as usize);
+    let mut raw = rgba.into_raw();
+    format.apply_pixels(&mut raw);
+    Some((egui::ColorImage::from_rgba_unmultiplied([width, height], &raw), complete))
 }
 
 /// Returns the context-local shared cache of floating-picture textures.
@@ -159,8 +166,16 @@ pub(crate) fn forget_closed(ctx: &egui::Context, open: &[u64]) {
 pub(crate) fn texture(ctx: &egui::Context, doc: u64, image: &Image, rect: egui::Rect) -> Option<TextureHandle> {
     let px = (rect.width().max(rect.height()) * ctx.pixels_per_point()).ceil();
     let want = if px.is_finite() && px > 0.0 { px.min(u32::MAX as f32) as u32 } else { 1 };
-    let key = Key { doc, id: image.id, len: image.data.len() };
-    cache(ctx).lock().unwrap_or_else(std::sync::PoisonError::into_inner).texture(ctx, key, &image.data, want)
+    let key = Key {
+        doc,
+        id: image.id,
+        len: image.data.len(),
+        brightness: image.format.brightness,
+        contrast: image.format.contrast,
+        transparency: image.format.transparency,
+        grayscale: image.format.grayscale,
+    };
+    cache(ctx).lock().unwrap_or_else(std::sync::PoisonError::into_inner).texture(ctx, key, &image.data, &image.format, want)
 }
 
 #[cfg(test)]
@@ -175,7 +190,7 @@ mod tests {
     }
 
     fn key(doc: u64, id: u32, data: &[u8]) -> Key {
-        Key { doc, id, len: data.len() }
+        Key { doc, id, len: data.len(), brightness: 0, contrast: 0, transparency: 0, grayscale: false }
     }
 
     /// Runs one frame, so the frame number moves on as it does when the app paints.
@@ -190,10 +205,10 @@ mod tests {
         let mut cache = Cache::default();
         let data = png(3000, 1000, [10, 120, 200, 255]);
         let k = key(1, 1, &data);
-        let small = cache.texture(&ctx, k, &data, 300).unwrap();
+        let small = cache.texture(&ctx, k, &data, &ImageFormat::default(), 300).unwrap();
         assert_eq!(small.size(), [384, 128], "drawn 300 px long: decoded for 384");
-        assert_eq!(cache.texture(&ctx, k, &data, 380).unwrap().id(), small.id(), "still within its size: not decoded again");
-        let larger = cache.texture(&ctx, k, &data, 900).unwrap();
+        assert_eq!(cache.texture(&ctx, k, &data, &ImageFormat::default(), 380).unwrap().id(), small.id(), "still within its size: not decoded again");
+        let larger = cache.texture(&ctx, k, &data, &ImageFormat::default(), 900).unwrap();
         assert_eq!(larger.size(), [1024, 341], "drawn larger: decoded again for 1024");
         assert_eq!(cache.entries.len(), 1);
         assert_eq!(cache.bytes, 1024 * 341 * 4, "the smaller texture's bytes are given back");
@@ -202,9 +217,9 @@ mod tests {
         assert_eq!(texture_side(1, 8192), MIN_TEXTURE_SIDE);
         assert_eq!(texture_side(u32::MAX, 8192), MAX_TEXTURE_SIDE);
         // Never past the GPU's limit (2048 in a default context) nor the source.
-        assert_eq!(cache.texture(&ctx, k, &data, 50_000).unwrap().size(), [2048, 683]);
+        assert_eq!(cache.texture(&ctx, k, &data, &ImageFormat::default(), 50_000).unwrap().size(), [2048, 683]);
         let tiny = png(40, 20, [0, 0, 0, 255]);
-        assert_eq!(cache.texture(&ctx, key(1, 2, &tiny), &tiny, 4000).unwrap().size(), [40, 20]);
+        assert_eq!(cache.texture(&ctx, key(1, 2, &tiny), &tiny, &ImageFormat::default(), 4000).unwrap().size(), [40, 20]);
         assert_eq!(cache.entries.get(&key(1, 2, &tiny)).map(|e| e.side), Some(u32::MAX), "the whole picture: never decoded again");
     }
 
@@ -215,7 +230,7 @@ mod tests {
         // 40 pictures of 2048 × 2048 drawn in turn, one frame each: 640 MB decoded in all.
         let data: Vec<Vec<u8>> = (0..40u8).map(|i| png(2048, 2048, [i, 0, 0, 255])).collect();
         for (i, d) in data.iter().enumerate() {
-            assert!(cache.texture(&ctx, key(1, i as u32, d), d, 2048).is_some());
+            assert!(cache.texture(&ctx, key(1, i as u32, d), d, &ImageFormat::default(), 2048).is_some());
             frame(&ctx);
         }
         assert!(cache.bytes <= MAX_CACHE_BYTES, "{} bytes kept", cache.bytes);
@@ -227,11 +242,16 @@ mod tests {
         // Two frames pass so the rehearsal's entries are old enough to be evictable.
         frame(&ctx);
         frame(&ctx);
-        let shown: Vec<_> = data.iter().enumerate().take(12).map(|(i, d)| cache.texture(&ctx, key(1, i as u32, d), d, 2048).unwrap().id()).collect();
+        let shown: Vec<_> = data
+            .iter()
+            .enumerate()
+            .take(12)
+            .map(|(i, d)| cache.texture(&ctx, key(1, i as u32, d), d, &ImageFormat::default(), 2048).unwrap().id())
+            .collect();
         for _ in 0..3 {
             frame(&ctx);
             for (i, d) in data.iter().enumerate().take(12) {
-                let id = cache.texture(&ctx, key(1, i as u32, d), d, 2048).unwrap().id();
+                let id = cache.texture(&ctx, key(1, i as u32, d), d, &ImageFormat::default(), 2048).unwrap().id();
                 if i < 8 {
                     assert_eq!(id, shown[i], "a picture that fits keeps its texture");
                 }
@@ -246,11 +266,11 @@ mod tests {
         let ctx = egui::Context::default();
         let mut cache = Cache::default();
         let data = png(64, 64, [0, 200, 0, 255]);
-        let first = cache.texture(&ctx, key(1, 1, &data), &data, 64).unwrap();
+        let first = cache.texture(&ctx, key(1, 1, &data), &data, &ImageFormat::default(), 64).unwrap();
         // Another workbook's picture 1, of the same size: a texture of its own.
         let other = png(64, 64, [200, 0, 0, 255]);
         assert_eq!(other.len(), data.len());
-        assert_ne!(cache.texture(&ctx, key(2, 1, &other), &other, 64).unwrap().id(), first.id());
+        assert_ne!(cache.texture(&ctx, key(2, 1, &other), &other, &ImageFormat::default(), 64).unwrap().id(), first.id());
         cache.forget_closed(&[1, 2]);
         assert_eq!(cache.entries.len(), 2);
         cache.forget_closed(&[2]);
@@ -266,7 +286,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut cache = Cache::default();
         let garbage = vec![0xAB; 100];
-        assert!(cache.texture(&ctx, key(1, 1, &garbage), &garbage, 100).is_none());
+        assert!(cache.texture(&ctx, key(1, 1, &garbage), &garbage, &ImageFormat::default(), 100).is_none());
         assert_eq!(cache.entries.get(&key(1, 1, &garbage)).map(|e| (e.side, e.bytes)), Some((u32::MAX, 0)), "remembered, not retried");
         // A PNG whose header says 20,000 × 20,000 is refused from its header: nothing is decoded.
         let mut huge = png(1, 1, [0, 0, 0, 255]);
@@ -276,8 +296,8 @@ mod tests {
         let crc = crc32(&huge[ihdr..ihdr + 17]);
         huge[ihdr + 17..ihdr + 21].copy_from_slice(&crc.to_be_bytes());
         assert_eq!(image::ImageReader::with_format(Cursor::new(&huge), image::ImageFormat::Png).into_dimensions().unwrap(), (20_000, 20_000));
-        assert!(decode(&huge, 64).is_none());
-        assert!(decode(&png(4, 2, [255, 0, 0, 255]), 64).is_some_and(|(i, complete)| i.size == [4, 2] && complete));
+        assert!(decode(&huge, 64, &ImageFormat::default()).is_none());
+        assert!(decode(&png(4, 2, [255, 0, 0, 255]), 64, &ImageFormat::default()).is_some_and(|(i, complete)| i.size == [4, 2] && complete));
     }
 
     fn crc32(bytes: &[u8]) -> u32 {
