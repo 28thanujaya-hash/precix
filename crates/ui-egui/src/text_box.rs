@@ -140,14 +140,19 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &gridcr
     };
     let mut bounds: Option<Rect> = None;
     let mut focus_pending = ed.request_focus;
-    for (n, ((v, h), pg)) in panes.iter().enumerate() {
-        let rect = pg.mirror_rect(crate::chartview::anchor_rect(pg, sh, &shape.anchor).shrink(4.0).intersect(pg.cells));
+    let box_rect = |pg: &Geo| pg.mirror_rect(crate::chartview::anchor_rect(pg, sh, &shape.anchor).shrink(4.0).intersect(pg.cells));
+    // One pane holds the editor the keyboard knows by `editor_id`: the active one when the box shows there.
+    let shown = |(_, pg): &&((usize, usize), Geo)| box_rect(pg).is_positive();
+    let main = panes.iter().filter(shown).find(|(at, _)| *at == geo.split_active).or_else(|| panes.iter().find(shown)).map(|(at, _)| *at);
+    for (n, (at, pg)) in panes.iter().enumerate() {
+        let rect = box_rect(pg);
         if !rect.is_positive() {
             continue;
         }
         bounds = Some(bounds.map_or(rect, |u| u.union(rect)));
-        let pane_id = if panes.len() == 1 { id } else { id.with(n) };
-        if focus_pending && (*v, *h) == geo.split_active {
+        let is_main = main == Some(*at);
+        let pane_id = if is_main { id } else { id.with(n) };
+        if focus_pending && is_main {
             egui::text_edit::TextEditState::default().store(ui.ctx(), pane_id);
         }
         let mut child = ui.new_child(egui::UiBuilder::new().id_salt(pane_id).max_rect(rect));
@@ -177,7 +182,7 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &gridcr
                         .lock_focus(true),
                 )
                 .accessible_name(app.ui.language.tr("Text Box"));
-            if focus_pending && (*v, *h) == geo.split_active {
+            if focus_pending && is_main {
                 response.request_focus();
                 focus_pending = false;
                 ed.request_focus = false;
