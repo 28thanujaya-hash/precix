@@ -85,6 +85,9 @@ pub struct PivotField {
     pub subtotal: Option<bool>,
     /// Repeat the item labels on every row (Outline/Tabular, Repeat Item Labels).
     pub repeat_labels: bool,
+    /// Insert an empty row after each item of this row field (Design › Blank Rows;
+    /// Excel's `insertBlankRow`). Only outer row fields paint a blank row.
+    pub insert_blank_row: bool,
     /// Number format of the item labels (Field Settings > Number Format); `None` = the source
     /// column's format.
     pub number_format: Option<String>,

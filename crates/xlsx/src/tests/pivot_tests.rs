@@ -842,6 +842,18 @@ fn style_options_read_defaults_and_round_trip() {
 }
 
 #[test]
+fn insert_blank_row_round_trips_on_a_pivot_field() {
+    let mut wb = workbook();
+    wb.sheet_mut(1).unwrap().pivots[1].rows[0].insert_blank_row = true;
+    let parts = unzip(&write_xlsx(&wb).unwrap());
+    let t2 = String::from_utf8(parts.get("xl/pivotTables/pivotTable2.xml").unwrap().clone()).unwrap();
+    assert!(t2.contains("insertBlankRow=\"1\""), "{t2}");
+    let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
+    assert!(back.sheet(1).unwrap().pivots[1].rows[0].insert_blank_row);
+    assert!(!back.sheet(1).unwrap().pivots[1].rows[1].insert_blank_row);
+}
+
+#[test]
 fn manual_order_in_cache_order_is_kept() {
     // Not auto-sorted, items written in cache order: the order is still the file's, so a
     // refresh over reordered source rows keeps it.

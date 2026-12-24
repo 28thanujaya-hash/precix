@@ -472,6 +472,7 @@ fn read_table(cx: &mut Ctx<'_>, x: &El, cache: &CacheIn, id: u32) -> Option<Pivo
                 let own = field_subtotals(e);
                 f.subtotal = (own != table_subtotals).then_some(own);
                 f.repeat_labels = x14_ext(e, EXT_X14_FIELD).is_some_and(|x| x.flag("fillDownLabels", false));
+                f.insert_blank_row = e.flag("insertBlankRow", false);
                 if group == PivotDateGroup::None {
                     f.number_format = e
                         .attr_u32("numFmtId")

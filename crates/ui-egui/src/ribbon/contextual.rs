@@ -470,6 +470,17 @@ pub(super) fn pivot_design(app: &mut SheetApp, ui: &mut Ui) {
             act(app, "pivot.layout", json!({"pivot": p.name, key: !on}));
         }
     }
+    // Blank Rows: one blank line after each item of the outer row fields.
+    let blank_enabled = pivot.as_ref().is_some_and(|p| p.rows.len() >= 2);
+    let name = pivot.as_ref().map(|p| p.name.clone());
+    let blank_rows = [
+        ("Insert Blank Line after Each Item", "pivot.layout", json!({"pivot": name, "blankRows": true})),
+        ("Remove Blank Line after Each Item", "pivot.layout", json!({"pivot": name, "blankRows": false})),
+    ];
+    ui.add_enabled_ui(blank_enabled, |ui| {
+        let button = big_button(ui, Icon::Table, "Blank\nRows", "Blank Rows", true);
+        egui::Popup::menu(&button).show(|ui| menu_items(app, ui, &blank_rows));
+    });
 }
 
 /// Shape Fill on the chart Format tab: a colour for one series of the selected chart.

@@ -839,15 +839,14 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
     };
     let mut data: Vec<PivotDataCell> = Vec::new();
     for line in &lines {
-        let rk = match line.kind {
-            LineKind::Item(b) => RowKind::Item(b),
-            LineKind::Subtotal => RowKind::Subtotal,
-            LineKind::Grand => RowKind::Grand,
-        };
-        let ck = match line.kind {
-            LineKind::Item(_) => (CellKind::RowLabel, CellKind::Data),
-            LineKind::Subtotal => (CellKind::Subtotal, CellKind::Subtotal),
-            LineKind::Grand => (CellKind::GrandTotal, CellKind::GrandTotal),
+        let (rk, ck) = match line.kind {
+            LineKind::Blank => {
+                g.push_row(RowKind::Blank)?;
+                continue;
+            }
+            LineKind::Item(b) => (RowKind::Item(b), (CellKind::RowLabel, CellKind::Data)),
+            LineKind::Subtotal => (RowKind::Subtotal, (CellKind::Subtotal, CellKind::Subtotal)),
+            LineKind::Grand => (RowKind::Grand, (CellKind::GrandTotal, CellKind::GrandTotal)),
         };
         let r = g.push_row(rk)?;
         if line.leaf && k > 0 {

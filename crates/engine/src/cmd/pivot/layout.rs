@@ -183,6 +183,7 @@ pub(super) fn layout(s: &mut Session, p: &Json) -> Result<Json> {
     let ch = bool_param(p, "columnHeaders");
     let br = bool_param(p, "bandedRows");
     let bc = bool_param(p, "bandedColumns");
+    let blank = bool_param(p, "blankRows");
     update(s, p, |pt, _, _| {
         if let Some(l) = lay {
             pt.layout = l;
@@ -223,6 +224,12 @@ pub(super) fn layout(s: &mut Session, p: &Json) -> Result<Json> {
         }
         if let Some(v) = bc {
             pt.banded_columns = v;
+        }
+        if let Some(on) = blank {
+            let n = pt.rows.len();
+            for (i, f) in pt.rows.iter_mut().enumerate() {
+                f.insert_blank_row = on && i + 1 < n;
+            }
         }
         Ok(json!({"layout": layout_name(pt.layout)}))
     })

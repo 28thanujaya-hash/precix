@@ -150,7 +150,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "PivotTable Layout",
             ["PivotTable Design", "Layout"],
             None,
-            "{pivot?, layout?: compact|outline|tabular, grandTotalsRows?: bool, grandTotalsCols?: bool, subtotals?: bool|top|bottom|none, style?: \"PivotStyleLight16\", showHeaders?: bool, rowHeaders?: bool, columnHeaders?: bool, bandedRows?: bool, bandedColumns?: bool, replace?}",
+            "{pivot?, layout?: compact|outline|tabular, grandTotalsRows?: bool, grandTotalsCols?: bool, subtotals?: bool|top|bottom|none, style?: \"PivotStyleLight16\", showHeaders?: bool, rowHeaders?: bool, columnHeaders?: bool, bandedRows?: bool, bandedColumns?: bool, blankRows?: bool (blank line after each outer row item; needs two or more row fields), replace?}",
             has_doc,
             layout
         ),

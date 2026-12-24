@@ -96,6 +96,7 @@ mod page_setup_orientation;
 mod page_setup_page_order;
 mod paste_names;
 mod paste_special_dialog;
+mod pivot_blank_rows;
 mod pivot_field_dragging;
 mod pivot_pane;
 mod pivot_show_details;

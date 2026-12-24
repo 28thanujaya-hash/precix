@@ -104,6 +104,7 @@ pub(super) enum LineKind {
     Item(bool),
     Subtotal,
     Grand,
+    Blank,
 }
 
 pub(super) struct Line {
@@ -116,6 +117,12 @@ pub(super) struct Line {
     pub(super) labels: Vec<(usize, Value, u8, Option<String>)>,
     /// The value field of the line when Σ Values sits in Rows (`None`: one per data column).
     pub(super) vi: Option<usize>,
+}
+
+impl Line {
+    fn blank() -> Line {
+        Line { kind: LineKind::Blank, leaf: false, path: vec![], values: false, labels: vec![], vi: None }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -179,6 +186,11 @@ impl Ctx<'_> {
     /// Σ Values comes right here, at row field depth `depth` (`vi`: the value field already chosen above).
     fn values_here(&self, depth: usize, vi: Option<usize>) -> bool {
         vi.is_none() && self.vpos == Some(depth)
+    }
+
+    /// Whether a blank row follows each item of the row field at `depth`.
+    fn blank_row_after(&self, depth: usize) -> bool {
+        depth + 1 < self.rows.len() && self.rows.get(depth).is_some_and(|f| f.insert_blank_row)
     }
 
     /// Per-value subtotal lines of an item with Σ Values below it ("East Sum of Sales").
@@ -282,6 +294,9 @@ impl Ctx<'_> {
                     });
                 }
             }
+            if self.blank_row_after(depth) {
+                out.push(Line::blank());
+            }
             prefix.pop();
         }
     }
@@ -362,6 +377,9 @@ impl Ctx<'_> {
                         vi,
                     });
                 }
+            }
+            if self.blank_row_after(depth) {
+                out.push(Line::blank());
             }
             prefix.pop();
         }
