@@ -40,6 +40,7 @@ mod stored_list_shape;
 mod structural_edit_rewrite;
 mod subtotal_filter_roundtrip;
 mod table_convert_to_range;
+mod table_refresh_data;
 mod table_resize_overlap;
 mod table_style_looks;
 mod table_total_row_last_row;

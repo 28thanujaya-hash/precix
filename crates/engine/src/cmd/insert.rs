@@ -31,6 +31,7 @@ use objects::{
     alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_format, picture_in_cell, reset_picture,
     set_anchor_mode, shape_format, shape_set_kind, shape_set_text,
 };
+pub(crate) use table::write_totals;
 use table::{format_as_table, insert_table, table_convert, table_flag, table_rename, table_style, table_total_fn};
 pub fn specs() -> Vec<CommandSpec> {
     vec![

@@ -1,5 +1,5 @@
 use super::{CellRef, EngineError, Json, RangeRef, Result, Session, TableColumn, TotalsFn, Value, bad, edit, json, ok, str_param, target_range};
-use gridcraft_model::{Cell, Workbook};
+use gridcraft_model::{Cell, Formula, Workbook};
 
 pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
     let r = str_param(p, "range").and_then(RangeRef::parse).ok_or_else(|| bad("table.resize", "missing `range`"))?;
@@ -479,110 +479,357 @@ pub(super) fn table_refresh(s: &mut Session, p: &Json) -> Result<Json> {
     let texts: Vec<Option<String>> = header_texts.into_iter().map(|t| (!t.trim().is_empty()).then_some(t)).collect();
     let names = resized_column_names(&texts);
     let sheet_name = s.doc()?.wb.sheet(si).map(|sh| sh.name.clone()).unwrap_or_default();
-    edit(s, |cx| {
-        let old = cx.wb.sheet(si).and_then(|sh| sh.tables.get(ti)).cloned().ok_or_else(|| bad("table.refresh", "table not found"))?;
-        let end = old.range.start.offset(i64::from(h) - 1, i64::from(w) - 1).ok_or_else(doesnt_fit)?;
-        let r_new = RangeRef::new(old.range.start, end);
-        if cx.wb.sheet(si).is_some_and(|sh| sh.tables.iter().enumerate().any(|(i, t)| i != ti && t.range.intersects(&r_new))) {
-            return Err(EngineError::Other("A table can't overlap another table.".into()));
-        }
+    let data_rows = h.saturating_sub(1);
+    // Work out the new layout and check that there is room before changing anything: a refused
+    // refresh leaves the workbook exactly as it was.
+    let (old, new_cols, extras, extra_cells, extra_header_cells, new_range, data_rows) = {
+        let d = s.doc()?;
+        let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
+        let old = sh.tables.get(ti).cloned().ok_or_else(|| bad("table.refresh", "table not found"))?;
         let old_cols = old.columns.clone();
-        let new_cols: Vec<TableColumn> = names
+        // File columns match old columns by name, never by position: a new file column must not
+        // take the settings of an old column that happens to sit at the same address.
+        let mut used = vec![false; old_cols.len()];
+        let mut matched = Vec::with_capacity(names.len());
+        for name in &names {
+            let found = old_cols.iter().enumerate().position(|(i, c)| !used[i] && c.name.eq_ignore_ascii_case(name));
+            if let Some(i) = found {
+                used[i] = true;
+            }
+            matched.push(found);
+        }
+        let extras: Vec<usize> = (0..old_cols.len()).filter(|i| !used[*i]).collect();
+        let mut new_cols: Vec<TableColumn> = names
             .iter()
             .enumerate()
-            .map(|(i, name)| {
-                let existing = old_cols.iter().find(|c| c.name.eq_ignore_ascii_case(name)).or_else(|| old_cols.get(i));
-                match existing {
-                    Some(x) => TableColumn { name: name.clone(), ..x.clone() },
-                    None => TableColumn {
-                        name: name.clone(),
-                        totals: TotalsFn::None,
-                        totals_label: None,
-                        formula: None,
-                        unique_name: None,
-                        query_field_id: None,
-                        xml: None,
-                    },
-                }
+            .map(|(i, name)| match matched[i] {
+                Some(oi) => TableColumn { name: name.clone(), ..old_cols[oi].clone() },
+                None => TableColumn {
+                    name: name.clone(),
+                    totals: TotalsFn::None,
+                    totals_label: None,
+                    formula: None,
+                    unique_name: None,
+                    query_field_id: None,
+                    xml: None,
+                },
             })
             .collect();
-        let mut changed: Vec<(usize, CellRef)> = Vec::new();
-        for c in old.range.iter() {
-            if !r_new.contains(c) {
-                if let Some(sh) = cx.wb.sheet_mut(si) {
-                    sh.remove_cell(c);
+        // Columns the user added are kept to the right of the file's columns, in their order.
+        new_cols.extend(extras.iter().map(|&oi| old_cols[oi].clone()));
+        let new_w = new_cols.len() as u32;
+        let new_h = data_rows.saturating_add(u32::from(old.header_row)).saturating_add(u32::from(old.totals_row));
+        if new_w == 0 || new_h == 0 {
+            return Err(EngineError::Other("The file has no data rows to put in the table.".into()));
+        }
+        let end_row = old
+            .range
+            .start
+            .row
+            .checked_add(new_h - 1)
+            .filter(|r| *r < gridcraft_core::MAX_ROWS)
+            .ok_or_else(|| EngineError::Other("The refreshed table would run past the bottom of the sheet.".into()))?;
+        let end_col = old
+            .range
+            .start
+            .col
+            .checked_add(new_w - 1)
+            .filter(|c| *c < gridcraft_core::MAX_COLS)
+            .ok_or_else(|| EngineError::Other("The refreshed table would run past the right edge of the sheet.".into()))?;
+        let new_range = RangeRef::new(old.range.start, CellRef::new(end_row, end_col));
+        let dh = new_h.saturating_sub(old.range.height());
+        let dw = new_w.saturating_sub(old.range.width());
+        let row_insert = if dh > 0 {
+            let start = old
+                .range
+                .end
+                .row
+                .checked_add(1)
+                .filter(|r| *r < gridcraft_core::MAX_ROWS)
+                .ok_or_else(|| EngineError::Other("There isn't room at the bottom of the sheet for the new rows.".into()))?;
+            let end = start
+                .checked_add(dh - 1)
+                .filter(|r| *r < gridcraft_core::MAX_ROWS)
+                .ok_or_else(|| EngineError::Other("There isn't room at the bottom of the sheet for the new rows.".into()))?;
+            Some(RangeRef::new(CellRef::new(start, old.range.start.col), CellRef::new(end, old.range.end.col)))
+        } else {
+            None
+        };
+        let col_insert = if dw > 0 {
+            let start = old
+                .range
+                .end
+                .col
+                .checked_add(1)
+                .filter(|c| *c < gridcraft_core::MAX_COLS)
+                .ok_or_else(|| EngineError::Other("There isn't room at the right edge of the sheet for the new columns.".into()))?;
+            let end = start
+                .checked_add(dw - 1)
+                .filter(|c| *c < gridcraft_core::MAX_COLS)
+                .ok_or_else(|| EngineError::Other("There isn't room at the right edge of the sheet for the new columns.".into()))?;
+            Some(RangeRef::new(CellRef::new(old.range.start.row, start), CellRef::new(new_range.end.row, end)))
+        } else {
+            None
+        };
+        if (row_insert.is_some() || col_insert.is_some()) && sh.is_protected() {
+            return Err(EngineError::Other("This sheet is protected, so there isn't room to make for the new rows or columns.".into()));
+        }
+        if let Some(r) = row_insert {
+            let moved = RangeRef::new(r.start, CellRef::new(gridcraft_core::MAX_ROWS - 1, r.end.col));
+            if sh.tables.iter().enumerate().any(|(i, t)| i != ti && t.range.intersects(&moved)) {
+                return Err(EngineError::Other("Another table is in the way, so the refreshed table can't grow to fit the new data.".into()));
+            }
+        }
+        if let Some(r) = col_insert {
+            let moved = RangeRef::new(r.start, CellRef::new(r.end.row, gridcraft_core::MAX_COLS - 1));
+            if sh.tables.iter().enumerate().any(|(i, t)| i != ti && t.range.intersects(&moved)) {
+                return Err(EngineError::Other("Another table is in the way, so the refreshed table can't grow to fit the new data.".into()));
+            }
+        }
+        let touches_merge = |r: &RangeRef| sh.merges.iter().any(|m| m.intersects(r));
+        let merge_in_way = touches_merge(&new_range)
+            || row_insert.is_some_and(|r| touches_merge(&RangeRef::new(r.start, CellRef::new(gridcraft_core::MAX_ROWS - 1, r.end.col))))
+            || col_insert.is_some_and(|r| touches_merge(&RangeRef::new(r.start, CellRef::new(r.end.row, gridcraft_core::MAX_COLS - 1))));
+        if merge_in_way {
+            return Err(EngineError::Other("Merged cells are in the way, so the refreshed table can't grow to fit the new data.".into()));
+        }
+        if let Some(r) = row_insert {
+            let doomed = RangeRef::new(
+                CellRef::new(r.start.row.max(gridcraft_core::MAX_ROWS.saturating_sub(r.height())), r.start.col),
+                CellRef::new(gridcraft_core::MAX_ROWS - 1, r.end.col),
+            );
+            if sh.cells.iter_range(doomed).any(|(_, x)| x.has_content()) {
+                return Err(EngineError::Other("There isn't room at the bottom of the sheet for the new rows.".into()));
+            }
+        }
+        if let Some(r) = col_insert {
+            let doomed = RangeRef::new(
+                CellRef::new(r.start.row, r.start.col.max(gridcraft_core::MAX_COLS.saturating_sub(r.width()))),
+                CellRef::new(r.end.row, gridcraft_core::MAX_COLS - 1),
+            );
+            if sh.cells.iter_range(doomed).any(|(_, x)| x.has_content()) {
+                return Err(EngineError::Other("There isn't room at the right edge of the sheet for the new columns.".into()));
+            }
+        }
+        let old_data_rows = old.range.height().saturating_sub(u32::from(old.header_row)).saturating_sub(u32::from(old.totals_row));
+        let old_first_data_row = old.range.start.row + u32::from(old.header_row);
+        let extra_header_cells: Vec<Option<Cell>> = extras
+            .iter()
+            .map(|&oi| old.header_row.then(|| sh.cell(CellRef::new(old.range.start.row, old.range.start.col + oi as u32)).cloned()).flatten())
+            .collect();
+        let extra_cells: Vec<Vec<Option<Cell>>> = extras
+            .iter()
+            .map(|&oi| {
+                let old_col = old.range.start.col + oi as u32;
+                (0..old_data_rows).map(|ri| sh.cell(CellRef::new(old_first_data_row + ri, old_col)).cloned()).collect()
+            })
+            .collect();
+        (old, new_cols, extras, extra_cells, extra_header_cells, new_range, data_rows)
+    };
+    let old_data_rows = old.range.height().saturating_sub(u32::from(old.header_row)).saturating_sub(u32::from(old.totals_row));
+    let first_data_row = old.range.start.row + u32::from(old.header_row);
+    let dh = new_range.height().saturating_sub(old.range.height());
+    let dw = new_range.width().saturating_sub(old.range.width());
+    let out = s.grouped("Refresh", |s| {
+        // Make room as Excel does, with the program's own Insert Cells command so formulas, merges
+        // and comments move with the cells. Only the table's columns (or rows) are shifted.
+        if dh > 0 {
+            let start = old.range.end.row + 1;
+            let end = start + dh - 1;
+            let r = RangeRef::new(CellRef::new(start, old.range.start.col), CellRef::new(end, old.range.end.col));
+            s.execute("home.insertCells", json!({"sheet": &sheet_name, "range": r.a1(), "shift": "down"}))?;
+        }
+        if dw > 0 {
+            let start = old.range.end.col + 1;
+            let end = start + dw - 1;
+            let r = RangeRef::new(CellRef::new(old.range.start.row, start), CellRef::new(new_range.end.row, end));
+            s.execute("home.insertCells", json!({"sheet": &sheet_name, "range": r.a1(), "shift": "right"}))?;
+        }
+        edit(s, |cx| {
+            let mut changed: Vec<(usize, CellRef)> = Vec::new();
+            let file_target_row = |fr: u32| -> Option<u32> {
+                if old.header_row {
+                    old.range.start.row.checked_add(fr)
+                } else if fr > 0 {
+                    old.range.start.row.checked_add(fr - 1)
+                } else {
+                    None
                 }
+            };
+            let mut file_cells: Vec<(CellRef, Option<Cell>)> = Vec::new();
+            match &imported {
+                Imported::Csv { wb: read, src } => {
+                    let from = read.sheet(0).ok_or(EngineError::NoDocument)?;
+                    for fr in 0..h {
+                        let Some(dest_row) = file_target_row(fr) else { continue };
+                        for fc in 0..w {
+                            let dest = CellRef::new(dest_row, old.range.start.col + fc);
+                            let c = CellRef::new(src.start.row + fr, src.start.col + fc);
+                            match from.cell(c).filter(|cell| cell.value != Value::Empty) {
+                                Some(cell) => {
+                                    let format = read.styles.get(cell.style).num_fmt.clone();
+                                    let mut style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
+                                    if format.as_str() != "General" {
+                                        style = cx.wb.styles.derive(style, |st| st.num_fmt = format.clone());
+                                    }
+                                    file_cells.push((dest, Some(Cell { value: cell.value.clone(), formula: None, style, py: None })));
+                                }
+                                None => file_cells.push((dest, None)),
+                            }
+                        }
+                    }
+                }
+                Imported::Records(rows) => {
+                    for fr in 0..h {
+                        let Some(dest_row) = file_target_row(fr) else { continue };
+                        for fc in 0..w {
+                            let dest = CellRef::new(dest_row, old.range.start.col + fc);
+                            let style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
+                            let null = Json::Null;
+                            let v = rows.get(fr as usize).and_then(|r| r.get(fc as usize)).unwrap_or(&null);
+                            let cell = match v {
+                                Json::Null => None,
+                                Json::Number(n) => Some(Cell { value: Value::number(n.as_f64().unwrap_or(0.0)), formula: None, style, py: None }),
+                                Json::Bool(b) => Some(Cell { value: Value::Bool(*b), formula: None, style, py: None }),
+                                _ => crate::cmd::edit::input_to_cell(&crate::cmd::edit::json_to_input(v), si, dest, &mut cx.wb)?,
+                            };
+                            file_cells.push((dest, cell));
+                        }
+                    }
+                }
+            }
+            for (dest, cell) in file_cells {
+                let sh = cx.sheet_mut(si)?;
+                match cell {
+                    Some(cell) => sh.set_cell(dest, cell),
+                    None => {
+                        sh.remove_cell(dest);
+                    }
+                }
+                changed.push((si, dest));
+            }
+            // Headers are the table's column names (deduplicated by Resize Table's rules), not raw
+            // file text. A table without a header row writes no header at all.
+            if old.header_row {
+                for (ci, col) in new_cols.iter().enumerate() {
+                    let dest = CellRef::new(old.range.start.row, old.range.start.col + ci as u32);
+                    let sh = cx.sheet_mut(si)?;
+                    let dest_style = sh.style_id(dest);
+                    let style = ci
+                        .checked_sub(names.len())
+                        .and_then(|i| extra_header_cells.get(i))
+                        .and_then(|c| c.as_ref())
+                        .map(|c| c.style)
+                        .unwrap_or(dest_style);
+                    sh.set_cell(dest, Cell { value: Value::text(col.name.as_str()), style, ..Default::default() });
+                    changed.push((si, dest));
+                }
+            }
+            // Put kept user columns on the right, keeping their old rows' cells.
+            for (ei, cells) in extra_cells.iter().enumerate() {
+                let old_col = old.range.start.col + extras[ei] as u32;
+                let dest_col = old.range.start.col + (names.len() + ei) as u32;
+                for ri in 0..data_rows {
+                    let dest = CellRef::new(first_data_row + ri, dest_col);
+                    let sh = cx.sheet_mut(si)?;
+                    if ri < old_data_rows {
+                        match cells.get(ri as usize) {
+                            Some(Some(cell)) => {
+                                let mut cell = cell.clone();
+                                if dest_col != old_col
+                                    && let Some(f) = cell.formula.as_ref()
+                                    && let Some(e) = f.expr()
+                                {
+                                    let moved = gridcraft_formula::adjust::shift_relative(e, 0, i64::from(dest_col) - i64::from(old_col));
+                                    cell.formula =
+                                        Some(std::sync::Arc::new(Formula { array: f.array, dynamic: f.dynamic, ..Formula::from_expr(moved) }));
+                                }
+                                sh.set_cell(dest, cell);
+                            }
+                            _ => {
+                                sh.remove_cell(dest);
+                            }
+                        }
+                    } else {
+                        sh.remove_cell(dest);
+                    }
+                    changed.push((si, dest));
+                }
+            }
+            // A calculated column's formula fills the new rows. The stored formula is relative to
+            // the column's first data row; structured references stay the same on every row.
+            for (ci, col) in new_cols.iter().enumerate() {
+                let formula_text: Option<String> = if let Some(f) = col.formula.clone() {
+                    Some(f)
+                } else if let Some(ei) = ci.checked_sub(names.len()) {
+                    extra_cells.get(ei).and_then(|cells| {
+                        if old_data_rows == 0 {
+                            return None;
+                        }
+                        let first = cells.first()?.as_ref()?.formula.as_ref()?;
+                        let first_expr = first.expr()?;
+                        for ri in 0..old_data_rows {
+                            let cell = cells.get(ri as usize)?.as_ref()?;
+                            let e = cell.formula.as_ref()?.expr()?;
+                            let moved = gridcraft_formula::adjust::shift_relative(first_expr.clone(), i64::from(ri), 0);
+                            if moved != e {
+                                return None;
+                            }
+                        }
+                        Some(format!("={}", first.text))
+                    })
+                } else {
+                    None
+                };
+                let Some(text) = formula_text else { continue };
+                let dest_col = old.range.start.col + ci as u32;
+                for ri in old_data_rows..data_rows {
+                    let dest_row = first_data_row + ri;
+                    let dest = CellRef::new(dest_row, dest_col);
+                    let style = cx
+                        .wb
+                        .sheet(si)
+                        .map(|sh| {
+                            let above = CellRef::new(dest_row.saturating_sub(1), dest_col);
+                            sh.cell(above).map(|c| c.style).unwrap_or_else(|| sh.style_id(dest))
+                        })
+                        .unwrap_or_default();
+                    if let Some(cell) = calculated_cell(&text, first_data_row, dest_row, style) {
+                        cx.sheet_mut(si)?.set_cell(dest, cell);
+                        changed.push((si, dest));
+                    }
+                }
+            }
+            // Old table cells now outside the smaller table are cleared.
+            let stale: Vec<CellRef> = old.range.iter().filter(|c| !new_range.contains(*c)).collect();
+            for c in stale {
+                cx.sheet_mut(si)?.remove_cell(c);
                 changed.push((si, c));
             }
-        }
-        match &imported {
-            Imported::Csv { wb: read, src } => {
-                let from = read.sheet(0).ok_or(EngineError::NoDocument)?;
-                let mut cells: Vec<(CellRef, Option<Cell>)> = Vec::new();
-                for c in src.iter() {
-                    let dest = CellRef::new(old.range.start.row + (c.row - src.start.row), old.range.start.col + (c.col - src.start.col));
-                    match from.cell(c).filter(|cell| cell.value != Value::Empty) {
-                        Some(cell) => {
-                            let format = read.styles.get(cell.style).num_fmt.clone();
-                            let mut style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
-                            if format.as_str() != "General" {
-                                style = cx.wb.styles.derive(style, |st| st.num_fmt = format.clone());
-                            }
-                            cells.push((dest, Some(Cell { value: cell.value.clone(), formula: None, style, py: None })));
-                        }
-                        None => cells.push((dest, None)),
-                    }
-                }
-                for (dest, cell) in cells {
-                    let sh = cx.sheet_mut(si)?;
-                    match cell {
-                        Some(cell) => sh.set_cell(dest, cell),
-                        None => {
-                            sh.remove_cell(dest);
-                        }
-                    }
-                    changed.push((si, dest));
-                }
+            let sh = cx.sheet_mut(si)?;
+            if let Some(t) = sh.tables.get_mut(ti) {
+                t.range = new_range;
+                t.columns = new_cols;
             }
-            Imported::Records(rows) => {
-                let mut cells: Vec<(CellRef, Option<Cell>)> = Vec::new();
-                for (ri, row) in rows.iter().enumerate() {
-                    for (ci, v) in row.iter().enumerate() {
-                        let Some(dest) = old.range.start.offset(ri as i64, ci as i64) else { continue };
-                        if !r_new.contains(dest) {
-                            continue;
-                        }
-                        let style = cx.wb.sheet(si).map(|sh| sh.style_id(dest)).unwrap_or_default();
-                        let cell = match v {
-                            Json::Null => None,
-                            Json::Number(n) => Some(Cell { value: Value::number(n.as_f64().unwrap_or(0.0)), formula: None, style, py: None }),
-                            Json::Bool(b) => Some(Cell { value: Value::Bool(*b), formula: None, style, py: None }),
-                            _ => crate::cmd::edit::input_to_cell(&crate::cmd::edit::json_to_input(v), si, dest, &mut cx.wb)?,
-                        };
-                        cells.push((dest, cell));
-                    }
-                }
-                for (dest, cell) in cells {
-                    let sh = cx.sheet_mut(si)?;
-                    match cell {
-                        Some(cell) => sh.set_cell(dest, cell),
-                        None => {
-                            sh.remove_cell(dest);
-                        }
-                    }
-                    changed.push((si, dest));
-                }
-            }
-        }
-        let sh = cx.sheet_mut(si)?;
-        if let Some(t) = sh.tables.get_mut(ti) {
-            t.range = r_new;
-            t.columns = new_cols;
-        }
-        cx.changed.extend(changed);
-        cx.structural = true;
-        Ok(json!({"table": name.clone(), "sheet": sheet_name.clone(), "range": r_new.a1(), "rows": h, "cols": w}))
-    })
+            // Keep the totals row below the new data, with its functions and labels.
+            crate::cmd::insert::write_totals(sh, ti);
+            cx.changed.extend(changed);
+            cx.structural = true;
+            Ok(())
+        })?;
+        Ok(json!({"table": name.clone(), "sheet": sheet_name.clone(), "range": new_range.a1(), "rows": h, "cols": w}))
+    })?;
+    Ok(out)
+}
+
+/// A calculated-column formula in the cell of `target_row`, adjusted from the column's first
+/// data row.
+fn calculated_cell(formula: &str, first_data_row: u32, target_row: u32, style: gridcraft_model::StyleId) -> Option<Cell> {
+    let base = Formula::new(formula);
+    let expr = base.expr()?;
+    let moved =
+        if target_row > first_data_row { gridcraft_formula::adjust::shift_relative(expr, i64::from(target_row - first_data_row), 0) } else { expr };
+    Some(Cell { value: Value::Empty, formula: Some(std::sync::Arc::new(Formula::from_expr(moved))), style, py: None })
 }
 
 pub(super) fn queries(s: &mut Session, _: &Json) -> Result<Json> {

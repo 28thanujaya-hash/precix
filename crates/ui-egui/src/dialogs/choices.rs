@@ -217,7 +217,9 @@ pub(super) fn open(app: &mut SheetApp, name: &str, params: &Json) -> Option<Dial
 pub(super) fn existing_connections(app: &mut SheetApp, ui: &mut egui::Ui, open: &mut bool) {
     let lang = app.ui.language;
     let rows = app.run("data.queriesConnections", json!({})).unwrap_or_default();
-    let rows = rows.as_array().cloned().unwrap_or_default();
+    // Only tables imported from a file are connections; plain worksheet tables are not listed.
+    let rows: Vec<Json> =
+        rows.as_array().into_iter().flatten().filter(|row| row["sourcePath"].as_str().is_some_and(|p| !p.is_empty())).cloned().collect();
     if rows.is_empty() {
         ui.label(lang.tr("This workbook has no imported sources yet."));
         return;
