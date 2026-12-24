@@ -1,4 +1,4 @@
-//! Right-hand task panes: Comments, Watch Window, Selection Pane, Format Chart.
+//! Right-hand task panes: Comments, Watch Window, Selection Pane, Format Chart, Format Shape.
 
 use egui::{Color32, Ui, vec2};
 use serde_json::{Value as Json, json};
@@ -29,6 +29,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 "watch" => "Watch Window",
                 "selection" => "Selection",
                 "formatChart" => "Format Chart Area",
+                "formatShape" => "Format Shape",
                 _ => "",
             };
             ui.label(egui::RichText::new(title).font(theme::ui_bold(15.0)));
@@ -47,6 +48,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             "watch" => watch(app, ui),
             "selection" => selection(app, ui),
             "formatChart" => format_chart(app, ui),
+            "formatShape" => format_shape(app, ui),
             _ => {}
         });
     });
@@ -400,6 +402,152 @@ fn chart_slider(ui: &mut Ui, draft: egui::Id, value: u32, range: std::ops::Range
         None
     } else {
         ui.data_mut(|d| d.remove::<u32>(draft));
+        None
+    }
+}
+
+/// The Format Shape pane: the selected shape's fill, outline, shadow and size, and for a shape that
+/// holds text its text colour, outline, shadow, size, bold and italic. Every control runs a command.
+fn format_shape(app: &mut SheetApp, ui: &mut Ui) {
+    let Some(obj) = app.selected_object.filter(|o| o.kind == ObjKind::Shape) else {
+        ui.label(egui::RichText::new("Select a shape to format it.").italics());
+        return;
+    };
+    let Some(shape) = app.session.active().and_then(|d| d.wb.active().and_then(|s| s.shapes.iter().find(|x| x.id == obj.id).cloned())) else {
+        ui.label(egui::RichText::new("The shape no longer exists.").italics());
+        return;
+    };
+    let theme = app.session.active().map(|d| d.wb.theme.clone()).unwrap_or_default();
+    let id = shape.id;
+    ui.label(egui::RichText::new("Shape").strong());
+    let mut fill = None;
+    ui.menu_button("Fill", |ui| {
+        if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "No Fill") {
+            fill = Some(c);
+            ui.close();
+        }
+    });
+    if let Some(c) = fill {
+        app.run_or_alert("shape.format", json!({"id": id, "fill": c}));
+    }
+    let mut line = None;
+    ui.menu_button("Outline", |ui| {
+        if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "No Outline") {
+            line = Some(c);
+            ui.close();
+        }
+    });
+    if let Some(c) = line {
+        app.run_or_alert("shape.format", json!({"id": id, "line": c}));
+    }
+    let width = shape.format.line_width_pt.unwrap_or(0.75) as f32;
+    if let Some(w) = shape_slider(ui, egui::Id::unique(("shape_outline_width", id)), width, 0.0..=width.max(20.0), 0.1, "Outline width") {
+        app.run_or_alert("shape.format", json!({"id": id, "lineWidth": w}));
+    }
+    let mut shadow = shape.format.shadow.is_some();
+    if ui.checkbox(&mut shadow, "Shadow").changed() {
+        let value = if shadow { json!("#808080") } else { json!(false) };
+        app.run_or_alert("shape.format", json!({"id": id, "shadow": value}));
+    }
+    let draft = egui::Id::unique(("shape_size_draft", id));
+    let current = (shape.anchor.width, shape.anchor.height);
+    let (mut w, mut h) = ui.data_mut(|d| d.get_temp::<(f32, f32)>(draft)).unwrap_or(current);
+    let a = ui.add(egui::DragValue::new(&mut w).prefix("Width ").range(1.0..=current.0.max(4000.0)));
+    let b = ui.add(egui::DragValue::new(&mut h).prefix("Height ").range(0.0..=current.1.max(4000.0)));
+    if a.drag_stopped() || a.lost_focus() || b.drag_stopped() || b.lost_focus() {
+        ui.data_mut(|d| d.remove::<(f32, f32)>(draft));
+        if !crate::framework::escape_pressed(ui.ctx()) {
+            let mut params = serde_json::Map::new();
+            params.insert("kind".into(), json!("shape"));
+            params.insert("id".into(), json!(id));
+            if w != current.0 {
+                params.insert("width".into(), json!(w));
+            }
+            if h != current.1 {
+                params.insert("height".into(), json!(h));
+            }
+            if params.len() > 2 {
+                app.run_or_alert("object.move", Json::Object(params));
+            }
+        }
+    } else if a.dragged() || a.has_focus() || b.dragged() || b.has_focus() {
+        ui.data_mut(|d| d.insert_temp(draft, (w, h)));
+    } else {
+        ui.data_mut(|d| d.remove::<(f32, f32)>(draft));
+    }
+    if shape.kind != gridcraft_engine::model::ShapeKind::Ink {
+        let rotation = shape.rotation;
+        if let Some(r) = shape_slider(ui, egui::Id::unique(("shape_rotation", id)), rotation, 0.0..=rotation.max(359.0), 1.0, "Rotation") {
+            app.run_or_alert("object.move", json!({"kind": "shape", "id": id, "rotation": r}));
+        }
+    }
+    let has_text = !matches!(
+        shape.kind,
+        gridcraft_engine::model::ShapeKind::Line
+            | gridcraft_engine::model::ShapeKind::Arrow
+            | gridcraft_engine::model::ShapeKind::Ink
+            | gridcraft_engine::model::ShapeKind::Icon
+            | gridcraft_engine::model::ShapeKind::Equation
+    );
+    if !has_text {
+        return;
+    }
+    ui.separator();
+    ui.label(egui::RichText::new("Text").strong());
+    let mut text_fill = None;
+    ui.menu_button("Text Fill", |ui| {
+        if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "Automatic") {
+            text_fill = Some(c);
+            ui.close();
+        }
+    });
+    if let Some(c) = text_fill {
+        let fill = if c == "none" { "#000000".to_string() } else { c };
+        app.run_or_alert("wordArt.set", json!({"id": id, "fill": fill}));
+    }
+    let mut text_outline = None;
+    ui.menu_button("Text Outline", |ui| {
+        if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "No Outline") {
+            text_outline = Some(c);
+            ui.close();
+        }
+    });
+    if let Some(c) = text_outline {
+        let outline = if c == "none" { json!(false) } else { json!(c) };
+        app.run_or_alert("wordArt.set", json!({"id": id, "outline": outline}));
+    }
+    let mut text_shadow = shape.format.text_shadow.is_some();
+    if ui.checkbox(&mut text_shadow, "Text Shadow").changed() {
+        let value = if text_shadow { json!("#808080") } else { json!(false) };
+        app.run_or_alert("wordArt.set", json!({"id": id, "shadow": value}));
+    }
+    let size = shape.format.font_size.unwrap_or(14.0);
+    if let Some(sz) = shape_slider(ui, egui::Id::unique(("shape_text_size", id)), size, 4.0..=size.max(200.0), 1.0, "Text size") {
+        app.run_or_alert("wordArt.set", json!({"id": id, "fontSize": sz}));
+    }
+    let mut bold = shape.format.bold;
+    if ui.checkbox(&mut bold, "Bold").changed() {
+        app.run_or_alert("wordArt.set", json!({"id": id, "bold": bold}));
+    }
+    let mut italic = shape.format.italic;
+    if ui.checkbox(&mut italic, "Italic").changed() {
+        app.run_or_alert("wordArt.set", json!({"id": id, "italic": italic}));
+    }
+}
+
+/// A Format Shape slider that keeps a dragged value in temp storage and sends it once when the
+/// interaction ends, like `chart_slider`.
+fn shape_slider(ui: &mut Ui, draft: egui::Id, value: f32, range: std::ops::RangeInclusive<f32>, step: f64, label: &str) -> Option<f32> {
+    let mut current = ui.data_mut(|d| d.get_temp::<f32>(draft)).unwrap_or(value);
+    let r = ui.add(egui::Slider::new(&mut current, range).step_by(step).text(label));
+    if r.drag_stopped() || r.clicked() || r.lost_focus() {
+        ui.data_mut(|d| d.remove::<f32>(draft));
+        if crate::framework::escape_pressed(ui.ctx()) || (current - value).abs() < 1e-4 { None } else { Some(current) }
+    } else if r.dragged() || r.has_focus() {
+        ui.data_mut(|d| d.insert_temp(draft, current));
+        None
+    } else {
+        ui.data_mut(|d| d.remove::<f32>(draft));
         None
     }
 }

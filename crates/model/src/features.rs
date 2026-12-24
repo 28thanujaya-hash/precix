@@ -1436,6 +1436,8 @@ pub struct ShapeFormat {
     pub text_outline: Option<(Color, f32)>,
     /// Text drop shadow colour (`a:rPr/a:effectLst/a:outerShdw`); `None` is no shadow.
     pub text_shadow: Option<Color>,
+    /// Shape drop shadow colour (`a:spPr/a:effectLst/a:outerShdw`); `None` is no shadow.
+    pub shadow: Option<Color>,
     /// `None`: the shape's default (left for text boxes, centred for other shapes).
     pub align: Option<ShapeTextAlign>,
     /// `None`: the shape's default (top for text boxes, middle for other shapes).

@@ -355,6 +355,53 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             sp.format.stroke_width_pt().map(|width| width as f32 * (4.0 / 3.0) * geo.z)
         };
         let outline = Stroke::new(line_width.unwrap_or(1.0), line);
+        // Shape Effects › shadow: an offset copy of the shape's outline behind the shape.
+        if !matches!(sp.kind, ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation)
+            && let Some(shadow) = sp.format.shadow.and_then(|c| c.resolve(&wb.theme)).map(theme::color32)
+        {
+            let off = vec2(3.0 * geo.z, 3.0 * geo.z);
+            let sr = r.translate(off);
+            let stroke = Stroke::new(line_width.unwrap_or(1.0), shadow);
+            match sp.kind {
+                ShapeKind::Rectangle | ShapeKind::TextBox => p.rect_stroke(sr, 0.0, stroke, StrokeKind::Inside),
+                ShapeKind::RoundedRectangle => p.rect_stroke(sr, 10.0 * geo.z, stroke, StrokeKind::Inside),
+                ShapeKind::Ellipse => {
+                    let pts: Vec<Pos2> = (0..64)
+                        .map(|i| {
+                            let a = i as f32 / 64.0 * std::f32::consts::TAU;
+                            pos2(sr.center().x + sr.width() / 2.0 * a.cos(), sr.center().y + sr.height() / 2.0 * a.sin())
+                        })
+                        .collect();
+                    p.add(PathShape::convex_polygon(pts, Color32::TRANSPARENT, stroke));
+                }
+                ShapeKind::Triangle => {
+                    p.add(PathShape::convex_polygon(
+                        vec![pos2(sr.center().x, sr.top()), sr.right_bottom(), sr.left_bottom()],
+                        Color32::TRANSPARENT,
+                        stroke,
+                    ));
+                }
+                ShapeKind::Line | ShapeKind::Arrow => {
+                    p.line_segment([sr.left_top(), sr.right_bottom()], Stroke::new(line_width.unwrap_or(2.0), shadow));
+                    if sp.kind == ShapeKind::Arrow {
+                        let d = (sr.right_bottom() - sr.left_top()).normalized();
+                        let n = vec2(-d.y, d.x);
+                        let tip = sr.right_bottom();
+                        p.add(PathShape::convex_polygon(vec![tip, tip - d * 10.0 + n * 5.0, tip - d * 10.0 - n * 5.0], shadow, Stroke::NONE));
+                    }
+                }
+                ShapeKind::Ink => {
+                    let pt = gridcraft_engine::cmd::draw::ink_width(sp);
+                    let w = pt * geo.z;
+                    let all = gridcraft_engine::cmd::draw::ink_points(sp);
+                    let pts: Vec<Pos2> = all.iter().map(|q| pos2(sr.left() + q[0] * geo.z, sr.top() + q[1] * geo.z)).collect();
+                    if pts.len() >= 2 {
+                        p.add(PathShape::line(pts, PathStroke::new(w, ink_color(shadow, pt))));
+                    }
+                }
+                ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation => {}
+            }
+        }
         match sp.kind {
             // WordArt is only its text (no fill or outline of its own).
             ShapeKind::WordArt => {}

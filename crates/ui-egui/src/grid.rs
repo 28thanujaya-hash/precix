@@ -370,8 +370,10 @@ pub struct GridState {
     /// The open dropdown's entries, read once for the workbook, sheet and cell they came from, so
     /// an open list doesn't read its source again every frame.
     pub list_picker_items: Option<ListPickerItems>,
-    /// Open task pane: comments, watch, selection, formatChart.
+    /// Open task pane: comments, watch, selection, formatChart, formatShape.
     pub pane: Option<String>,
+    /// The Format Shape pane shows its text settings first (Format Text Effects).
+    pub format_shape_text: bool,
     /// The PivotTable Fields pane is turned off (PivotTable Analyze › Field List).
     pub pivot_pane_hidden: bool,
     /// Ink stroke being drawn (sheet points).

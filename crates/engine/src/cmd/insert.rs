@@ -29,7 +29,7 @@ use cond_format::{add_cf, clear_cf, insert_icon, manage_cf};
 use links::{comment, delete_comment, insert_link, open_link, reply_comment, resolve_comment, show_note};
 use objects::{
     alt_text, delete_object, insert_picture, insert_shape, insert_sparkline, move_object, picture_format, picture_in_cell, reset_picture,
-    set_anchor_mode, shape_set_kind, shape_set_text,
+    set_anchor_mode, shape_format, shape_set_kind, shape_set_text,
 };
 use table::{format_as_table, insert_table, table_convert, table_flag, table_rename, table_style, table_total_fn};
 pub fn specs() -> Vec<CommandSpec> {
@@ -169,6 +169,15 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, kind: rectangle|roundedRectangle|ellipse|triangle|line|arrow|textBox}",
             has_doc,
             shape_set_kind
+        ),
+        cmd!(
+            "shape.format",
+            "Format Shape",
+            [],
+            None,
+            "{id, shadow?: \"#RRGGBB\" | false, fill?: \"#RRGGBB\" | \"none\", line?: \"#RRGGBB\" | \"none\", lineWidth?: 0..1584 (pt)}",
+            has_doc,
+            shape_format
         ),
         cmd!("object.delete", "Delete Object", [], None, "{kind: chart|image|shape|slicer|equation|control, id}", has_doc, delete_object),
         cmd!(
@@ -482,6 +491,45 @@ mod tests {
         assert!(links::compiled());
         assert!(objects::compiled());
         assert!(table::compiled());
+    }
+
+    #[test]
+    fn shape_format_checks_values_and_undoes_in_one_step() {
+        let mut s = Session::new();
+        s.new_workbook();
+        let id = s.execute("insert.shape", json!({"kind": "rectangle"})).unwrap()["shape"].as_u64().unwrap() as u32;
+        let before = s.active().unwrap().wb.clone();
+        let history = s.execute("history.list", json!({})).unwrap();
+        let undo_len = |s: &mut Session| s.execute("history.list", json!({})).unwrap()["undo"].as_array().map(Vec::len).unwrap_or(0);
+        let before_undo = undo_len(&mut s);
+        for params in [
+            json!({"id": id, "shadow": true}),
+            json!({"id": id, "shadow": "blue"}),
+            json!({"id": id, "fill": "auto"}),
+            json!({"id": id, "fill": null}),
+            json!({"id": id, "line": 5}),
+            json!({"id": id, "lineWidth": "2"}),
+            json!({"id": id, "lineWidth": -1}),
+            json!({"id": id, "lineWidth": 2000}),
+            json!({"id": 999_999, "shadow": false}),
+        ] {
+            assert!(s.execute("shape.format", params.clone()).is_err(), "{params}");
+            assert_eq!(s.active().unwrap().wb, before, "a refused value changes nothing: {params}");
+            assert_eq!(s.execute("history.list", json!({})).unwrap(), history, "a refused value adds no undo step: {params}");
+        }
+        s.execute("shape.format", json!({"id": id, "fill": "#112233", "line": "#445566", "lineWidth": 2.5, "shadow": "#778899"})).unwrap();
+        let shape = s.active().unwrap().wb.active().unwrap().shapes.iter().find(|x| x.id == id).unwrap().clone();
+        assert_eq!(shape.fill, Color::rgb(0x11, 0x22, 0x33));
+        assert_eq!(shape.line, Color::rgb(0x44, 0x55, 0x66));
+        assert_eq!(shape.format.line_width_pt, Some(2.5));
+        assert_eq!(shape.format.shadow, Some(Color::rgb(0x77, 0x88, 0x99)));
+        assert_eq!(undo_len(&mut s), before_undo + 1, "the whole change is one undo step");
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(s.active().unwrap().wb, before, "one undo step reverts the whole change");
+        s.execute("shape.format", json!({"id": id, "fill": "none", "line": "none", "shadow": false})).unwrap();
+        let shape = s.active().unwrap().wb.active().unwrap().shapes.iter().find(|x| x.id == id).unwrap().clone();
+        assert!(shape.format.no_fill && shape.format.no_line);
+        assert_eq!(shape.format.shadow, None);
     }
 
     #[test]

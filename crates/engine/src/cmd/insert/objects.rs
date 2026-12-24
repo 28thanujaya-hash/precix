@@ -242,6 +242,61 @@ pub(super) fn shape_set_kind(s: &mut Session, p: &Json) -> Result<Json> {
     })
 }
 
+/// Shape Format › Shape Effects / Format Shape: a shape's fill, outline, line width and shadow.
+pub(super) fn shape_format(s: &mut Session, p: &Json) -> Result<Json> {
+    const CMD: &str = "shape.format";
+    let id = u32_param(p, "id").ok_or_else(|| bad(CMD, "missing `id`"))?;
+    let d = s.doc()?;
+    let sheet = d.wb.active_sheet();
+    let current = d.wb.active().and_then(|sh| sh.shapes.iter().find(|x| x.id == id)).cloned().ok_or_else(|| bad(CMD, "no such shape"))?;
+    let mut updated = current.clone();
+    if let Some(v) = p.get("shadow") {
+        updated.format.shadow = match v {
+            Json::Bool(false) => None,
+            Json::String(s) => Some(Color::from_hex(s).ok_or_else(|| bad(CMD, "`shadow` must be a hex colour or false"))?),
+            _ => return Err(bad(CMD, "`shadow` must be a hex colour or false")),
+        };
+    }
+    if let Some(v) = p.get("fill") {
+        match v {
+            Json::String(s) if s.eq_ignore_ascii_case("none") => {
+                updated.fill = Color::Auto;
+                updated.format.no_fill = true;
+            }
+            Json::String(s) => {
+                updated.fill = Color::from_hex(s).ok_or_else(|| bad(CMD, "`fill` must be a hex colour or \"none\""))?;
+                updated.format.no_fill = false;
+            }
+            _ => return Err(bad(CMD, "`fill` must be a hex colour or \"none\"")),
+        }
+    }
+    if let Some(v) = p.get("line") {
+        match v {
+            Json::String(s) if s.eq_ignore_ascii_case("none") => updated.format.no_line = true,
+            Json::String(s) => {
+                updated.line = Color::from_hex(s).ok_or_else(|| bad(CMD, "`line` must be a hex colour or \"none\""))?;
+                updated.format.no_line = false;
+            }
+            _ => return Err(bad(CMD, "`line` must be a hex colour or \"none\"")),
+        }
+    }
+    if let Some(v) = p.get("lineWidth") {
+        let w = v.as_f64().filter(|n| n.is_finite()).ok_or_else(|| bad(CMD, "`lineWidth` must be a number of points"))?;
+        if !(0.0..=1584.0).contains(&w) {
+            return Err(bad(CMD, "`lineWidth` must be between 0 and 1584 points"));
+        }
+        updated.format.line_width_pt = Some(w);
+    }
+    if updated == current {
+        return ok();
+    }
+    edit(s, |cx| {
+        let shape = cx.sheet_mut(sheet)?.shapes.iter_mut().find(|x| x.id == id).ok_or_else(|| bad(CMD, "no such shape"))?;
+        *shape = updated;
+        Ok(json!({"shape": id}))
+    })
+}
+
 pub(super) fn insert_shape(s: &mut Session, p: &Json) -> Result<Json> {
     let kind = str_param(p, "kind").and_then(shape_kind).unwrap_or(ShapeKind::Rectangle);
     let d = s.doc()?;

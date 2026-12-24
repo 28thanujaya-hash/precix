@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::controls::{act, menu_items, sep, theme_colors};
 use super::{Icon, SheetApp, Ui, big_button};
-use gridcraft_engine::model::{ImageFormat, ObjKind};
+use gridcraft_engine::model::{ImageFormat, ObjKind, ShapeKind};
 
 fn go(app: &mut SheetApp, ui: &mut Ui, icon: Icon, label: &str, id: &str, params: Value) {
     if big_button(ui, icon, label, label, false).clicked() {
@@ -438,6 +438,43 @@ pub(super) fn shape_format(app: &mut SheetApp, ui: &mut Ui) {
         edit_shape(app, ui);
     }
     text_styles(app, ui);
+    shape_effects_buttons(app, ui);
+}
+
+/// Shape Effects, Format Object and Format Text Effects of the selected shape.
+fn shape_effects_buttons(app: &mut SheetApp, ui: &mut Ui) {
+    let selected = app.selected_object.filter(|o| o.kind == ObjKind::Shape);
+    let kind = selected.and_then(|o| app.session.active().and_then(|d| d.wb.active()?.shapes.iter().find(|s| s.id == o.id).map(|s| s.kind)));
+    ui.add_enabled_ui(selected.is_some(), |ui| {
+        let button = big_button(ui, Icon::Shapes, "Shape\nEffects", "Shape Effects", true);
+        egui::Popup::menu(&button).show(|ui| {
+            for (label, shadow) in [
+                ("No Shadow", json!(false)),
+                ("Gray Shadow", json!("#808080")),
+                ("Blue Shadow", json!("#5B9BD5")),
+                ("Orange Shadow", json!("#ED7D31")),
+            ] {
+                if ui.button(app.ui.language.tr(label)).clicked() {
+                    ui.close();
+                    act(app, "shape.format", json!({"id": selected.map(|o| o.id), "shadow": shadow}));
+                }
+            }
+        });
+        if big_button(ui, Icon::Settings, "Format\nObject", "Format Shape pane", false).clicked() {
+            app.grid.format_shape_text = false;
+            app.grid.pane = Some("formatShape".into());
+        }
+    });
+    ui.add_enabled_ui(kind.is_some_and(can_hold_text), |ui| {
+        if big_button(ui, Icon::Settings, "Format Text\nEffects", "Format Shape pane", false).clicked() {
+            app.grid.format_shape_text = true;
+            app.grid.pane = Some("formatShape".into());
+        }
+    });
+}
+
+fn can_hold_text(kind: ShapeKind) -> bool {
+    !matches!(kind, ShapeKind::Line | ShapeKind::Arrow | ShapeKind::Ink | ShapeKind::Icon | ShapeKind::Equation)
 }
 
 pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
@@ -607,10 +644,9 @@ fn picture_format_of(app: &SheetApp, id: u32) -> ImageFormat {
 
 /// Text Fill, Text Outline, Text Effects and Text Styles of the selected shape's words.
 fn text_styles(app: &mut SheetApp, ui: &mut Ui) {
-    use gridcraft_engine::model::ShapeKind as K;
     let id = app.selected_object.filter(|o| o.kind == ObjKind::Shape).map(|o| o.id);
     let kind = app.session.active().and_then(|d| d.wb.active()?.shapes.iter().find(|s| Some(s.id) == id).map(|s| s.kind));
-    let has_text = kind.is_some_and(|k| !matches!(k, K::Line | K::Arrow | K::Ink | K::Icon | K::Equation));
+    let has_text = kind.is_some_and(can_hold_text);
     ui.add_enabled_ui(has_text, |ui| {
         for (label, key, tip) in [("Text\nFill", "fill", "Colour of the words"), ("Text\nOutline", "outline", "Line around the letters")] {
             let button = big_button(ui, if key == "fill" { Icon::Fill } else { Icon::Pen }, label, tip, true);
@@ -712,15 +748,9 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
             (Icon::Fill, "Text\nStyles"),
             (Icon::Note, "Alt\nText"),
         ],
-        "Shape Format" => &[
-            (Icon::Group, "Group"),
-            (Icon::Shapes, "Shape\nEffects"),
-            (Icon::Pen, "Edit\nPoints"),
-            (Icon::Settings, "Format\nObject"),
-            (Icon::Settings, "Format Text\nEffects"),
-            (Icon::Picture, "Compress\nPictures"),
-            (Icon::Picture, "Remove\nBackground"),
-        ],
+        "Shape Format" => {
+            &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Compress\nPictures"), (Icon::Picture, "Remove\nBackground")]
+        }
         "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],
         "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
         _ => &[],

@@ -315,6 +315,12 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
         let (dx, dy) = (px - cx, py - cy);
         [cx + dx * cs - dy * sn, cy + dx * sn + dy * cs]
     };
+    let off = 3.0 * b.k;
+    let shadow = if matches!(shp.kind, ShapeKind::WordArt | ShapeKind::Icon | ShapeKind::Equation) {
+        None
+    } else {
+        shp.format.shadow.and_then(|c| rgb_of(c, wb)).map(|c| (c, line_width.unwrap_or(0.75 * b.k).max(0.25)))
+    };
     match shp.kind {
         ShapeKind::Ellipse => {
             let pts: Vec<[f32; 2]> = (0..72)
@@ -323,10 +329,23 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
                     turn([x + w / 2.0 + w / 2.0 * a.cos(), y + h / 2.0 + h / 2.0 * a.sin()])
                 })
                 .collect();
+            if let Some(sl) = shadow {
+                let spts: Vec<[f32; 2]> = (0..72)
+                    .map(|i| {
+                        let a = i as f32 / 72.0 * std::f32::consts::TAU;
+                        turn([x + off + w / 2.0 + w / 2.0 * a.cos(), y + off + h / 2.0 + h / 2.0 * a.sin()])
+                    })
+                    .collect();
+                pg.polygon(&spts, None, Some(sl));
+            }
             pg.polygon(&pts, fill, line);
         }
         ShapeKind::Triangle => {
             let pts = [[x + w / 2.0, y], [x + w, y + h], [x, y + h]].map(turn);
+            if let Some(sl) = shadow {
+                let spts = [[x + off + w / 2.0, y + off], [x + off + w, y + off + h], [x + off, y + off + h]].map(turn);
+                pg.polygon(&spts, None, Some(sl));
+            }
             pg.polygon(&pts, fill, line);
         }
         ShapeKind::Line | ShapeKind::Arrow if shp.format.no_line => {}
@@ -334,6 +353,17 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
             let c = line.map(|l| l.0).or(fill).unwrap_or([0, 0, 0]);
             let [x0, y0] = turn([x, y]);
             let [x1, y1] = turn([x + w, y + h]);
+            if let Some(sl) = shadow {
+                let [sx0, sy0] = turn([x + off, y + off]);
+                let [sx1, sy1] = turn([x + off + w, y + off + h]);
+                pg.stroke_line(sx0, sy0, sx1, sy1, sl.1, sl.0);
+                if shp.kind == ShapeKind::Arrow {
+                    let ang = h.atan2(w);
+                    let al = 8.0 * b.k;
+                    let p = |da: f32| turn([x + off + w - al * (ang + da).cos(), y + off + h - al * (ang + da).sin()]);
+                    pg.polygon(&[[sx1, sy1], p(0.4), p(-0.4)], Some(sl.0), None);
+                }
+            }
             pg.stroke_line(x0, y0, x1, y1, line_width.unwrap_or(b.k).max(0.3), c);
             if shp.kind == ShapeKind::Arrow {
                 let ang = h.atan2(w);
@@ -344,6 +374,10 @@ fn draw_shape(pg: &mut Page, wb: &Workbook, shp: &gridcraft_model::Shape, b: &Bl
         }
         _ => {
             let pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(turn);
+            if let Some(sl) = shadow {
+                let spts = [[x + off, y + off], [x + off + w, y + off], [x + off + w, y + off + h], [x + off, y + off + h]].map(turn);
+                pg.polygon(&spts, None, Some(sl));
+            }
             pg.polygon(&pts, fill, line);
         }
     }

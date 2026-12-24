@@ -364,6 +364,7 @@ fn read_shape(obj: &El, anchor: Anchor, theme: Option<&OutlineTheme>) -> Option<
     format.no_fill = sp.child("noFill").is_some();
     format.no_line = outline.no_line;
     format.line_width_pt = outline.width_pt;
+    format.shadow = sp.child("effectLst").and_then(|e| e.child("outerShdw")).and_then(dml_color);
     let rotation = sp
         .child("xfrm")
         .and_then(|x| x.attr("rot"))
@@ -857,6 +858,12 @@ fn write_plain_shape(s: &mut String, sh: &Shape, id: usize, theme: &Theme) {
             s.push_str("<a:tailEnd type=\"triangle\"/>");
         }
         s.push_str("</a:ln>");
+    }
+    if let Some(c) = sh.format.shadow.as_ref().and_then(|c| srgb(c, theme)) {
+        let _ = write!(
+            s,
+            "<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">{c}</a:outerShdw></a:effectLst>"
+        );
     }
     s.push_str("</xdr:spPr>");
     // A WordArt with no text still writes its body, which carries the WordArt marker.
