@@ -327,7 +327,18 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
     let mut done = |start: egui::layers::ShapeIdx, rect: Rect| painted.push(PaintedObject { shapes: start.0..p.add(egui::Shape::Noop).0, rect });
     // The grid paints the active workbook: its pictures are cached under it.
     let doc = app.session.active().map_or(0, |d| d.uid);
+    let replay = app.ink_replay;
+    let now = p.ctx().input(|i| i.time);
+    let ink_count = sh.shapes.iter().filter(|sp| sp.kind == ShapeKind::Ink).count();
+    let mut ink_index = 0usize;
     for sp in sh.shapes.iter().filter(|sp| !(app.ui.hide_ink && sp.kind == ShapeKind::Ink)) {
+        let stroke_index = if sp.kind == ShapeKind::Ink {
+            let index = ink_index;
+            ink_index += 1;
+            Some(index)
+        } else {
+            None
+        };
         let r = anchor_rect(geo, sh, &sp.anchor);
         if !r.intersects(p.clip_rect()) {
             continue;
@@ -370,8 +381,15 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             ShapeKind::Ink => {
                 let pt = gridcraft_engine::cmd::draw::ink_width(sp);
                 let w = pt * geo.z;
-                let pts: Vec<Pos2> =
-                    gridcraft_engine::cmd::draw::ink_points(sp).iter().map(|q| pos2(r.left() + q[0] * geo.z, r.top() + q[1] * geo.z)).collect();
+                let all = gridcraft_engine::cmd::draw::ink_points(sp);
+                let shown = match replay {
+                    Some(replay) => {
+                        let progress = crate::ink_replay::stroke_progress(replay, now, stroke_index.unwrap_or(0), ink_count);
+                        crate::ink_replay::partial_points(&all, progress)
+                    }
+                    None => all,
+                };
+                let pts: Vec<Pos2> = shown.iter().map(|q| pos2(r.left() + q[0] * geo.z, r.top() + q[1] * geo.z)).collect();
                 if pts.len() >= 2 {
                     let col = ink_color(line, pt);
                     p.add(PathShape::line(pts, PathStroke::new(w, col)));

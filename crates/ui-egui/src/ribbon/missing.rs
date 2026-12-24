@@ -274,6 +274,19 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
         }
     });
     dialog(app, ui, Icon::Search, "Ink\nHelp", "inkHelp", json!({}));
+    let has_ink = app
+        .session
+        .active()
+        .and_then(|d| d.wb.active())
+        .is_some_and(|sh| sh.shapes.iter().any(|s| s.kind == gridcraft_engine::model::ShapeKind::Ink));
+    let can_replay = !app.ui.hide_ink && has_ink;
+    let now = ui.input(|i| i.time);
+    ui.add_enabled_ui(can_replay, |ui| {
+        if big_button(ui, Icon::Pen, "Ink\nReplay", "Plays back the ink strokes on this sheet", false).clicked() {
+            let replay = crate::ink_replay::Replay::start(app, now);
+            app.ink_replay = replay;
+        }
+    });
 }
 
 pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
@@ -570,7 +583,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
     match tab {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
         "Insert" => &[(Icon::Checkbox, "Forms")],
-        "Draw" => &[(Icon::Shapes, "Lasso\nSelect"), (Icon::Pen, "Action\nPen"), (Icon::Pen, "Ink\nReplay"), (Icon::Function, "Ink to\nMath")],
+        "Draw" => &[(Icon::Shapes, "Lasso\nSelect"), (Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
         "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Picture, "Background..."), (Icon::Group, "Group")],
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[

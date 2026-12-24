@@ -47,6 +47,7 @@ pub mod function_library;
 pub mod grid;
 pub mod i18n;
 pub mod icons;
+mod ink_replay;
 pub mod keymap;
 pub mod keytips;
 pub mod macro_editor;
@@ -326,6 +327,8 @@ pub struct SheetApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agent_seen_draft: Option<String>,
     pub grid: grid::GridState,
+    /// Draw › Ink Replay: the screen-only ink playback, if one is running.
+    pub(crate) ink_replay: Option<ink_replay::Replay>,
     pub(crate) tab_strip_ratio_request: Option<tabs::TabStripRatioRequest>,
     pub perf: Perf,
     pub fonts_ready: bool,

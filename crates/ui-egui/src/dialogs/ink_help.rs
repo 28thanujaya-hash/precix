@@ -14,6 +14,7 @@ pub(super) fn ink_help(ui: &mut egui::Ui) {
             "Undo and Repeat",
             "Can't Undo undoes the last change. Can't Repeat does again the last change you undid, and is grey when there is nothing to redo.",
         ),
+        ("Ink Replay", "Plays back the ink strokes on the active sheet one after another."),
     ] {
         ui.label(egui::RichText::new(lang.tr(heading)).strong());
         ui.add(egui::Label::new(lang.tr(text)).wrap());
