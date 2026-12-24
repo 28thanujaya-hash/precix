@@ -1,4 +1,4 @@
-use super::controls::{control_keytip, sep};
+use super::controls::{control_keytip, run_button, sep};
 use super::{Icon, SheetApp, Ui, big_button, json};
 use crate::theme::Tokens;
 use crate::widgets::{big_split_button, small_button, small_toggle_button};
@@ -10,6 +10,10 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
     if big_button(ui, Icon::Script, "Macros", "Macros and scripts in this workbook (Alt+F8)", false).clicked() {
         app.open_dialog("macros", json!({}));
     }
+    if big_button(ui, Icon::Script, "New\nScript", "Write a new script step by step", false).clicked() {
+        app.open_dialog("macroEditor", json!({}));
+    }
+    run_button(app, ui, Icon::Script, "View\nScripts", "view.macros");
     let recording = app.session.is_recording();
     ui.vertical(|ui| {
         let (label, tip) =

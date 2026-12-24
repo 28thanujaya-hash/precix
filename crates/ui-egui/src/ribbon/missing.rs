@@ -904,7 +904,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Data" => &[(Icon::Picture, "From\nPicture"), (Icon::Sheet, "Workbook\nLinks"), (Icon::Note, "Convert to\nLinked Data")],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
         "View" => &[(Icon::Book, "Switch\nSheet View"), (Icon::Book, "Keep"), (Icon::Minus, "Exit")],
-        "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
+        "Automate" => &[(Icon::Script, "Office\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Format" => &[(Icon::Group, "Group")],
         "Shape Format" => &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Remove\nBackground")],
