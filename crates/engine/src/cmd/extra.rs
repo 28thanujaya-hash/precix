@@ -109,7 +109,15 @@ pub fn specs() -> Vec<CommandSpec> {
             has_doc,
             shape_fill
         ),
-        cmd!("chart.shapeOutline", "Shape Outline", ["Format", "Shape Styles"], None, "{kind: shape, id?, color: hex}", has_doc, shape_outline),
+        cmd!(
+            "chart.shapeOutline",
+            "Shape Outline",
+            ["Format", "Shape Styles"],
+            None,
+            "{kind: shape|chart, id?, color: hex|\"none\", width?: pt}",
+            has_doc,
+            shape_outline
+        ),
         // Arrange
         cmd!(
             "arrange.bringForward",

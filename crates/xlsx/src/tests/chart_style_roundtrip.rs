@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use gridcraft_core::CellRef;
-use gridcraft_model::{Anchor, Chart, ChartKind, LegendPos, Series, Sheet, Workbook};
+use gridcraft_model::{Anchor, Chart, ChartKind, ChartLook, Color, LegendPos, Series, Sheet, Workbook};
 
 use crate::{read_xlsx, write_xlsx};
 
@@ -190,4 +190,58 @@ fn later_alternate_content_wrapper_provides_fallback_style() {
     </c:chartSpace>"#;
     let chart = read_chart(&parse(xml.as_bytes()).unwrap()).unwrap().0;
     assert_eq!(chart.style, 9);
+}
+
+#[test]
+fn chart_look_and_alt_text_survive_xlsx_save_and_open() {
+    let template: Chart = crate::chart::read_chart(
+        &crate::xml::parse(
+            concat!(
+                r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">"#,
+                "<c:chart><c:plotArea><c:barChart>",
+                r#"<c:barDir val="col"/><c:grouping val="clustered"/>"#,
+                r#"<c:ser><c:idx val="0"/><c:order val="0"/></c:ser>"#,
+                "</c:barChart></c:plotArea></c:chart></c:chartSpace>",
+            )
+            .as_bytes(),
+        )
+        .unwrap(),
+    )
+    .unwrap()
+    .0;
+    let look = ChartLook {
+        alt_text: "Sales overview".into(),
+        outline_color: Some(Color::from_hex("#112233").unwrap()),
+        outline_width_pt: Some(3.0),
+        shadow_color: Some(Color::from_hex("#808080").unwrap()),
+        text_color: Some(Color::from_hex("#000000").unwrap()),
+        text_outline_color: Some(Color::from_hex("#445566").unwrap()),
+        text_shadow_color: Some(Color::from_hex("#5B9BD5").unwrap()),
+        text_bold: true,
+        text_size_pt: Some(18.0),
+    };
+    let mut wb = Workbook::default();
+    let mut sheet = Sheet::new("Data");
+    let mut chart = template;
+    chart.id = 1;
+    chart.kind = ChartKind::ColumnClustered;
+    chart.anchor = Anchor { cell: CellRef::new(0, 3), width: 480.0, height: 300.0, ..Anchor::default() };
+    chart.title = Some("Look roundtrip".into());
+    chart.series =
+        vec![Series { name: Some("Series 1".into()), categories: Some(r#"{"A","B","C"}"#.into()), values: "{10,20,30}".into(), ..Series::default() }];
+    chart.look = look.clone();
+    sheet.charts.push(chart);
+    wb.sheets = vec![Arc::new(sheet)];
+
+    let chart_xml = crate::chart::write_chart(&wb, 0, &wb.sheets[0].charts[0], "Book.xlsx");
+    assert!(chart_xml.contains("<c:spPr>") && chart_xml.contains("<a:outerShdw"), "{chart_xml}");
+    assert!(chart_xml.contains("<c:txPr>") && chart_xml.contains("b=\"1\""), "{chart_xml}");
+    let sheet = wb.sheets[0].as_ref();
+    let drawing = crate::drawing::write_drawing(sheet, &wb.theme, &[crate::drawing::Obj::Chart(&sheet.charts[0], "rId1".into())]);
+    assert!(drawing.contains("descr=\"Sales overview\""), "{drawing}");
+
+    let bytes = write_xlsx(&wb).unwrap();
+    let (reloaded, _) = read_xlsx(&bytes).unwrap();
+    assert_eq!(reloaded.sheets[0].charts.len(), 1);
+    assert_eq!(reloaded.sheets[0].charts[0].look, look);
 }

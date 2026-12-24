@@ -41,6 +41,18 @@ pub(super) fn shape_fill(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 pub(super) fn shape_outline(s: &mut Session, p: &Json) -> Result<Json> {
+    if str_param(p, "kind") == Some("chart") {
+        let id = p.get("id").cloned().ok_or_else(|| bad("chart.shapeOutline", "missing `id`"))?;
+        let mut params = json!({"chart": id});
+        if let Some(v) = p.get("color") {
+            params["outline"] = v.clone();
+        }
+        if let Some(v) = p.get("width").or_else(|| p.get("outlineWidth")) {
+            params["outlineWidth"] = v.clone();
+        }
+        s.execute("chart.set", params)?;
+        return Ok(Json::Null);
+    }
     let color = str_param(p, "color").and_then(Color::from_hex).unwrap_or_default();
     with_shape(s, p, |sh| {
         sh.line = color;

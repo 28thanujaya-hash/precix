@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::f32::consts::{PI, TAU};
 
-use gridcraft_model::{Chart, ChartKind, LineDash, QuartileMethod, Theme, TrendlineKind};
+use gridcraft_model::{Chart, ChartKind, Color, LineDash, QuartileMethod, Theme, TrendlineKind};
 
 use crate::axis::{Fmt, Scale, clean, nice_scale};
 use crate::resolve::{MAX_POINTS, MAX_SERIES, MAX_TRENDLINES, points_per_series, series_color};
@@ -57,6 +57,11 @@ pub(crate) const MAX_WEDGES: usize = 2_048;
 struct Ctx<'a> {
     out: Vec<Prim>,
     m: &'a dyn Measure,
+    text_color: Option<Rgba>,
+    text_outline: Option<Rgba>,
+    text_shadow: Option<Rgba>,
+    text_bold: bool,
+    text_size: Option<f32>,
 }
 
 #[cfg(test)]
@@ -65,7 +70,7 @@ mod perf_tests;
 
 impl Ctx<'_> {
     fn tw(&self, s: &str, size: f32) -> f32 {
-        let w = self.m.text_width(s, size, false);
+        let w = self.m.text_width(s, self.text_size.unwrap_or(size), self.text_bold);
         if w.is_finite() { w.max(0.0) } else { 0.0 }
     }
     /// `s` shortened with an ellipsis to fit `maxw`; empty when not even one character fits.
@@ -78,6 +83,7 @@ impl Ctx<'_> {
     /// A label with a line break is not monotone (the ellipsis moves to a new line and the widest
     /// line can get shorter), so it takes the linear scan, longest prefix first.
     fn fit(&self, s: &str, size: f32, maxw: f32) -> String {
+        let size = self.text_size.unwrap_or(size);
         if self.tw(s, size) <= maxw {
             return s.to_string();
         }
@@ -107,11 +113,30 @@ impl Ctx<'_> {
         }
         if lo == 0 { String::new() } else { format!("{}…", s.get(..starts.get(lo).copied().unwrap_or(s.len())).unwrap_or("")) }
     }
-    fn text(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, (align, valign): (HAlign, VAlign)) {
+    fn text(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, align: (HAlign, VAlign)) {
+        self.draw_text(x, y, s, size, color, align, 0.0);
+    }
+    fn text_rotated(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, align: (HAlign, VAlign), rotation: f32) {
+        self.draw_text(x, y, s, size, color, align, rotation);
+    }
+    fn draw_text(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, (align, valign): (HAlign, VAlign), rotation: f32) {
         if s.is_empty() {
             return;
         }
-        self.out.push(Prim::Text { x, y, text: s.to_string(), size, color, bold: false, align, valign, rotation: 0.0 });
+        let size = self.text_size.unwrap_or(size);
+        let color = self.text_color.unwrap_or(color);
+        let bold = self.text_bold;
+        if let Some(shadow) = self.text_shadow {
+            let d = (size * 0.08).clamp(1.0, 4.0);
+            self.out.push(Prim::Text { x: x + d, y: y + d, text: s.to_string(), size, color: shadow, bold, align, valign, rotation });
+        }
+        if let Some(outline) = self.text_outline {
+            let d = (size * 0.05).clamp(0.6, 3.0);
+            for (dx, dy) in [(-1.0, -1.0), (0.0, -1.0), (1.0, -1.0), (-1.0, 0.0), (1.0, 0.0), (-1.0, 1.0), (0.0, 1.0), (1.0, 1.0)] {
+                self.out.push(Prim::Text { x: x + dx * d, y: y + dy * d, text: s.to_string(), size, color: outline, bold, align, valign, rotation });
+            }
+        }
+        self.out.push(Prim::Text { x, y, text: s.to_string(), size, color, bold, align, valign, rotation });
     }
     fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, fill: Rgba, stroke: Option<(Rgba, f32)>) {
         self.out.push(Prim::Rect { x, y, w, h, fill: Some(fill), stroke, radius: 0.0 });
@@ -227,14 +252,43 @@ pub fn render_with_labels(chart: &Chart, data: &ChartData, w: f32, h: f32, m: &d
         return vec![];
     }
     let data = sanitized(data);
-    let mut ctx = Ctx { out: Vec::new(), m };
-    ctx.out.push(Prim::Rect { x: 0.0, y: 0.0, w, h, fill: Some(WHITE), stroke: Some((GRID, 1.0)), radius: 0.0 });
-    let pad = (w.min(h) * 0.04).clamp(2.0, 10.0);
-    let mut area = Bx { x: pad, y: pad, w: w - 2.0 * pad, h: h - 2.0 * pad };
+    let look_color = |c: Option<Color>| -> Option<Rgba> {
+        match c? {
+            Color::Auto => None,
+            Color::Rgb(v) => Some([(v >> 16) as u8, (v >> 8) as u8, v as u8, 0xFF]),
+            other => other.resolve(&Theme::default()).map(|[r, g, b]| [r, g, b, 0xFF]),
+        }
+    };
+    let mut ctx = Ctx {
+        out: Vec::new(),
+        m,
+        text_color: look_color(chart.look.text_color),
+        text_outline: look_color(chart.look.text_outline_color),
+        text_shadow: look_color(chart.look.text_shadow_color),
+        text_bold: chart.look.text_bold,
+        text_size: chart.look.text_size_pt.filter(|s| s.is_finite() && *s > 0.0),
+    };
+    let shadow = look_color(chart.look.shadow_color);
+    let off = if shadow.is_some() { 3.0 } else { 0.0 };
+    let (bw, bh) = ((w - off).max(1.0), (h - off).max(1.0));
+    if let Some(s) = shadow {
+        ctx.out.push(Prim::Rect { x: off, y: off, w: bw, h: bh, fill: Some(s), stroke: None, radius: 0.0 });
+    }
+    let no_outline = chart.look.outline_color == Some(Color::Auto) || chart.look.outline_width_pt == Some(0.0);
+    let stroke = if no_outline {
+        None
+    } else {
+        let color = look_color(chart.look.outline_color).unwrap_or(GRID);
+        let width = chart.look.outline_width_pt.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(1.0);
+        Some((color, width))
+    };
+    ctx.out.push(Prim::Rect { x: 0.0, y: 0.0, w: bw, h: bh, fill: Some(WHITE), stroke, radius: 0.0 });
+    let pad = (bw.min(bh) * 0.04).clamp(2.0, 10.0);
+    let mut area = Bx { x: pad, y: pad, w: bw - 2.0 * pad, h: bh - 2.0 * pad };
     if let Some(t) = chart_title(chart, &data) {
-        let size = TITLE_SIZE.min(h * 0.12).max(4.0);
+        let size = TITLE_SIZE.min(bh * 0.12).max(4.0);
         let t = ctx.fit(&t, size, area.w);
-        ctx.text(w / 2.0, area.y, &t, size, TEXT, (HAlign::Center, VAlign::Top));
+        ctx.text(bw / 2.0, area.y, &t, size, TEXT, (HAlign::Center, VAlign::Top));
         let used = size * 1.3 + 4.0;
         area.y += used;
         area.h -= used;
@@ -348,7 +402,7 @@ pub(crate) fn finalize(prims: Vec<Prim>, w: f32, h: f32) -> Vec<Prim> {
                 if !(fin(x) && fin(y) && fin(size) && fin(rotation)) || text.is_empty() {
                     return None;
                 }
-                Some(Prim::Text { x: cx(x), y: cy(y), text, size: size.clamp(1.0, 200.0), color, bold, align, valign, rotation })
+                Some(Prim::Text { x: cx(x), y: cy(y), text, size: size.clamp(1.0, 400.0), color, bold, align, valign, rotation })
             }
         })
         .collect()

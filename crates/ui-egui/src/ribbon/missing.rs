@@ -423,6 +423,7 @@ fn chart_styles(app: &mut SheetApp, ui: &mut Ui, label: &str) {
 pub(super) fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     size_group(app, ui);
+    chart_look_buttons(app, ui);
     chart_styles(app, ui, "Shape\nStyles");
     shapes_gallery(app, ui);
     if big_button(ui, Icon::Settings, "Format\nObject", "Format Chart pane", false).clicked() {
@@ -432,6 +433,117 @@ pub(super) fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
         && big_button(ui, Icon::Chart, "Reset to\nMatch Style", "Reset to Match Style", false).clicked()
     {
         act(app, "chart.set", json!({"chart": id, "style": 2}));
+    }
+}
+
+/// Alt Text, Shape Outline, Shape Effects and the chart text buttons on the Format tab. Every one
+/// is grey unless a chart is selected.
+fn chart_look_buttons(app: &mut SheetApp, ui: &mut Ui) {
+    let id = app.selected_chart();
+    ui.add_enabled_ui(id.is_some(), |ui| {
+        dialog(app, ui, Icon::Note, "Alt\nText", "altText", json!({}));
+
+        let outline = big_button(ui, Icon::Fill, "Shape\nOutline", "Shape Outline", true);
+        if let Some(id) = id {
+            egui::Popup::menu(&outline).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                if let Some(color) = crate::widgets::color_palette(ui, &theme_colors(app), "No Outline") {
+                    let value = if color == "none" { json!("none") } else { json!(color) };
+                    act(app, "chart.set", json!({"chart": id, "outline": value}));
+                    ui.close();
+                }
+                ui.separator();
+                for width in [0.75f32, 1.5, 3.0, 6.0] {
+                    let label = format!("{width} pt");
+                    if ui.button(app.ui.language.tr(&label)).clicked() {
+                        act(app, "chart.set", json!({"chart": id, "outlineWidth": width}));
+                        ui.close();
+                    }
+                }
+            });
+        }
+
+        let effects = big_button(ui, Icon::Shapes, "Shape\nEffects", "Shape Effects", true);
+        if let Some(id) = id {
+            egui::Popup::menu(&effects).show(|ui| {
+                for (label, shadow) in [
+                    ("No Shadow", json!(false)),
+                    ("Gray Shadow", json!("#808080")),
+                    ("Blue Shadow", json!("#5B9BD5")),
+                    ("Orange Shadow", json!("#ED7D31")),
+                ] {
+                    if ui.button(app.ui.language.tr(label)).clicked() {
+                        ui.close();
+                        act(app, "chart.set", json!({"chart": id, "shadow": shadow}));
+                    }
+                }
+            });
+        }
+
+        chart_color_button(app, ui, id, Icon::Fill, "Text\nFill", "Colour of the chart text", "textColor", "Automatic");
+        chart_color_button(app, ui, id, Icon::Pen, "Text\nOutline", "Line around the chart text", "textOutline", "No Outline");
+
+        let text_effects = big_button(ui, Icon::Settings, "Text\nEffects", "Shadow behind the chart text", true);
+        if let Some(id) = id {
+            egui::Popup::menu(&text_effects).show(|ui| {
+                for (label, shadow) in [
+                    ("No Shadow", json!(false)),
+                    ("Gray Shadow", json!("#808080")),
+                    ("Blue Shadow", json!("#5B9BD5")),
+                    ("Orange Shadow", json!("#ED7D31")),
+                ] {
+                    if ui.button(app.ui.language.tr(label)).clicked() {
+                        ui.close();
+                        act(app, "chart.set", json!({"chart": id, "textShadow": shadow}));
+                    }
+                }
+            });
+        }
+
+        let styles = big_button(ui, Icon::Fill, "Text\nStyles", "Ready-made looks for the chart text", true);
+        if let Some(id) = id {
+            egui::Popup::menu(&styles).show(|ui| {
+                for (label, color, bold) in [
+                    ("Default", json!("none"), false),
+                    ("Bold Black", json!("#000000"), true),
+                    ("Bold Blue", json!("#5B9BD5"), true),
+                    ("Bold Orange", json!("#ED7D31"), true),
+                ] {
+                    if ui.button(app.ui.language.tr(label)).clicked() {
+                        ui.close();
+                        let mut params = json!({
+                            "chart": id,
+                            "textColor": color,
+                            "textOutline": false,
+                            "textShadow": false,
+                            "textBold": bold,
+                        });
+                        if label == "Default" {
+                            params["textSize"] = Value::Null;
+                        }
+                        act(app, "chart.set", params);
+                    }
+                }
+            });
+        }
+
+        if big_button(ui, Icon::Settings, "Format Text\nEffects", "Format Chart pane", false).clicked() {
+            app.grid.pane = Some("formatChart".into());
+        }
+    });
+}
+
+fn chart_color_button(app: &mut SheetApp, ui: &mut Ui, id: Option<u32>, icon: Icon, label: &str, tip: &str, key: &str, none_label: &str) {
+    let button = big_button(ui, icon, label, tip, true);
+    if let Some(id) = id {
+        egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            if let Some(color) = crate::widgets::color_palette(ui, &theme_colors(app), none_label) {
+                let value = if color == "none" { json!("none") } else { json!(color) };
+                let mut params = json!({"chart": id});
+                params[key] = value;
+                act(app, "chart.set", params);
+                ui.close();
+            }
+        });
     }
 }
 
@@ -745,17 +857,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Automate" => &[(Icon::Script, "New\nScript"), (Icon::Script, "Office\nScripts"), (Icon::Script, "View\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Table Design" => &[(Icon::Redo, "Refresh")],
-        "Format" => &[
-            (Icon::Fill, "Shape\nOutline"),
-            (Icon::Settings, "Format Text\nEffects"),
-            (Icon::Group, "Group"),
-            (Icon::Shapes, "Shape\nEffects"),
-            (Icon::Fill, "Text\nFill"),
-            (Icon::Pen, "Text\nOutline"),
-            (Icon::Settings, "Text\nEffects"),
-            (Icon::Fill, "Text\nStyles"),
-            (Icon::Note, "Alt\nText"),
-        ],
+        "Format" => &[(Icon::Group, "Group")],
         "Shape Format" => {
             &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Compress\nPictures"), (Icon::Picture, "Remove\nBackground")]
         }

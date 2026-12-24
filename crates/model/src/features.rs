@@ -756,6 +756,39 @@ pub struct Chart {
     /// whenever the PivotTable is refreshed or its layout changes.
     #[serde(default)]
     pub pivot: Option<String>,
+    /// Chart area outline and shadow, and text fill, outline, shadow, weight and size.
+    #[serde(default, skip_serializing_if = "ChartLook::is_default")]
+    pub look: ChartLook,
+}
+
+/// Chart area and chart text formatting (Format tab, Format Chart pane).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ChartLook {
+    /// Description for people who cannot see the chart (`descr` on the graphic frame).
+    pub alt_text: String,
+    /// Chart area outline; `None` is the default light border, `Some(Color::Auto)` removes it.
+    pub outline_color: Option<Color>,
+    /// Chart area outline width in points.
+    pub outline_width_pt: Option<f32>,
+    /// Chart area drop shadow; `None` is no shadow.
+    pub shadow_color: Option<Color>,
+    /// Title and label text colour; `None` is the default grey.
+    pub text_color: Option<Color>,
+    /// Text outline colour; `None` is no outline, `Some(Color::Auto)` removes it.
+    pub text_outline_color: Option<Color>,
+    /// Text drop shadow colour; `None` is no shadow.
+    pub text_shadow_color: Option<Color>,
+    /// Draw title and label text in bold.
+    pub text_bold: bool,
+    /// Title and label text size in points.
+    pub text_size_pt: Option<f32>,
+}
+
+impl ChartLook {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// Whether a series of kind `b` can be drawn in a chart of kind `a` without making it a combo:
@@ -1635,6 +1668,7 @@ mod series_kind_tests {
             source: None,
             by_rows: false,
             pivot: None,
+            look: ChartLook::default(),
         }
     }
 
@@ -1798,6 +1832,7 @@ mod tests {
             source: None,
             by_rows: false,
             pivot: None,
+            look: ChartLook::default(),
         };
         let mut json = serde_json::to_value(&chart).expect("serialize chart");
         json.as_object_mut().expect("chart object").remove("hole_size");

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use super::legend::cat_label;
-use super::{AXIS, AXIS_TITLE_SIZE, Chart, ChartData, Ctx, DARK_TEXT, Fmt, GRID, HAlign, LABEL_SIZE, PI, Prim, Rgba, Scale, TEXT, VAlign, WHITE};
+use super::{AXIS, AXIS_TITLE_SIZE, Chart, ChartData, Ctx, DARK_TEXT, Fmt, GRID, HAlign, LABEL_SIZE, PI, Rgba, Scale, TEXT, VAlign, WHITE};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Bx {
@@ -53,17 +53,7 @@ pub(super) fn axis_titles(ctx: &mut Ctx, chart: &Chart, mut area: Bx) -> Bx {
     if let Some(t) = chart.y_title.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         let t = ctx.fit(t, AXIS_TITLE_SIZE, area.h);
         if !t.is_empty() {
-            ctx.out.push(Prim::Text {
-                x: area.x,
-                y: area.cy(),
-                text: t,
-                size: AXIS_TITLE_SIZE,
-                color: TEXT,
-                bold: false,
-                align: HAlign::Center,
-                valign: VAlign::Top,
-                rotation: -PI / 2.0,
-            });
+            ctx.text_rotated(area.x, area.cy(), &t, AXIS_TITLE_SIZE, TEXT, (HAlign::Center, VAlign::Top), -PI / 2.0);
         }
         area.x += lh;
         area.w -= lh;

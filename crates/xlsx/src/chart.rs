@@ -9,7 +9,7 @@ use craft_drawingml::color::SchemeSlot;
 use craft_drawingml::style::{ColorBase, ColorRef as DmlColor, Fill as DmlFill};
 use gridcraft_core::{CellRef, RangeRef, Value, category_levels};
 use gridcraft_formula::Expr;
-use gridcraft_model::{Chart, ChartDataTable, ChartKind, Color, LegendPos, LineDash, Series, Trendline, TrendlineKind, Workbook};
+use gridcraft_model::{Chart, ChartDataTable, ChartKind, ChartLook, Color, LegendPos, LineDash, Series, Theme, Trendline, TrendlineKind, Workbook};
 
 use crate::drawing::{dml_color, srgb};
 use crate::xml::{El, esc, num};
@@ -684,10 +684,120 @@ pub(crate) fn from_dml_chart(dc: DmlChart, root: Option<&El>, budget: &mut Chart
         source: None,
         by_rows: false,
         pivot,
+        look: read_chart_look(root),
     };
     // Series of one family are one chart; series of other families make a combination chart.
     ch.set_drawn_kinds(&drawn, first_kind);
     (ch, caches)
+}
+
+/// Reads the chart area's outline and shadow (`c:spPr`) and the text look (`c:txPr`).
+pub(crate) fn read_chart_look(root: Option<&El>) -> ChartLook {
+    let mut look = ChartLook::default();
+    let Some(root) = root else { return look };
+    if let Some(sp) = root.child("spPr") {
+        if let Some(ln) = sp.child("ln") {
+            if ln.child("noFill").is_some() {
+                look.outline_color = Some(Color::Auto);
+            } else if let Some(c) = ln.child("solidFill").and_then(dml_color) {
+                look.outline_color = Some(c);
+            }
+            if let Some(w) = ln.attr_f64("w").filter(|w| w.is_finite() && *w >= 0.0) {
+                look.outline_width_pt = Some((w / EMU_PER_PT) as f32);
+            }
+        }
+        look.shadow_color = sp.path(&["effectLst", "outerShdw"]).and_then(dml_color);
+    }
+    if let Some(tx) = root.child("txPr")
+        && let Some(def) = tx.path(&["p", "pPr", "defRPr"])
+    {
+        if let Some(sz) = def.attr_f64("sz").filter(|v| v.is_finite() && *v > 0.0) {
+            look.text_size_pt = Some((sz / 100.0).clamp(1.0, 400.0) as f32);
+        }
+        look.text_bold = def.flag("b", false);
+        if let Some(ln) = def.child("ln") {
+            if ln.child("noFill").is_some() {
+                look.text_outline_color = Some(Color::Auto);
+            } else if let Some(c) = ln.child("solidFill").and_then(dml_color) {
+                look.text_outline_color = Some(c);
+            }
+        }
+        look.text_color = def.child("solidFill").and_then(dml_color);
+        look.text_shadow_color = def.path(&["effectLst", "outerShdw"]).and_then(dml_color);
+    }
+    look
+}
+
+/// The children of a chart space's `c:spPr` for the look's outline and shadow.
+pub(crate) fn sp_pr_inner(look: &ChartLook, theme: &Theme) -> String {
+    let mut s = String::new();
+    let no_outline = look.outline_color == Some(Color::Auto) || look.outline_width_pt == Some(0.0);
+    if look.outline_color.is_some() || look.outline_width_pt.is_some() {
+        if no_outline {
+            if let Some(w) = look.outline_width_pt.filter(|w| w.is_finite() && *w >= 0.0) {
+                let emu = (w.clamp(0.0, 1584.0) as f64 * EMU_PER_PT).round() as i64;
+                let _ = write!(s, "<a:ln w=\"{emu}\"><a:noFill/></a:ln>");
+            } else {
+                s.push_str("<a:ln><a:noFill/></a:ln>");
+            }
+        } else {
+            let color = look.outline_color.or(Some(Color::Rgb(0xD9D9D9))).and_then(|c| srgb(&c, theme)).unwrap_or_default();
+            let emu = (look.outline_width_pt.unwrap_or(1.0).clamp(0.0, 1584.0) as f64 * EMU_PER_PT).round() as i64;
+            let _ = write!(
+                s,
+                "<a:ln w=\"{emu}\">{}</a:ln>",
+                if color.is_empty() { String::new() } else { format!("<a:solidFill>{color}</a:solidFill>") }
+            );
+        }
+    }
+    if let Some(c) = look.shadow_color.as_ref().and_then(|c| srgb(c, theme)) {
+        let _ = write!(
+            s,
+            "<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">{c}</a:outerShdw></a:effectLst>"
+        );
+    }
+    s
+}
+
+/// The children of a chart space's `c:txPr` for the look's text settings.
+pub(crate) fn tx_pr_inner(look: &ChartLook, theme: &Theme) -> String {
+    if look.text_color.is_none()
+        && look.text_outline_color.is_none()
+        && look.text_shadow_color.is_none()
+        && !look.text_bold
+        && look.text_size_pt.is_none()
+    {
+        return String::new();
+    }
+    let mut attrs = String::new();
+    if let Some(sz) = look.text_size_pt.filter(|v| v.is_finite()) {
+        let _ = write!(attrs, " sz=\"{}\"", (sz.clamp(1.0, 400.0) * 100.0).round() as u32);
+    }
+    if look.text_bold {
+        attrs.push_str(" b=\"1\"");
+    }
+    let mut body = String::new();
+    match look.text_outline_color {
+        Some(Color::Auto) => body.push_str("<a:ln><a:noFill/></a:ln>"),
+        Some(c) => {
+            if let Some(sc) = srgb(&c, theme) {
+                body.push_str("<a:ln w=\"12700\"><a:solidFill>");
+                body.push_str(&sc);
+                body.push_str("</a:solidFill></a:ln>");
+            }
+        }
+        None => {}
+    }
+    if let Some(c) = look.text_color.as_ref().and_then(|c| srgb(c, theme)) {
+        let _ = write!(body, "<a:solidFill>{c}</a:solidFill>");
+    }
+    if let Some(c) = look.text_shadow_color.as_ref().and_then(|c| srgb(c, theme)) {
+        let _ = write!(
+            body,
+            "<a:effectLst><a:outerShdw blurRad=\"38100\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">{c}</a:outerShdw></a:effectLst>"
+        );
+    }
+    format!("<a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr{attrs}>{body}</a:defRPr></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p>")
 }
 
 /// A chart part, with the cached points of each series when it is a PivotChart (empty otherwise),
@@ -1399,6 +1509,15 @@ pub fn write_chart(wb: &Workbook, si: usize, ch: &Chart, book_name: &str) -> Str
     if let Some(p) = pos {
         let _ = write!(s, "<c:legend><c:legendPos val=\"{p}\"/><c:overlay val=\"0\"/></c:legend>");
     }
-    s.push_str("<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart></c:chartSpace>");
+    s.push_str("<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart>");
+    let sp = sp_pr_inner(&ch.look, &wb.theme);
+    if !sp.is_empty() {
+        let _ = write!(s, "<c:spPr>{sp}</c:spPr>");
+    }
+    let tx = tx_pr_inner(&ch.look, &wb.theme);
+    if !tx.is_empty() {
+        let _ = write!(s, "<c:txPr>{tx}</c:txPr>");
+    }
+    s.push_str("</c:chartSpace>");
     s
 }

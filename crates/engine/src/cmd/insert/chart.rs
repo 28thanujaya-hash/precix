@@ -1,6 +1,7 @@
 use super::{
-    Anchor, CellRef, Chart, ChartKind, EngineError, Json, LegendPos, MAX_COLS, MAX_ROWS, RangeRef, Result, Series, Session, Sheet, anchor_mode_param,
-    bad, block, bool_param, cell_param_on, edit, f64_param, json, size_cap, split_sheet, str_param, target_ranges, target_sheet, u32_param,
+    Anchor, CellRef, Chart, ChartKind, Color, EngineError, Json, LegendPos, MAX_COLS, MAX_ROWS, RangeRef, Result, Series, Session, Sheet,
+    anchor_mode_param, bad, block, bool_param, cell_param_on, edit, f64_param, json, size_cap, split_sheet, str_param, target_ranges, target_sheet,
+    u32_param,
 };
 
 #[cfg(test)]
@@ -302,6 +303,7 @@ pub fn build_chart(s: &Session, p: &Json) -> Result<(usize, Chart)> {
         source: (areas.len() == 1).then(|| format!("{}!{}", gridcraft_formula::quote_sheet(&sh.name), bounds.a1())),
         by_rows,
         pivot: None,
+        look: Default::default(),
     };
     Ok((sheet, chart))
 }
@@ -329,6 +331,7 @@ fn find_chart(s: &Session, p: &Json) -> Result<(usize, usize)> {
 pub(super) fn chart_set(s: &mut Session, p: &Json) -> Result<Json> {
     let (si, ci) = find_chart(s, p)?;
     let at = cell_param_on(s, p, "at", si)?;
+    let look = chart_look_params(p)?;
     let quartiles = p
         .get("quartiles")
         .map(|v| match v.as_str() {
@@ -408,7 +411,111 @@ pub(super) fn chart_set(s: &mut Session, p: &Json) -> Result<Json> {
         if let Some(v) = f64_param(p, "dy") {
             c.anchor.dy = v as f32;
         }
+        look.apply(&mut c.look);
         Ok(Json::Null)
+    })
+}
+
+/// The chart look settings in one `chart.set`, validated before the edit so a bad value changes
+/// nothing and records no undo step.
+#[derive(Default)]
+struct LookUpdate {
+    alt_text: Option<String>,
+    outline_color: Option<Option<Color>>,
+    outline_width_pt: Option<Option<f32>>,
+    shadow_color: Option<Option<Color>>,
+    text_color: Option<Option<Color>>,
+    text_outline_color: Option<Option<Color>>,
+    text_shadow_color: Option<Option<Color>>,
+    text_bold: Option<bool>,
+    text_size_pt: Option<Option<f32>>,
+}
+
+impl LookUpdate {
+    fn apply(self, look: &mut gridcraft_model::ChartLook) {
+        if let Some(v) = self.alt_text {
+            look.alt_text = v;
+        }
+        if let Some(v) = self.outline_color {
+            look.outline_color = v;
+        }
+        if let Some(v) = self.outline_width_pt {
+            look.outline_width_pt = v;
+        }
+        if let Some(v) = self.shadow_color {
+            look.shadow_color = v;
+        }
+        if let Some(v) = self.text_color {
+            look.text_color = v;
+        }
+        if let Some(v) = self.text_outline_color {
+            look.text_outline_color = v;
+        }
+        if let Some(v) = self.text_shadow_color {
+            look.text_shadow_color = v;
+        }
+        if let Some(v) = self.text_bold {
+            look.text_bold = v;
+        }
+        if let Some(v) = self.text_size_pt {
+            look.text_size_pt = v;
+        }
+    }
+}
+
+fn first_param<'a>(p: &'a Json, keys: &[&'static str]) -> Option<(&'static str, &'a Json)> {
+    keys.iter().find_map(|key| p.get(*key).map(|v| (*key, v)))
+}
+
+fn look_color(p: &Json, keys: &[&'static str], clear_is_auto: bool) -> Result<Option<Option<Color>>> {
+    let Some((key, v)) = first_param(p, keys) else { return Ok(None) };
+    let clear = match v {
+        Json::Null | Json::Bool(false) => true,
+        Json::String(s) => s.eq_ignore_ascii_case("none") || s.eq_ignore_ascii_case("auto") || s.eq_ignore_ascii_case("automatic"),
+        _ => false,
+    };
+    if clear {
+        return Ok(Some(if clear_is_auto { Some(Color::Auto) } else { None }));
+    }
+    let color = crate::cmd::format::color_param(Some(v)).filter(|c| *c != Color::Auto);
+    match color {
+        Some(c) => Ok(Some(Some(c))),
+        None => Err(bad("chart.set", format!("`{key}` must be a hex colour, \"none\" or false"))),
+    }
+}
+
+fn look_number(p: &Json, keys: &[&'static str], min: f64, max: f64, label: &str) -> Result<Option<Option<f32>>> {
+    let Some((key, v)) = first_param(p, keys) else { return Ok(None) };
+    if v.is_null() {
+        return Ok(Some(None));
+    }
+    let n = v.as_f64().filter(|n| n.is_finite()).ok_or_else(|| bad("chart.set", format!("`{key}` must be a number")))?;
+    if !(min..=max).contains(&n) {
+        return Err(bad("chart.set", format!("`{key}` must be {min} to {max} {label}")));
+    }
+    Ok(Some(Some(n as f32)))
+}
+
+fn look_bool(p: &Json, keys: &[&'static str]) -> Result<Option<bool>> {
+    let Some((key, v)) = first_param(p, keys) else { return Ok(None) };
+    v.as_bool().map(Some).ok_or_else(|| bad("chart.set", format!("`{key}` must be true or false")))
+}
+
+fn chart_look_params(p: &Json) -> Result<LookUpdate> {
+    let alt_text = match first_param(p, &["altText", "alt"]) {
+        None => None,
+        Some((key, v)) => Some(v.as_str().map(|s| s.trim().to_string()).ok_or_else(|| bad("chart.set", format!("`{key}` must be a string")))?),
+    };
+    Ok(LookUpdate {
+        alt_text,
+        outline_color: look_color(p, &["outline", "outlineColor"], true)?,
+        outline_width_pt: look_number(p, &["outlineWidth", "shapeOutlineWidth"], 0.25, 1584.0, "points")?,
+        shadow_color: look_color(p, &["shadow", "shadowColor"], false)?,
+        text_color: look_color(p, &["textColor", "textFill"], false)?,
+        text_outline_color: look_color(p, &["textOutline", "textOutlineColor"], false)?,
+        text_shadow_color: look_color(p, &["textShadow", "textShadowColor"], false)?,
+        text_bold: look_bool(p, &["textBold", "bold"])?,
+        text_size_pt: look_number(p, &["textSize", "fontSize"], 1.0, 400.0, "points")?,
     })
 }
 
@@ -499,4 +606,70 @@ pub(super) fn chart_delete(s: &mut Session, p: &Json) -> Result<Json> {
         cx.sheet_mut(si)?.charts.remove(ci);
         Ok(Json::Null)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chart_look_settings_are_checked_and_undo_in_one_step() {
+        let mut s = Session::new();
+        s.new_workbook();
+        s.execute("range.setValues", json!({"range": "A1", "values": [["Region", "Sales"], ["East", 10], ["West", 20]]})).unwrap();
+        let id = s.execute("insert.chart", json!({"type": "column", "range": "A1:B3"})).unwrap()["chart"].as_u64().unwrap() as u32;
+        let look_of = |s: &Session| s.doc().unwrap().wb.active().unwrap().charts[0].look.clone();
+        let default_look = look_of(&s);
+        let before = s.doc().unwrap().undo.len();
+        s.execute(
+            "chart.set",
+            json!({
+                "chart": id,
+                "altText": "Sales by region",
+                "outline": "#112233",
+                "outlineWidth": 3,
+                "shadow": "#808080",
+                "textColor": "#000000",
+                "textOutline": "#445566",
+                "textShadow": "#5B9BD5",
+                "textBold": true,
+                "textSize": 18,
+            }),
+        )
+        .unwrap();
+        let look = look_of(&s);
+        assert_eq!(look.alt_text, "Sales by region");
+        assert_eq!(look.outline_color, Some(Color::from_hex("#112233").unwrap()));
+        assert_eq!(look.outline_width_pt, Some(3.0));
+        assert_eq!(look.shadow_color, Some(Color::from_hex("#808080").unwrap()));
+        assert_eq!(look.text_color, Some(Color::from_hex("#000000").unwrap()));
+        assert_eq!(look.text_outline_color, Some(Color::from_hex("#445566").unwrap()));
+        assert_eq!(look.text_shadow_color, Some(Color::from_hex("#5B9BD5").unwrap()));
+        assert!(look.text_bold);
+        assert_eq!(look.text_size_pt, Some(18.0));
+        assert_eq!(s.doc().unwrap().undo.len(), before + 1, "one undo step for all chart look settings");
+        s.execute("edit.undo", json!({})).unwrap();
+        assert_eq!(look_of(&s), default_look);
+
+        for params in [
+            json!({"chart": id, "outline": "not-a-colour"}),
+            json!({"chart": id, "outlineWidth": 0}),
+            json!({"chart": id, "outlineWidth": 2000}),
+            json!({"chart": id, "outlineWidth": "wide"}),
+            json!({"chart": id, "shadow": true}),
+            json!({"chart": id, "textColor": 12}),
+            json!({"chart": id, "textBold": "yes"}),
+            json!({"chart": id, "textSize": 0}),
+            json!({"chart": id, "textSize": 1000}),
+            json!({"chart": id, "altText": 5}),
+        ] {
+            assert!(s.execute("chart.set", params.clone()).is_err(), "{params}");
+        }
+        assert_eq!(look_of(&s), default_look, "wrong values change nothing");
+
+        s.execute("object.altText", json!({"kind": "chart", "id": id, "text": "  A chart description  "})).unwrap();
+        assert_eq!(s.execute("object.altText", json!({"kind": "chart", "id": id})).unwrap()["text"], "A chart description");
+        s.execute("chart.shapeOutline", json!({"kind": "chart", "id": id, "color": "none"})).unwrap();
+        assert_eq!(look_of(&s).outline_color, Some(Color::Auto));
+    }
 }

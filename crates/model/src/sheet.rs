@@ -1014,6 +1014,7 @@ mod tests {
                 source: None,
                 by_rows: false,
                 pivot: None,
+                look: Default::default(),
             }),
             ObjKind::Image => {
                 s.images.push(Image { id, anchor, data: Arc::new(vec![]), mime: String::new(), alt: String::new(), format: Default::default() })

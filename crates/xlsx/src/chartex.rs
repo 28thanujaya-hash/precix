@@ -192,6 +192,7 @@ pub(crate) fn from_dml_chartex(dc: craft_drawingml::chart::Chart, root: Option<&
         source: None,
         by_rows: false,
         pivot: None,
+        look: crate::chart::read_chart_look(root),
     })
 }
 
@@ -458,11 +459,20 @@ pub fn write_chartex(wb: &Workbook, si: usize, ch: &Chart, names: &mut Vec<Strin
     if let Some(p) = pos {
         let _ = write!(s, "<cx:legend pos=\"{p}\" align=\"ctr\" overlay=\"0\"/>");
     }
-    // A white chart area with a light border, like other charts.
-    let _ = write!(
-        s,
-        "</cx:chart><cx:spPr><a:solidFill><a:schemeClr val=\"bg1\"/></a:solidFill><a:ln w=\"9525\"><a:solidFill>{GREY}</a:solidFill></a:ln></cx:spPr></cx:chartSpace>"
-    );
+    // A white chart area with a light border, like other charts, unless a look sets its own.
+    let look_sp = crate::chart::sp_pr_inner(&ch.look, &wb.theme);
+    s.push_str("</cx:chart><cx:spPr><a:solidFill><a:schemeClr val=\"bg1\"/></a:solidFill>");
+    if look_sp.is_empty() {
+        let _ = write!(s, "<a:ln w=\"9525\"><a:solidFill>{GREY}</a:solidFill></a:ln>");
+    } else {
+        s.push_str(&look_sp);
+    }
+    s.push_str("</cx:spPr>");
+    let look_tx = crate::chart::tx_pr_inner(&ch.look, &wb.theme);
+    if !look_tx.is_empty() {
+        let _ = write!(s, "<cx:txPr>{look_tx}</cx:txPr>");
+    }
+    s.push_str("</cx:chartSpace>");
     s
 }
 

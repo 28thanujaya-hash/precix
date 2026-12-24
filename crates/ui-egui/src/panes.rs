@@ -563,6 +563,43 @@ fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
             }
         });
     });
+    ui.collapsing("Text", |ui| {
+        let mut fill = None;
+        ui.menu_button("Text Fill", |ui| {
+            if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "Automatic") {
+                fill = Some(c);
+                ui.close();
+            }
+        });
+        if let Some(c) = fill {
+            let value = if c == "none" { json!("none") } else { json!(c) };
+            app.run_or_alert("chart.set", json!({"chart": id, "textColor": value}));
+        }
+        let mut outline = None;
+        ui.menu_button("Text Outline", |ui| {
+            if let Some(c) = crate::widgets::color_palette_fixed(ui, &theme.colors, "No Outline") {
+                outline = Some(c);
+                ui.close();
+            }
+        });
+        if let Some(c) = outline {
+            let value = if c == "none" { json!("none") } else { json!(c) };
+            app.run_or_alert("chart.set", json!({"chart": id, "textOutline": value}));
+        }
+        let mut shadow = chart.look.text_shadow_color.is_some();
+        if ui.checkbox(&mut shadow, "Text Shadow").changed() {
+            let value = if shadow { json!("#808080") } else { json!(false) };
+            app.run_or_alert("chart.set", json!({"chart": id, "textShadow": value}));
+        }
+        let size = chart.look.text_size_pt.unwrap_or(14.0);
+        if let Some(sz) = shape_slider(ui, egui::Id::unique(("chart_text_size", id)), size, 4.0..=size.max(200.0), 1.0, "Text size") {
+            app.run_or_alert("chart.set", json!({"chart": id, "textSize": sz}));
+        }
+        let mut bold = chart.look.text_bold;
+        if ui.checkbox(&mut bold, "Bold").changed() {
+            app.run_or_alert("chart.set", json!({"chart": id, "textBold": bold}));
+        }
+    });
     ui.collapsing("Size", |ui| {
         // Keep the value being typed or dragged between frames; reloading it from the chart every frame threw the edit away.
         let draft = egui::Id::unique(("gridcraft.chart_size_draft", id));

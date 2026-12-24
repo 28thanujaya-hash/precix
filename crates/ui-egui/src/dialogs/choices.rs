@@ -73,15 +73,26 @@ pub(super) fn open(app: &mut SheetApp, name: &str, params: &Json) -> Option<Dial
             )
         }
         "altText" => {
-            let id = app.selected_object.filter(|o| o.kind == gridcraft_engine::model::ObjKind::Image)?.id;
-            let alt = app.session.active()?.wb.active()?.images.iter().find(|i| i.id == id)?.alt.clone();
-            Dialog::form(
-                "altText",
-                "Alt Text",
-                "object.altText",
-                vec![Text { key: "text", label: "Describe this picture for someone who cannot see it:" }],
-                json!({"id": id, "text": alt}),
-            )
+            if let Some(id) = app.selected_chart() {
+                let alt = app.session.active()?.wb.active()?.charts.iter().find(|c| c.id == id)?.look.alt_text.clone();
+                Dialog::form(
+                    "altText",
+                    "Alt Text",
+                    "object.altText",
+                    vec![Text { key: "text", label: "Describe this chart for someone who cannot see it:" }],
+                    json!({"kind": "chart", "id": id, "text": alt}),
+                )
+            } else {
+                let id = app.selected_object.filter(|o| o.kind == gridcraft_engine::model::ObjKind::Image)?.id;
+                let alt = app.session.active()?.wb.active()?.images.iter().find(|i| i.id == id)?.alt.clone();
+                Dialog::form(
+                    "altText",
+                    "Alt Text",
+                    "object.altText",
+                    vec![Text { key: "text", label: "Describe this picture for someone who cannot see it:" }],
+                    json!({"id": id, "text": alt}),
+                )
+            }
         }
         "pivotMove" => {
             let pivot = active_pivot(app)?;

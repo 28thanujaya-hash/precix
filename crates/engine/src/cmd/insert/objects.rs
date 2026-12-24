@@ -508,6 +508,25 @@ pub(super) fn picture_in_cell(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 pub(super) fn alt_text(s: &mut Session, p: &Json) -> Result<Json> {
+    let chart_target = match str_param(p, "kind") {
+        Some(k) => k.eq_ignore_ascii_case("chart"),
+        None => u32_param(p, "id")
+            .is_some_and(|id| s.doc().ok().and_then(|d| d.wb.active().map(|sh| sh.charts.iter().any(|c| c.id == id))).unwrap_or(false)),
+    };
+    if chart_target {
+        let mut p = p.clone();
+        p["kind"] = json!("chart");
+        let (sheet, o) = object_param(s, &p, "object.altText")?;
+        let Some(text) = str_param(&p, "text").map(str::trim).map(String::from) else {
+            let alt = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.charts.iter().find(|c| c.id == o.id)).map(|c| c.look.alt_text.clone());
+            return Ok(json!({"text": alt}));
+        };
+        return edit(s, |cx| {
+            let chart = cx.sheet_mut(sheet)?.charts.iter_mut().find(|c| c.id == o.id).ok_or_else(|| bad("object.altText", "no such chart"))?;
+            chart.look.alt_text = text.clone();
+            Ok(json!({"text": text}))
+        });
+    }
     let mut p = p.clone();
     p["kind"] = json!("image");
     let (sheet, o) = object_param(s, &p, "object.altText")?;

@@ -114,7 +114,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Chart Properties",
             ["Chart Design"],
             None,
-            "{chart?: id, type?, subtype?, title?, legend?: none|bottom|top|left|right, dataLabels?, gridlines?, dataTable?: bool, dataTableKeys?: bool, dataTableHorizontalBorder?: bool, dataTableVerticalBorder?: bool, dataTableOutline?: bool (data tables: column/bar/line/area and compatible combo charts), quartiles?: exclusive|inclusive, style?, holeSize?, firstSliceAngle?, xTitle?, yTitle?, at?, width?, height?, dx?, dy?}",
+            "{chart?: id, type?, subtype?, title?, legend?: none|bottom|top|left|right, dataLabels?, gridlines?, dataTable?: bool, dataTableKeys?: bool, dataTableHorizontalBorder?: bool, dataTableVerticalBorder?: bool, dataTableOutline?: bool (data tables: column/bar/line/area and compatible combo charts), quartiles?: exclusive|inclusive, style?, holeSize?, firstSliceAngle?, xTitle?, yTitle?, at?, width?, height?, dx?, dy?, altText?: string, outline?: hex|\"none\"|false, outlineWidth?: 0.25..1584 (pt), shadow?: hex|\"none\"|false, textColor?: hex|\"none\"|false, textOutline?: hex|\"none\"|false, textShadow?: hex|\"none\"|false, textBold?: bool, textSize?: 1..400 (pt)}",
             has_doc,
             chart_set
         ),
@@ -185,7 +185,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Alt Text",
             ["Shape Format", "Accessibility"],
             None,
-            "{id, text} describes a picture for people who cannot see it; without `text` it returns the description → {text}",
+            "{kind?: chart|image, id, text} describes a picture or chart for people who cannot see it; without `text` it returns the description → {text}",
             has_doc,
             alt_text
         ),
