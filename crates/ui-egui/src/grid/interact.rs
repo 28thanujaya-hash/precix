@@ -143,8 +143,9 @@ pub(super) fn interact(
     if primary_clicked
         && !resp.drag_started()
         && let Some(p) = pos
-        && object_under(app, geo, sh, p).is_some_and(|(o, _, handle)| o.kind == ObjKind::Slicer && handle.is_none())
-        && let Some((id, act)) = crate::chartview::slicer_click(geo, sh, wb, wb.active_sheet(), p)
+        && let pg = geo.at_point(p)
+        && object_under(app, &pg, sh, p).is_some_and(|(o, _, handle)| o.kind == ObjKind::Slicer && handle.is_none())
+        && let Some((id, act)) = crate::chartview::slicer_click(&pg, sh, wb, wb.active_sheet(), p)
     {
         app.selected_ink.clear();
         app.selected_object = Some(ObjRef::new(ObjKind::Slicer, id));
@@ -166,7 +167,8 @@ pub(super) fn interact(
         let at = if primary_drag { pointer.press_origin().map(|p| geo.mirror_pos(p)).or(pos) } else { pos };
         if primary_drag
             && let Some(p) = at
-            && let Some((obj, rect)) = crate::chartview::selected_rotate(app, geo, sh, p)
+            && let pg = geo.at_point(p)
+            && let Some((obj, rect)) = crate::chartview::selected_rotate(app, &pg, sh, p)
         {
             app.grid.drag = Drag::Rotate { obj, rect, stepped: false };
             return;
@@ -174,7 +176,10 @@ pub(super) fn interact(
         // The selected object's handles reach a little outside it, so they win over hit-testing.
         // Only they resize: a press anywhere on another object selects and moves it, as the
         // hover cursor shows.
-        let under = at.and_then(|p| object_under(app, geo, sh, p));
+        let under = at.and_then(|p| {
+            let pg = geo.at_point(p);
+            object_under(app, &pg, sh, p)
+        });
         let handle = under.and_then(|(.., h)| h);
         if let Some(p) = at
             && let Some((obj, _, _)) = under
@@ -187,15 +192,16 @@ pub(super) fn interact(
             if resp.double_clicked() && app.open_object(obj) != crate::objects::OpenAction::Select {
                 return;
             }
+            let pane = geo.pane_at(p).unwrap_or((0, 0));
             if primary_drag && let Some(a) = sh.object_anchor(obj) {
                 if keep_multi && handle.is_none() && app.selected_object_refs().len() > 1 {
                     let objs: Vec<_> = app.selected_object_refs().into_iter().filter_map(|o| sh.object_anchor(o).map(|a| (o, a))).collect();
-                    app.grid.drag = Drag::Objects { objs, start: p, stepped: false };
+                    app.grid.drag = Drag::Objects { objs, start: p, pane, stepped: false };
                     if let Some(now) = pos {
                         drag_objects(app, geo, sh, now);
                     }
                 } else {
-                    app.grid.drag = Drag::Object { obj, start: p, orig: (a.cell, a.dx, a.dy, a.width, a.height), handle, stepped: false };
+                    app.grid.drag = Drag::Object { obj, start: p, orig: (a.cell, a.dx, a.dy, a.width, a.height), handle, pane, stepped: false };
                     // The first recognised drag frame already holds movement away from the press.
                     if let Some(now) = pos {
                         drag_object(app, geo, sh, now);
@@ -208,7 +214,8 @@ pub(super) fn interact(
         // (#4389); a click on it keeps the chart selected.
         if let Some(p) = at
             && app.editor.is_none()
-            && let Some((chart, orig, corner)) = crate::chartview::chart_data_handle(app, geo, sh, p)
+            && let pg = geo.at_point(p)
+            && let Some((chart, orig, corner)) = crate::chartview::chart_data_handle(app, &pg, sh, p)
         {
             if primary_drag {
                 app.grid.drag = Drag::ChartData { chart, orig, corner, to: None };
@@ -226,7 +233,8 @@ pub(super) fn interact(
     let secondary_drag = resp.drag_started_by(egui::PointerButton::Secondary);
     if (resp.secondary_clicked() || secondary_drag)
         && let Some(p) = if secondary_drag { pointer.press_origin().map(|p| geo.mirror_pos(p)).or(pos) } else { pos }
-        && let Some((obj, _)) = crate::chartview::hit(app, geo, sh, p)
+        && let pg = geo.at_point(p)
+        && let Some((obj, _)) = crate::chartview::hit(app, &pg, sh, p)
     {
         if !(obj.kind == ObjKind::Shape && app.selected_ink.contains(&obj.id)) {
             app.selected_ink.clear();
@@ -294,6 +302,8 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
     let ctx = input.context.clone();
     if !app.session.draw_tool.is_empty() && in_cells {
         ctx.set_cursor_icon(CursorIcon::Crosshair);
+        let pg = pos.map(|p| geo.at_point(p)).unwrap_or_else(|| geo.clone());
+        let press_pg = input.press_origin.map(|p| geo.at_point(geo.mirror_pos(p))).unwrap_or_else(|| pg.clone());
         if app.session.draw_tool == "lasso" {
             let active = resp.drag_started() || resp.dragged() || resp.drag_stopped() || input.any_pointer_down || primary_clicked;
             if !active {
@@ -307,7 +317,7 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
                 let p = geo.mirror_pos(raw);
                 let selected = app.selected_ink_ids();
                 if !selected.is_empty()
-                    && let Some((ObjRef { kind: ObjKind::Shape, id }, _)) = crate::chartview::hit(app, geo, sh, p)
+                    && let Some((ObjRef { kind: ObjKind::Shape, id }, _)) = crate::chartview::hit(app, &press_pg, sh, p)
                     && selected.contains(&id)
                 {
                     return false;
@@ -317,16 +327,16 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
                 app.grid.lasso.clear();
                 if let Some(raw) = input.press_origin {
                     let p = geo.mirror_pos(raw);
-                    push_lasso_point(&mut app.grid.lasso, sh, geo, p);
+                    push_lasso_point(&mut app.grid.lasso, sh, &press_pg, p);
                 }
             }
             if (resp.dragged() || resp.drag_stopped())
                 && let Some(p) = pos
             {
-                push_lasso_point(&mut app.grid.lasso, sh, geo, p);
+                push_lasso_point(&mut app.grid.lasso, sh, &pg, p);
             }
             if app.grid.lasso.len() >= 2 {
-                let pts: Vec<Pos2> = app.grid.lasso.iter().map(|q| sheet_point_to_screen(geo, sh, *q)).collect();
+                let pts: Vec<Pos2> = app.grid.lasso.iter().map(|q| sheet_point_to_screen(geo, &pg, sh, *q)).collect();
                 let mut closed = pts;
                 if closed.len() >= 3 {
                     closed.push(closed[0]);
@@ -349,9 +359,9 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
                 && resp.dragged()
             {
                 // Through the cell under the pointer, so frozen panes and pages map right.
-                let c = geo.cell_at(sh, p);
-                let sx = sh.col_left(c.col) as f32 + (p.x - geo.x(sh, c.col)) / geo.z;
-                let sy = sh.row_top(c.row) as f32 + (p.y - geo.y(sh, c.row)) / geo.z;
+                let c = pg.cell_at(sh, p);
+                let sx = sh.col_left(c.col) as f32 + (p.x - pg.x(sh, c.col)) / pg.z;
+                let sy = sh.row_top(c.row) as f32 + (p.y - pg.y(sh, c.row)) / pg.z;
                 app.grid.ink.push([sx, sy]);
             }
             if !app.grid.ink.is_empty() {
@@ -362,9 +372,9 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
                     .iter()
                     .map(|q| {
                         let (col, row) = (sh.col_at(q[0].max(0.0) as f64), sh.row_at(q[1].max(0.0) as f64));
-                        geo.mirror_pos(pos2(
-                            geo.x(sh, col) + (q[0] - sh.col_left(col) as f32) * geo.z,
-                            geo.y(sh, row) + (q[1] - sh.row_top(row) as f32) * geo.z,
+                        pg.mirror_pos(pos2(
+                            pg.x(sh, col) + (q[0] - sh.col_left(col) as f32) * pg.z,
+                            pg.y(sh, row) + (q[1] - sh.row_top(row) as f32) * pg.z,
                         ))
                     })
                     .collect();
@@ -381,7 +391,7 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
         }
         if app.session.draw_tool == "eraser" && (primary_clicked || resp.dragged()) {
             if let Some(p) = pos
-                && let Some((ObjRef { kind: ObjKind::Shape, id }, _)) = crate::chartview::hit(app, geo, sh, p)
+                && let Some((ObjRef { kind: ObjKind::Shape, id }, _)) = crate::chartview::hit(app, &pg, sh, p)
                 && sh.shapes.iter().any(|s| s.id == id && s.kind == gridcraft_engine::model::ShapeKind::Ink)
             {
                 let _ = app.run("object.delete", json!({"kind": "shape", "id": id}));
@@ -392,10 +402,10 @@ fn handle_draw_tool(app: &mut SheetApp, input: &InteractionInput<'_>) -> bool {
     false
 }
 
-fn sheet_point_to_screen(geo: &Geo, sh: &Sheet, q: [f32; 2]) -> Pos2 {
+fn sheet_point_to_screen(geo: &Geo, pg: &Geo, sh: &Sheet, q: [f32; 2]) -> Pos2 {
     let col = sh.col_at(q[0].max(0.0) as f64);
     let row = sh.row_at(q[1].max(0.0) as f64);
-    geo.mirror_pos(pos2(geo.x(sh, col) + (q[0] - sh.col_left(col) as f32) * geo.z, geo.y(sh, row) + (q[1] - sh.row_top(row) as f32) * geo.z))
+    geo.mirror_pos(pos2(pg.x(sh, col) + (q[0] - sh.col_left(col) as f32) * pg.z, pg.y(sh, row) + (q[1] - sh.row_top(row) as f32) * pg.z))
 }
 
 fn push_lasso_point(out: &mut Vec<[f32; 2]>, sh: &Sheet, geo: &Geo, p: Pos2) {
@@ -496,7 +506,7 @@ fn handle_column_header_press(app: &mut SheetApp, input: &InteractionInput<'_>, 
     if in_col_header {
         if let Some((c, x)) = col_edge(geo, sh, p.x) {
             begin_resize(app);
-            app.grid.drag = Drag::ResizeCol { col: c, start: p.x, orig: sh.col_width(c).max(0.0) * 0.0 + (x - geo.x(sh, c)) / geo.z, to: None };
+            app.grid.drag = Drag::ResizeCol { col: c, start: p.x, orig: (x - geo.col_x(sh, p.x, c)) / geo.z, to: None };
             return;
         }
         let c = geo.col_at(sh, p.x);
@@ -535,7 +545,7 @@ fn handle_row_header_press(app: &mut SheetApp, input: &InteractionInput<'_>, p: 
     if in_row_header {
         if let Some((r, y)) = row_edge(geo, sh, p.y) {
             begin_resize(app);
-            app.grid.drag = Drag::ResizeRow { row: r, start: p.y, orig: (y - geo.y(sh, r)) / geo.z, to: None };
+            app.grid.drag = Drag::ResizeRow { row: r, start: p.y, orig: (y - geo.row_y(sh, p.y, r)) / geo.z, to: None };
             return;
         }
         let r = geo.row_at(sh, p.y);
@@ -956,7 +966,7 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
             }
             Drag::MoveCols { source, .. } => {
                 let col = geo.col_at(sh, p.x.clamp(geo.cells.left() + 1.0, geo.cells.right() - 1.0));
-                let midpoint = geo.x(sh, col) + sh.col_width(col) * geo.z * 0.5;
+                let midpoint = geo.col_x(sh, p.x, col) + sh.col_width(col) * geo.z * 0.5;
                 let before = (col + u32::from(p.x >= midpoint)).min(MAX_COLS - 1);
                 let before = (!(source.start.col..=source.end.col + 1).contains(&before)).then_some(before);
                 app.grid.drag = Drag::MoveCols { source, before };
@@ -982,7 +992,11 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
                 app.grid.drag = Drag::Freeze { cols, to: Some(freeze_boundary(geo, sh, p, cols)) };
             }
             Drag::Split { cols, .. } => {
-                app.grid.drag = Drag::Split { cols, to: Some(split_boundary(geo, sh, p, cols)) };
+                let extent = if cols { geo.cells.width() / geo.z } else { geo.cells.height() / geo.z };
+                let min = (12.0 / geo.z).min(extent * 0.45);
+                let raw = if cols { (p.x - geo.cells.left()) / geo.z } else { (p.y - geo.cells.top()) / geo.z };
+                let to = raw.clamp(min, (extent - min).max(min));
+                app.grid.drag = Drag::Split { cols, to: Some(to) };
             }
             Drag::Fill { menu, .. } => {
                 let src = sel.current();
@@ -1063,9 +1077,12 @@ fn handle_release(app: &mut SheetApp, input: &InteractionInput<'_>) {
                 }
             }
             Drag::Split { cols, to: Some(to) } => {
-                let (rows_now, cols_now) = split_boundaries(sh);
-                let (row, col) = if cols { (rows_now, to) } else { (to, cols_now) };
-                app.run_or_alert("view.split", json!({"row": row, "col": col}));
+                let (x_old, y_old) = sh.split_pane.as_ref().map_or((None, None), |sp| (sp.x, sp.y));
+                let size = Some(f64::from(to) * 15.0);
+                let (x, y) = if cols { (size, y_old) } else { (x_old, size) };
+                if let Some(top_left) = sh.split_pane.as_ref().and_then(|sp| sp.top_left) {
+                    app.run_or_alert("view.split", json!({"cell": top_left.a1(), "x": x, "y": y}));
+                }
             }
             Drag::Move { to: Some(to), .. } => {
                 let src = sel.current();
@@ -1310,7 +1327,8 @@ fn scroll_by(app: &mut SheetApp, d: egui::Vec2) {
     {
         if let Some(split) = v.split.as_mut() {
             let (sv, sh) = split.active;
-            split.origins[sv][sh] = (split.origins[sv][sh] + d).max(egui::Vec2::ZERO);
+            split.x[sh] = (split.x[sh] + d.x).max(0.0);
+            split.y[sv] = (split.y[sv] + d.y).max(0.0);
         } else {
             v.scroll = (v.scroll + d).max(egui::Vec2::ZERO);
         }
@@ -1396,38 +1414,6 @@ fn freeze_boundary(geo: &Geo, sh: &Sheet, p: Pos2, cols: bool) -> u32 {
     }
 }
 
-/// How many columns (or rows) a split bar dropped at `p` puts on its top/left side. The bar
-/// snaps to the nearest gridline and leaves at least one row/column on each side.
-fn split_boundary(geo: &Geo, sh: &Sheet, p: Pos2, cols: bool) -> u32 {
-    if cols {
-        let x = ((p.x - geo.cells.left()) / geo.z).max(0.0) as f64;
-        let c = sh.col_at(x).min(MAX_COLS - 2);
-        let left = sh.col_left(c);
-        let b = if x - left > f64::from(sh.col_width(c)) * 0.5 { c.saturating_add(1) } else { c };
-        b.clamp(1, MAX_COLS - 2)
-    } else {
-        let y = ((p.y - geo.cells.top()) / geo.z).max(0.0) as f64;
-        let r = sh.row_at(y).min(MAX_ROWS - 2);
-        let top = sh.row_top(r);
-        let b = if y - top > f64::from(sh.row_height(r)) * 0.5 { r.saturating_add(1) } else { r };
-        b.clamp(1, MAX_ROWS - 2)
-    }
-}
-
-/// The row and column boundaries of a sheet's current split, as `view.split` takes them.
-fn split_boundaries(sh: &Sheet) -> (u32, u32) {
-    let Some(sp) = &sh.split_pane else { return (0, 0) };
-    let row =
-        sp.y.filter(|v| v.is_finite() && *v > 0.0)
-            .map(|v| sp.top_left.filter(|c| c.row > 0).map_or_else(|| sh.row_at(v / 15.0), |c| c.row))
-            .unwrap_or(0);
-    let col =
-        sp.x.filter(|v| v.is_finite() && *v > 0.0)
-            .map(|v| sp.top_left.filter(|c| c.col > 0).map_or_else(|| sh.col_at(v / 15.0), |c| c.col))
-            .unwrap_or(0);
-    (row, col)
-}
-
 /// Paints the freeze handles and, while one is dragged, where the freeze line will go.
 pub(super) fn paint_freeze_handles(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, t: &Tokens) {
     let (cols, rows) = freeze_handles(geo);
@@ -1447,7 +1433,7 @@ pub(super) fn paint_freeze_handles(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Dr
 }
 
 /// Paints the split bars and, while one is dragged, where the new split will go.
-pub(super) fn paint_split_bars(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, t: &Tokens) {
+pub(super) fn paint_split_bars(p: &Painter, geo: &Geo, drag: &Drag, t: &Tokens) {
     let bar = Color32::from_gray(150);
     if let Some(x) = geo.split_x() {
         p.line_segment([pos2(x, geo.cells.top()), pos2(x, geo.cells.bottom())], Stroke::new(1.0, bar));
@@ -1458,10 +1444,10 @@ pub(super) fn paint_split_bars(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, 
     if let Drag::Split { cols, to: Some(to) } = *drag {
         let stroke = Stroke::new(2.0, t.accent);
         if cols {
-            let x = geo.cells.left() + sh.col_left(to) as f32 * geo.z;
+            let x = geo.cells.left() + to * geo.z;
             p.line_segment([pos2(x, geo.cells.top()), pos2(x, geo.cells.bottom())], stroke);
         } else {
-            let y = geo.cells.top() + sh.row_top(to) as f32 * geo.z;
+            let y = geo.cells.top() + to * geo.z;
             p.line_segment([pos2(geo.cells.left(), y), pos2(geo.cells.right(), y)], stroke);
         }
     }
@@ -1470,7 +1456,7 @@ pub(super) fn paint_split_bars(p: &Painter, geo: &Geo, sh: &Sheet, drag: &Drag, 
 pub(super) fn col_edge(geo: &Geo, sh: &Sheet, x: f32) -> Option<(u32, f32)> {
     let c = geo.col_at(sh, x);
     for cc in [c, c.saturating_sub(1)] {
-        let edge = geo.x(sh, cc) + sh.col_width(cc) * geo.z;
+        let edge = geo.col_x(sh, x, cc) + sh.col_width(cc) * geo.z;
         if (x - edge).abs() <= 4.0 {
             return Some((cc, edge));
         }
@@ -1481,7 +1467,7 @@ pub(super) fn col_edge(geo: &Geo, sh: &Sheet, x: f32) -> Option<(u32, f32)> {
 pub(super) fn row_edge(geo: &Geo, sh: &Sheet, y: f32) -> Option<(u32, f32)> {
     let r = geo.row_at(sh, y);
     for rr in [r, r.saturating_sub(1)] {
-        let edge = geo.y(sh, rr) + sh.row_height(rr) * geo.z;
+        let edge = geo.row_y(sh, y, rr) + sh.row_height(rr) * geo.z;
         if (y - edge).abs() <= 3.0 {
             return Some((rr, edge));
         }
@@ -1522,6 +1508,23 @@ pub(super) fn object_key(app: &mut SheetApp, sh: &Sheet, key: egui::Key, m: egui
         return false;
     }
     if objs.len() > 1 {
+        let mut d = d;
+        let (mut min_x, mut min_y) = (f32::INFINITY, f32::INFINITY);
+        for o in &objs {
+            if let Some(a) = sh.object_anchor(*o) {
+                min_x = min_x.min(sh.col_left(a.cell.col) as f32 + a.dx);
+                min_y = min_y.min(sh.row_top(a.cell.row) as f32 + a.dy);
+            }
+        }
+        if min_x.is_finite() {
+            d.x = d.x.max(-min_x);
+        }
+        if min_y.is_finite() {
+            d.y = d.y.max(-min_y);
+        }
+        if d.x == 0.0 && d.y == 0.0 {
+            return true;
+        }
         let mut moves = Vec::with_capacity(objs.len());
         for o in &objs {
             let Some(a) = sh.object_anchor(*o) else { continue };
@@ -1569,8 +1572,9 @@ fn rotate_object(app: &mut SheetApp, obj: ObjRef, rect: Rect, p: Pos2, snap: boo
 /// Moves the dragged object, or resizes it from the grabbed handle, to follow the pointer at `p`
 /// (logical coordinates). The whole drag coalesces into one undo step of its own.
 fn drag_object(app: &mut SheetApp, geo: &Geo, sh: &Sheet, p: Pos2) {
-    let Drag::Object { obj, start, orig, handle, stepped } = app.grid.drag.clone() else { return };
-    let d = (p - start) / geo.z;
+    let Drag::Object { obj, start, orig, handle, pane, stepped } = app.grid.drag.clone() else { return };
+    let pg = geo.pane_geo(pane.0, pane.1).unwrap_or_else(|| geo.clone());
+    let d = (p - start) / pg.z;
     let (cell, dx, dy, w, h) = orig;
     let x0 = sh.col_left(cell.col) as f32 + dx;
     let y0 = sh.row_top(cell.row) as f32 + dy;
@@ -1619,8 +1623,20 @@ fn drag_object(app: &mut SheetApp, geo: &Geo, sh: &Sheet, p: Pos2) {
 
 /// Moves every lasso-selected stroke together by the pointer's movement, as one undo step.
 fn drag_objects(app: &mut SheetApp, geo: &Geo, sh: &Sheet, p: Pos2) {
-    let Drag::Objects { objs, start, stepped } = app.grid.drag.clone() else { return };
-    let d = (p - start) / geo.z;
+    let Drag::Objects { objs, start, pane, stepped } = app.grid.drag.clone() else { return };
+    let pg = geo.pane_geo(pane.0, pane.1).unwrap_or_else(|| geo.clone());
+    let mut d = (p - start) / pg.z;
+    let (mut min_x, mut min_y) = (f32::INFINITY, f32::INFINITY);
+    for (_, a) in &objs {
+        min_x = min_x.min(sh.col_left(a.cell.col) as f32 + a.dx);
+        min_y = min_y.min(sh.row_top(a.cell.row) as f32 + a.dy);
+    }
+    if min_x.is_finite() {
+        d.x = d.x.max(-min_x);
+    }
+    if min_y.is_finite() {
+        d.y = d.y.max(-min_y);
+    }
     let mut moves = Vec::with_capacity(objs.len());
     for (obj, a) in &objs {
         let x0 = (sh.col_left(a.cell.col) as f32 + a.dx + d.x).max(0.0);

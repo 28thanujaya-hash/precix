@@ -48,15 +48,23 @@ fn sync_split_view(view: &mut crate::SheetView, sh: &Sheet, geo: &Geo) {
     let key = crate::SheetView::split_key(sh);
     match (key, geo.split.as_ref()) {
         (Some(key), Some(_)) => {
-            let stale = view.split.map_or(true, |s| s.key != key);
-            if stale {
-                view.split = Some(crate::state::SplitScroll { key, origins: geo.split_origins, active: geo.split_active });
-            } else if let Some(s) = &mut view.split {
-                if !geo.split.as_ref().is_some_and(|sp| sp.has_y) {
-                    s.active.0 = 0;
+            match &mut view.split {
+                Some(s) => {
+                    // A resize keeps each pane showing what it showed; only the key changes.
+                    s.key = key;
+                    if !geo.split.as_ref().is_some_and(|sp| sp.has_y) {
+                        s.active.0 = 0;
+                    }
+                    if !geo.split.as_ref().is_some_and(|sp| sp.has_x) {
+                        s.active.1 = 0;
+                    }
                 }
-                if !geo.split.as_ref().is_some_and(|sp| sp.has_x) {
-                    s.active.1 = 0;
+                None => {
+                    let mut x = geo.split_origins_x;
+                    let mut y = geo.split_origins_y;
+                    x[0] = view.scroll.x;
+                    y[0] = view.scroll.y;
+                    view.split = Some(crate::state::SplitScroll { key, x, y, active: geo.split_active });
                 }
             }
         }
@@ -68,7 +76,8 @@ fn apply_split_state(geo: &mut Geo, view: &crate::SheetView) {
     if geo.split.is_some()
         && let Some(s) = &view.split
     {
-        geo.split_origins = s.origins;
+        geo.split_origins_x = s.x;
+        geo.split_origins_y = s.y;
         geo.split_active = s.active;
     }
 }
@@ -176,8 +185,8 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                 if let Some((v, h)) = pointer.and_then(|p| scroll_geo.pane_at(p))
                     && let Some(split) = view.split.as_mut()
                 {
-                    let origin = &mut split.origins[v][h];
-                    *origin = (*origin - d / z).max(egui::Vec2::ZERO);
+                    split.y[v] = (split.y[v] - d.y / z).max(0.0);
+                    split.x[h] = (split.x[h] - d.x / z).max(0.0);
                 }
             } else {
                 view.scroll -= d / z;
@@ -201,8 +210,8 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
             if let Some((v, h)) = pointer.and_then(|p| scroll_geo.pane_at(p))
                 && let Some(split) = view.split.as_mut()
             {
-                let origin = &mut split.origins[v][h];
-                *origin = (*origin - d / z).max(egui::Vec2::ZERO);
+                split.y[v] = (split.y[v] - d.y / z).max(0.0);
+                split.x[h] = (split.x[h] - d.x / z).max(0.0);
             }
         } else {
             view.scroll -= d / z;
@@ -224,11 +233,11 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     view.scroll.x = view.scroll.x.min(max_x);
     view.scroll.y = view.scroll.y.min(max_y);
     if let Some(split) = &mut view.split {
-        for row in &mut split.origins {
-            for origin in row {
-                origin.x = origin.x.clamp(0.0, max_x.max(0.0));
-                origin.y = origin.y.clamp(0.0, max_y.max(0.0));
-            }
+        for x in &mut split.x {
+            *x = (*x).clamp(0.0, max_x.max(0.0));
+        }
+        for y in &mut split.y {
+            *y = (*y).clamp(0.0, max_y.max(0.0));
         }
     }
     let mut geo = make_geo(app, &view);
@@ -282,27 +291,48 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
         )
     };
     if geo.split.is_some() {
-        paint_split_bars(&painter, &geo, sh, &app.grid.drag, &t);
+        paint_split_bars(&painter, &geo, &app.grid.drag, &t);
     }
     app.grid.cf = cf_sheet.map(|s| (s, cf));
     // Page breaks sit on the cells, under objects and the selection, as in Excel.
-    paint_page_breaks(app, &painter.with_clip_rect(geo.cells), &geo, &wb, si, sh, &t);
     // Objects above cells. A hidden object can't stay selected: Delete or the Format pane would act
     // on something the user can't see.
     if crate::chartview::objects_hidden(&wb) {
         app.clear_object_selection();
     }
-    let objects = crate::chartview::paint_objects(app, &painter.with_clip_rect(geo.cells), &geo, &wb, si, sh);
-    paint_overlays(OverlayInput {
-        app,
-        ui,
-        painter: &painter.with_clip_rect(geo.cells),
-        geo: &geo,
-        workbook: &wb,
-        sheet_index: si,
-        sheet: sh,
-        selection: &sel,
-    });
+    let mut objects = Vec::new();
+    if geo.split.is_some() {
+        for (v, h, clip) in geo.split_panes() {
+            let Some(pg) = geo.pane_geo(v, h) else { continue };
+            let p = painter.with_clip_rect(clip);
+            paint_page_breaks(app, &p, &pg, &wb, si, sh, &t);
+            objects.extend(crate::chartview::paint_objects(app, &p, &pg, &wb, si, sh));
+            paint_overlays(OverlayInput {
+                app: &mut *app,
+                ui: &mut *ui,
+                painter: &p,
+                geo: &pg,
+                workbook: &wb,
+                sheet_index: si,
+                sheet: sh,
+                selection: &sel,
+            });
+        }
+    } else {
+        let p = painter.with_clip_rect(geo.cells);
+        paint_page_breaks(app, &p, &geo, &wb, si, sh, &t);
+        objects.extend(crate::chartview::paint_objects(app, &p, &geo, &wb, si, sh));
+        paint_overlays(OverlayInput {
+            app: &mut *app,
+            ui: &mut *ui,
+            painter: &p,
+            geo: &geo,
+            workbook: &wb,
+            sheet_index: si,
+            sheet: sh,
+            selection: &sel,
+        });
+    }
     if sh.view == gridcraft_engine::model::SheetViewMode::PageBreakPreview {
         paint_pages(app, &painter.with_clip_rect(geo.cells), &geo, sh);
     }
@@ -424,19 +454,18 @@ impl<F: Fn(&mut SheetApp, &crate::SheetView) -> Geo> ActiveCellVisibility<'_, F>
                 if let Some(pg) = geo.pane_geo(v, h) {
                     let cr = pg.cell_rect(sh, target);
                     let area = pg.cells;
-                    let origin = &mut split.origins[v][h];
                     if cr.top() < area.top() {
-                        origin.y -= (area.top() - cr.top()) / pg.z;
+                        split.y[v] -= (area.top() - cr.top()) / pg.z;
                     } else if cr.bottom() > area.bottom() - 2.0 {
-                        origin.y += (cr.bottom() - area.bottom() + 2.0) / pg.z;
+                        split.y[v] += (cr.bottom() - area.bottom() + 2.0) / pg.z;
                     }
                     if cr.left() < area.left() {
-                        origin.x -= (area.left() - cr.left()) / pg.z;
+                        split.x[h] -= (area.left() - cr.left()) / pg.z;
                     } else if cr.right() > area.right() - 2.0 {
-                        origin.x += ((cr.right() - area.right() + 2.0) / pg.z).min((cr.left() - area.left()).max(0.0));
+                        split.x[h] += ((cr.right() - area.right() + 2.0) / pg.z).min((cr.left() - area.left()).max(0.0));
                     }
-                    origin.x = origin.x.max(0.0);
-                    origin.y = origin.y.max(0.0);
+                    split.x[h] = split.x[h].max(0.0);
+                    split.y[v] = split.y[v].max(0.0);
                 }
             }
         } else {
@@ -703,7 +732,7 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     let pane_height = split_active.and_then(|(v, h)| geo.split_pane_rect(v, h)).map_or(geo.cells.height() - geo.frozen_h, |r| r.height());
     let visible = pane_height / geo.z;
     let scroll = match split_active {
-        Some((v, h)) => app.view().split.map_or(0.0, |s| s.origins[v][h].y),
+        Some((v, _)) => app.view().split.map_or(0.0, |s| s.y[v]),
         None => app.view().scroll.y,
     };
     let last = geo.used.map(|r| r.end.row.saturating_add(10)).unwrap_or(100).clamp(100, MAX_ROWS - 1);
@@ -740,9 +769,9 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     next = next.clamp(0.0, limit);
     if next != scroll {
         if let Some(v) = app.view_mut() {
-            if let Some((sv, shh)) = split_active {
+            if let Some((sv, _)) = split_active {
                 if let Some(s) = v.split.as_mut() {
-                    s.origins[sv][shh].y = next;
+                    s.y[sv] = next;
                 }
             } else {
                 v.scroll.y = next;
@@ -767,7 +796,7 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
     let pane_width = split_active.and_then(|(v, h)| geo.split_pane_rect(v, h)).map_or(geo.cells.width() - geo.frozen_w, |r| r.width());
     let visible = (pane_width / geo.z).max(0.0);
     let scroll = match split_active {
-        Some((v, h)) => app.view().split.map_or(0.0, |s| s.origins[v][h].x),
+        Some((_, h)) => app.view().split.map_or(0.0, |s| s.x[h]),
         None => app.view().scroll.x,
     };
     let last = geo.used.map(|r| r.end.col.saturating_add(10)).unwrap_or(26).clamp(26, MAX_COLS - 1);
@@ -808,9 +837,9 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
     next = next.max(0.0);
     if next != scroll {
         if let Some(v) = app.view_mut() {
-            if let Some((sv, shh)) = split_active {
+            if let Some((_, shh)) = split_active {
                 if let Some(s) = v.split.as_mut() {
-                    s.origins[sv][shh].x = next;
+                    s.x[shh] = next;
                 }
             } else {
                 v.scroll.x = next;

@@ -192,7 +192,7 @@ fn scroll_to(app: &mut SheetApp, p: &Json) -> Outcome {
     let current = app.view();
     let split_active = current.split.as_ref().map(|s| s.active);
     let mut scroll = match (split_active, current.split.as_ref()) {
-        (Some((v, h)), Some(s)) => s.origins[v][h],
+        (Some((v, h)), Some(s)) => s.origin(v, h),
         _ => current.scroll,
     };
     for (axis, component) in [("x", &mut scroll.x), ("y", &mut scroll.y)] {
@@ -206,7 +206,8 @@ fn scroll_to(app: &mut SheetApp, p: &Json) -> Outcome {
     let Some(view) = app.view_mut() else { return err("no active sheet") };
     if let Some((v, h)) = split_active {
         if let Some(s) = view.split.as_mut() {
-            s.origins[v][h] = scroll;
+            s.x[h] = scroll.x;
+            s.y[v] = scroll.y;
         }
     } else {
         view.scroll = scroll;

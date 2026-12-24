@@ -43,8 +43,10 @@ pub struct Geo {
     pub paper: Option<Arc<gridcraft_engine::paper::PageGrid>>,
     /// Normal view split panes, when the sheet has an unfrozen split.
     pub split: Option<SplitGeometry>,
-    /// The sheet point at the top-left of each split pane, indexed [top/bottom][left/right].
-    pub split_origins: [[egui::Vec2; 2]; 2],
+    /// The horizontal sheet point shown at the left of the left/right pane columns.
+    pub split_origins_x: [f32; 2],
+    /// The vertical sheet point shown at the top of the top/bottom pane rows.
+    pub split_origins_y: [f32; 2],
     /// The pane the selection and keyboard work in: (top/bottom, left/right).
     pub split_active: (usize, usize),
 }
@@ -77,13 +79,13 @@ impl SheetLines {
 
 /// The split layout of `sh` and the scroll origin each pane starts at (left/top panes at the
 /// sheet's origin, right/bottom panes at the split cell's top-left corner).
-fn split_state(sh: &Sheet) -> (Option<SplitGeometry>, [[egui::Vec2; 2]; 2], (usize, usize)) {
-    let zero = [[egui::Vec2::ZERO; 2]; 2];
-    let Some(sp) = sh.split_pane.as_ref() else { return (None, zero, (0, 0)) };
+fn split_state(sh: &Sheet) -> (Option<SplitGeometry>, [f32; 2], [f32; 2], (usize, usize)) {
+    let zero = [0.0; 2];
+    let Some(sp) = sh.split_pane.as_ref() else { return (None, zero, zero, (0, 0)) };
     let x_px = sp.x.filter(|v| v.is_finite() && *v > 0.0).map(|v| (v / 15.0) as f32);
     let y_px = sp.y.filter(|v| v.is_finite() && *v > 0.0).map(|v| (v / 15.0) as f32);
     if x_px.is_none() && y_px.is_none() {
-        return (None, zero, (0, 0));
+        return (None, zero, zero, (0, 0));
     }
     let has_x = x_px.is_some();
     let has_y = y_px.is_some();
@@ -91,9 +93,8 @@ fn split_state(sh: &Sheet) -> (Option<SplitGeometry>, [[egui::Vec2; 2]; 2], (usi
     let y_px = y_px.unwrap_or(0.0);
     let right_x = if has_x { sp.top_left.filter(|c| c.col > 0).map(|c| sh.col_left(c.col) as f32).unwrap_or(x_px) } else { 0.0 };
     let bottom_y = if has_y { sp.top_left.filter(|c| c.row > 0).map(|c| sh.row_top(c.row) as f32).unwrap_or(y_px) } else { 0.0 };
-    let origins = [[vec2(0.0, 0.0), vec2(right_x, 0.0)], [vec2(0.0, bottom_y), vec2(right_x, bottom_y)]];
     let active = (if has_y { 1 } else { 0 }, if has_x { 1 } else { 0 });
-    (Some(SplitGeometry { x_px, y_px, has_x, has_y }), origins, active)
+    (Some(SplitGeometry { x_px, y_px, has_x, has_y }), [0.0, right_x], [0.0, bottom_y], active)
 }
 
 impl Geo {
@@ -110,7 +111,7 @@ impl Geo {
         let last_row = ri.at((scroll.y + rect.height() / z) as f64 + 200.0) + 1;
         let digits = (last_row as f32).log10().floor() as i32 + 1;
         let header_w = if sh.show_headings { ((digits.max(2) as f32 * 7.0 + 14.0) * zoom.max(0.75)).round() } else { 0.0 };
-        let (split, split_origins, split_active) = split_state(sh);
+        let (split, split_origins_x, split_origins_y, split_active) = split_state(sh);
         let (fr, fc) = if split.is_some() { (0, 0) } else { sh.freeze.unwrap_or((0, 0)) };
         let frozen_w = (ci.start(fc) as f32) * z;
         let frozen_h = (ri.start(fr) as f32) * z;
@@ -149,7 +150,8 @@ impl Geo {
             used: lines.used,
             paper: None,
             split,
-            split_origins,
+            split_origins_x,
+            split_origins_y,
             split_active,
         }
     }
@@ -263,6 +265,16 @@ impl Geo {
         let h = if sp.has_x && self.split_x().is_some_and(|x| p.x >= x) { 1 } else { 0 };
         Some((v, h))
     }
+    /// The geometry of the split pane under `p`, or the whole grid when it is not split.
+    pub fn at_point(&self, p: Pos2) -> Geo {
+        if self.split.is_some()
+            && let Some((v, h)) = self.pane_at(p)
+            && let Some(g) = self.pane_geo(v, h)
+        {
+            return g;
+        }
+        self.clone()
+    }
     /// The two split bars (vertical, horizontal) as narrow hit rectangles in the cells.
     pub fn split_bars(&self) -> (Option<Rect>, Option<Rect>) {
         let v = self.split_x().map(|x| Rect::from_min_max(pos2(x - 3.0, self.cells.top()), pos2(x + 3.0, self.cells.bottom())));
@@ -274,7 +286,7 @@ impl Geo {
     pub fn pane_geo(&self, v: usize, h: usize) -> Option<Geo> {
         self.split.as_ref()?;
         let clip = self.split_pane_rect(v, h)?;
-        let origin = self.split_origins[v.min(1)][h.min(1)];
+        let origin = vec2(self.split_origins_x[h.min(1)], self.split_origins_y[v.min(1)]);
         let mut g = self.clone();
         g.cells = clip;
         g.fr = 0;
@@ -397,10 +409,11 @@ impl Geo {
         Rect::from_min_max(a.min, b.max)
     }
     pub fn col_at(&self, _sh: &Sheet, x: f32) -> u32 {
-        if self.split.is_some()
-            && let Some(g) = self.active_pane_geo()
-        {
-            return g.col_at(_sh, x);
+        if self.split.is_some() {
+            let h = if self.split.as_ref().is_some_and(|sp| sp.has_x) && self.split_x().is_some_and(|sx| x >= sx) { 1 } else { 0 };
+            if let Some(g) = self.pane_geo(0, h) {
+                return g.col_at(_sh, x);
+            }
         }
         if let Some(pg) = &self.paper {
             return pg.col_at(self.scroll.x as f64 + ((x - self.cells.left()) / self.z) as f64);
@@ -413,10 +426,11 @@ impl Geo {
         }
     }
     pub fn row_at(&self, _sh: &Sheet, y: f32) -> u32 {
-        if self.split.is_some()
-            && let Some(g) = self.active_pane_geo()
-        {
-            return g.row_at(_sh, y);
+        if self.split.is_some() {
+            let v = if self.split.as_ref().is_some_and(|sp| sp.has_y) && self.split_y().is_some_and(|sy| y >= sy) { 1 } else { 0 };
+            if let Some(g) = self.pane_geo(v, 0) {
+                return g.row_at(_sh, y);
+            }
         }
         if let Some(pg) = &self.paper {
             return pg.row_at(self.scroll.y as f64 + ((y - self.cells.top()) / self.z) as f64);
@@ -436,6 +450,27 @@ impl Geo {
             return CellRef::new(g.row_at(sh, p.y), g.col_at(sh, p.x));
         }
         CellRef::new(self.row_at(sh, p.y), self.col_at(sh, p.x))
+    }
+    /// Screen x of `col` using the pane column whose heading is at screen `x` (for header
+    /// hit-testing and resizing over a split pane).
+    pub fn col_x(&self, sh: &Sheet, x: f32, col: u32) -> f32 {
+        if self.split.is_some() {
+            let h = if self.split.as_ref().is_some_and(|sp| sp.has_x) && self.split_x().is_some_and(|sx| x >= sx) { 1 } else { 0 };
+            if let Some(g) = self.pane_geo(0, h) {
+                return g.x(sh, col);
+            }
+        }
+        self.x(sh, col)
+    }
+    /// Screen y of `row` using the pane row whose heading is at screen `y`.
+    pub fn row_y(&self, sh: &Sheet, y: f32, row: u32) -> f32 {
+        if self.split.is_some() {
+            let v = if self.split.as_ref().is_some_and(|sp| sp.has_y) && self.split_y().is_some_and(|sy| y >= sy) { 1 } else { 0 };
+            if let Some(g) = self.pane_geo(v, 0) {
+                return g.y(sh, row);
+            }
+        }
+        self.y(sh, row)
     }
     /// The rows from `r0` to `r1` (inclusive) with a height above zero, in order. A run of
     /// hidden rows costs one O(log n) step, so a filter that hides a million rows doesn't make

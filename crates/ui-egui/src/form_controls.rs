@@ -39,6 +39,8 @@ pub enum Part {
 pub struct Gesture {
     pub id: u32,
     pub part: Part,
+    /// The split pane the gesture started in.
+    pub pane: (usize, usize),
     /// Thumb drags: where along the track the pointer grabbed the thumb, from its centre.
     pub grab: f32,
     /// The undo stack's length when the gesture began: everything it changes is one step.
@@ -271,12 +273,13 @@ pub fn interact(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, 
             app.grid.control = None;
             return true;
         };
-        let r = crate::chartview::anchor_rect(geo, sh, &c.anchor);
+        let pg = geo.pane_geo(g.pane.0, g.pane.1).unwrap_or_else(|| geo.clone());
+        let r = crate::chartview::anchor_rect(&pg, sh, &c.anchor);
         if pointer.primary_down() {
             match g.part {
                 Part::Thumb => {
                     if let Some(p) = pos {
-                        let v = c.snap(value_at(r, &c, geo.z, inner(geo, r, p), g.grab));
+                        let v = c.snap(value_at(r, &c, pg.z, inner(&pg, r, p), g.grab));
                         if v != c.value {
                             app.control_set(c.id, v as f64);
                         }
@@ -285,7 +288,7 @@ pub fn interact(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, 
                 Part::Button => {}
                 part => {
                     // Held arrows and track repeat while the pointer stays on them.
-                    let over = pos.and_then(|p| part_at(r, &c, geo.z, inner(geo, r, p))) == Some(part);
+                    let over = pos.and_then(|p| part_at(r, &c, pg.z, inner(&pg, r, p))) == Some(part);
                     if over && time >= g.next_repeat {
                         step_part(app, &c, part);
                         if let Some(gg) = app.grid.control.as_mut() {
@@ -314,31 +317,33 @@ pub fn interact(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, 
         return false;
     }
     let Some(p) = pointer.press_origin().map(|p| geo.mirror_pos(p)).or(pos) else { return false };
+    let pg = geo.at_point(p);
+    let pane = geo.pane_at(p).unwrap_or((0, 0));
     // The selected object's handles reach past its frame and win over a control beneath them.
-    if let Some(r) = app.selected_object.and_then(|o| crate::chartview::object_rect(geo, sh, o))
+    if let Some(r) = app.selected_object.and_then(|o| crate::chartview::object_rect(&pg, sh, o))
         && crate::objects::handle_at(r, p).is_some()
     {
         return false;
     }
-    let hit = crate::chartview::hit(app, geo, sh, p).filter(|(o, _)| o.kind == ObjKind::Control);
+    let hit = crate::chartview::hit(app, &pg, sh, p).filter(|(o, _)| o.kind == ObjKind::Control);
     // Ctrl or Cmd+click selects; a selected control moves and resizes instead of working.
     let Some((o, r)) = hit.filter(|(o, _)| !mods.command && !mods.ctrl && app.selected_object != Some(*o)) else {
         app.grid.focused_control = None;
         return false;
     };
     let Some(c) = find(sh, o.id).cloned() else { return false };
-    let p = inner(geo, r, p);
-    let Some(part) = part_at(r, &c, geo.z, p) else { return false };
+    let p = inner(&pg, r, p);
+    let Some(part) = part_at(r, &c, pg.z, p) else { return false };
     app.clear_object_selection();
     app.grid.focused_control = Some(c.id);
     let undo_start = app.session.active().map_or(0, |d| d.undo.len());
     let grab = if part == Part::Thumb {
-        let (_, thumb) = slider_parts(r, &c, geo.z);
+        let (_, thumb) = slider_parts(r, &c, pg.z);
         if c.horizontal { p.x - thumb.center().x } else { p.y - thumb.center().y }
     } else {
         0.0
     };
-    app.grid.control = Some(Gesture { id: c.id, part, grab, undo_start, next_repeat: time + REPEAT_DELAY });
+    app.grid.control = Some(Gesture { id: c.id, part, pane, grab, undo_start, next_repeat: time + REPEAT_DELAY });
     if !matches!(part, Part::Button | Part::Thumb) {
         step_part(app, &c, part);
     }

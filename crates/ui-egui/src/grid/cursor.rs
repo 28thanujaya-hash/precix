@@ -82,11 +82,12 @@ fn hover_cursor(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response, poin
         return;
     }
     let in_cells = geo.in_cells(p);
+    let pg = geo.at_point(p);
     let in_col_header = p.y < geo.cells.top() && p.y >= geo.head_top() && p.x >= geo.cells.left();
     let in_row_header = p.x < geo.cells.left() && p.x >= geo.head_left() && p.y >= geo.cells.top();
     let near_col_edge = in_col_header && col_edge(geo, sh, p.x).is_some();
     let sel = app.session.active().map(|d| d.selection.clone()).unwrap_or_default();
-    let cur_rect = geo.range_rect(sh, sel.current());
+    let cur_rect = pg.range_rect(sh, sel.current());
     let handle = Rect::from_center_size(cur_rect.right_bottom(), vec2(9.0, 9.0));
     let handle_panes = geo.range_panes(RangeRef::cell(sel.current().end));
     let border_panes = geo.range_panes(sel.current());
@@ -94,15 +95,15 @@ fn hover_cursor(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response, poin
     let on_cur_border = on_border(cur_rect, p) && border_panes.iter().any(|r| r.contains(p));
     // The selected object's handles resize it; any object's body moves it.
     let idle = app.grid.drag == Drag::None && app.editor.is_none();
-    let object_handle = if idle { crate::chartview::selected_handle(app, geo, sh, p) } else { None };
-    let hit = if idle { crate::chartview::hit(app, geo, sh, p) } else { None };
+    let object_handle = if idle { crate::chartview::selected_handle(app, &pg, sh, p) } else { None };
+    let hit = if idle { crate::chartview::hit(app, &pg, sh, p) } else { None };
     // A form control works on click unless it is selected (or Ctrl or Cmd is held).
     let mods = ctx.input(|i| i.modifiers);
     let works = hit.is_some_and(|(o, _)| o.kind == ObjKind::Control && app.selected_object != Some(o) && !mods.command && !mods.ctrl);
     let on_object = hit.is_some();
     // A corner of the selected chart's values outline resizes the chart's data, where no object covers it.
-    let data_handle = if idle && !on_object { crate::chartview::chart_data_handle(app, geo, sh, p).map(|(.., h)| h) } else { None };
-    let on_rotate = idle && crate::chartview::selected_rotate(app, geo, sh, p).is_some();
+    let data_handle = if idle && !on_object { crate::chartview::chart_data_handle(app, &pg, sh, p).map(|(.., h)| h) } else { None };
+    let on_rotate = idle && crate::chartview::selected_rotate(app, &pg, sh, p).is_some();
     if on_rotate {
         ctx.set_cursor_icon(CursorIcon::Crosshair);
     } else if let Some((o, _, h)) = object_handle {

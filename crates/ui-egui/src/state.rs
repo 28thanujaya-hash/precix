@@ -4,8 +4,7 @@ use gridcraft_engine::model::Sheet;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SheetView {
     pub scroll: egui::Vec2,
-    /// The scroll position of each pane while the sheet is split: indexed top/bottom then
-    /// left/right, holding the sheet point shown at the pane's top-left corner.
+    /// The split-pane scroll positions: the top and bottom rows and the left and right columns.
     pub split: Option<SplitScroll>,
 }
 
@@ -13,8 +12,17 @@ pub struct SheetView {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SplitScroll {
     pub key: SplitKey,
-    pub origins: [[egui::Vec2; 2]; 2],
+    /// The horizontal scroll position of the left and right pane columns, in sheet points.
+    pub x: [f32; 2],
+    /// The vertical scroll position of the top and bottom pane rows, in sheet points.
+    pub y: [f32; 2],
     pub active: (usize, usize),
+}
+
+impl SplitScroll {
+    pub fn origin(&self, v: usize, h: usize) -> egui::Vec2 {
+        egui::vec2(self.x[h.min(1)], self.y[v.min(1)])
+    }
 }
 
 /// The split layout a [`SplitScroll`] belongs to: the pane sizes and the scrolling pane's

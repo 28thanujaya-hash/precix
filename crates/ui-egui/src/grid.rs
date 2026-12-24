@@ -49,7 +49,7 @@ use cell_paint::{center_across_end, display_text, look, numfmt_color, painted_ha
 pub use editor::validation_arrow;
 #[cfg(test)]
 use editor::{editor_slack, editor_width, list_picker_height};
-pub use geo::Geo;
+pub use geo::{Geo, SplitGeometry};
 pub use interact::{follow_link, freeze_handles, point_move};
 pub(crate) use quadrant::{LabelHit, QuadrantPaint, paint_quadrant};
 pub use selection::selection_fill;
@@ -181,10 +181,10 @@ pub enum Drag {
         cols: bool,
         to: Option<u32>,
     },
-    /// Dragging a split bar: `cols` for the vertical bar, `to` the line (column or row) it moves to.
+    /// Dragging a split bar: `cols` for the vertical bar, `to` the new pane size in sheet points.
     Split {
         cols: bool,
-        to: Option<u32>,
+        to: Option<f32>,
     },
     /// Moving the selection by its border (cut & paste).
     Move {
@@ -197,6 +197,8 @@ pub enum Drag {
         start: Pos2,
         orig: (CellRef, f32, f32, f32, f32),
         handle: Option<crate::objects::Handle>,
+        /// The split pane the drag started in (0, 0 when not split).
+        pane: (usize, usize),
         /// This drag has made its undo step; later frames merge into it, and never into the
         /// step of an earlier drag.
         stepped: bool,
@@ -205,6 +207,7 @@ pub enum Drag {
     Objects {
         objs: Vec<(gridcraft_engine::model::ObjRef, Anchor)>,
         start: Pos2,
+        pane: (usize, usize),
         stepped: bool,
     },
     /// Turning a shape about the centre of `rect` (its screen rect as the drag began).

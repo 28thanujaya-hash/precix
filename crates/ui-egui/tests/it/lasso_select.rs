@@ -2,7 +2,7 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use egui_kittest::kittest::Queryable as _;
 use gridcraft_engine::Session;
 use gridcraft_engine::model::ShapeKind;
 use gridcraft_ui_egui::SheetApp;
@@ -134,4 +134,46 @@ fn dragging_selected_strokes_moves_them_together_in_one_undo_step() {
         [abs_pos(sh, a), abs_pos(sh, b)]
     };
     assert_eq!(restored, [before[0], before[1]], "one undo restores both strokes");
+}
+
+#[test]
+fn moving_lasso_selected_strokes_to_the_edge_keeps_their_spacing() {
+    let mut s = crate::support::blank_session();
+    let a = s.execute("draw.stroke", json!({"points": [[2, 60], [12, 90], [22, 60]]})).unwrap()["shape"].as_u64().unwrap() as u32;
+    let b = s.execute("draw.stroke", json!({"points": [[32, 65], [47, 95], [62, 65]]})).unwrap()["shape"].as_u64().unwrap() as u32;
+    let mut h = draw_tab(s);
+    h.get_by_role_and_label(Role::Button, "Lasso Select").click();
+    h.run_steps(3);
+    let corners = [(1.0, 45.0), (80.0, 45.0), (80.0, 110.0), (1.0, 110.0), (1.0, 45.0)];
+    let pts: Vec<Pos2> = corners.iter().map(|&(x, y)| sheet_to_screen(&h, x, y)).collect();
+    drag_path(&mut h, &pts);
+    assert_eq!(h.state().selected_ink_ids(), vec![a, b]);
+    let before = {
+        let sh = h.state().session.active().unwrap().wb.active().unwrap();
+        [abs_pos(sh, a), abs_pos(sh, b)]
+    };
+    key(&mut h, Key::ArrowLeft);
+    let after_key = {
+        let sh = h.state().session.active().unwrap().wb.active().unwrap();
+        [abs_pos(sh, a), abs_pos(sh, b)]
+    };
+    assert!(after_key[0].0.abs() < 0.01, "the leftmost stroke stops at the edge");
+    assert!(
+        ((after_key[1].0 - after_key[0].0) - (before[1].0 - before[0].0)).abs() < 0.01,
+        "the common movement is limited once, keeping their spacing: {after_key:?}"
+    );
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    h.run_steps(2);
+    let start = sheet_to_screen(&h, 10.0, 70.0);
+    let end = start + egui::vec2(-200.0, 0.0);
+    drag_path(&mut h, &[start, end]);
+    let after_drag = {
+        let sh = h.state().session.active().unwrap().wb.active().unwrap();
+        [abs_pos(sh, a), abs_pos(sh, b)]
+    };
+    assert!(after_drag[0].0.abs() < 0.01, "dragging to the edge stops the group there");
+    assert!(
+        ((after_drag[1].0 - after_drag[0].0) - (before[1].0 - before[0].0)).abs() < 0.01,
+        "dragging limits the movement once for the group: {after_drag:?}"
+    );
 }

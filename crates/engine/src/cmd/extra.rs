@@ -195,7 +195,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Split",
             ["View", "Window"],
             None,
-            "{sheet?, cell?: \"B3\" (split at the cell's top-left corner), row?, col?: boundary line, x?, y?: top/left pane size in twentieths of a point; no params toggles a split at the active cell} → {split} (replaces frozen panes; another press removes it)",
+            "{sheet?, cell?: \"B3\" (the bottom/right pane's top-left cell), row?, col?: boundary line, x?, y?: top/left pane size on screen in twentieths of a point; no params toggles a split at the active cell} → {split} (replaces frozen panes; another press removes it)",
             has_doc,
             split
         ),

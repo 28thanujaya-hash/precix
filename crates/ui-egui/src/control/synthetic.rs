@@ -40,7 +40,8 @@ pub(super) fn cell_center(app: &SheetApp, c: CellRef) -> Option<egui::Pos2> {
     let rect = app.grid.rect?;
     let mut geo = crate::grid::Geo::new(sh, rect, app.view().scroll);
     if let Some(view) = app.grid.geo.as_ref().filter(|g| g.split.is_some()) {
-        geo.split_origins = view.split_origins;
+        geo.split_origins_x = view.split_origins_x;
+        geo.split_origins_y = view.split_origins_y;
         geo.split_active = view.split_active;
     }
     Some(geo.screen_cell_rect(sh, c).center())

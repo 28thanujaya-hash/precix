@@ -93,7 +93,7 @@ mod state;
 
 pub use clock::{monotonic_ms, now_ms};
 pub use services::{Chrome, Inbox, Services};
-pub use state::{NoticeKind, OpenWindow, SaveAnswer, SaveLossAnswer, SheetView};
+pub use state::{NoticeKind, OpenWindow, SaveAnswer, SaveLossAnswer, SheetView, SplitKey, SplitScroll};
 pub mod desktop_theme;
 
 fn parse_resize_direction(value: &str) -> Option<egui::ResizeDirection> {

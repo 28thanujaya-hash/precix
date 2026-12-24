@@ -132,53 +132,66 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &gridcr
             None
         }
     });
-    let rect = geo.mirror_rect(crate::chartview::anchor_rect(geo, sh, &shape.anchor).shrink(4.0).intersect(geo.cells));
-    if !rect.is_positive() {
-        ed.rect = None;
+    let id = editor_id();
+    let panes: Vec<((usize, usize), Geo)> = if geo.split.is_some() {
+        geo.split_panes().into_iter().filter_map(|(v, h, _)| geo.pane_geo(v, h).map(|pg| ((v, h), pg))).collect()
+    } else {
+        vec![((0, 0), geo.clone())]
+    };
+    let mut bounds: Option<Rect> = None;
+    let mut focus_pending = ed.request_focus;
+    for (n, ((v, h), pg)) in panes.iter().enumerate() {
+        let rect = pg.mirror_rect(crate::chartview::anchor_rect(pg, sh, &shape.anchor).shrink(4.0).intersect(pg.cells));
+        if !rect.is_positive() {
+            continue;
+        }
+        bounds = Some(bounds.map_or(rect, |u| u.union(rect)));
+        let pane_id = if panes.len() == 1 { id } else { id.with(n) };
+        if focus_pending && (*v, *h) == geo.split_active {
+            egui::text_edit::TextEditState::default().store(ui.ctx(), pane_id);
+        }
+        let mut child = ui.new_child(egui::UiBuilder::new().id_salt(pane_id).max_rect(rect));
+        child.set_clip_rect(rect);
+        egui::ScrollArea::vertical().id_salt(pane_id).max_height(rect.height()).auto_shrink([false, false]).show(&mut child, |ui| {
+            let response = ui
+                .add(
+                    TextEdit::multiline(&mut ed.text)
+                        .id(pane_id)
+                        .font(FontId::new(
+                            // WordArt is edited at its own size (clamped so the box stays usable).
+                            if shape.kind == ShapeKind::WordArt {
+                                shape.format.font_size.map_or(14.0, |pt| (pt * 96.0 / 72.0).clamp(8.0, 200.0))
+                            } else {
+                                14.0
+                            } * pg.z,
+                            egui::FontFamily::Name(theme::CELL.into()),
+                        ))
+                        .text_color(Color32::BLACK)
+                        .frame(egui::Frame::NONE)
+                        .margin(egui::Margin::ZERO)
+                        .desired_width(rect.width())
+                        .desired_rows(1)
+                        // shape.setText's limit (a cell's).
+                        .char_limit(32_767)
+                        .min_size(rect.size())
+                        .lock_focus(true),
+                )
+                .accessible_name(app.ui.language.tr("Text Box"));
+            if focus_pending && (*v, *h) == geo.split_active {
+                response.request_focus();
+                focus_pending = false;
+                ed.request_focus = false;
+            }
+        });
+    }
+    ed.rect = bounds;
+    if bounds.is_none() {
         app.text_box_editor = Some(ed);
         if let Some(command) = save {
             app.run_or_alert(command, json!({}));
         }
         return;
     }
-    ed.rect = Some(rect);
-    let id = editor_id();
-    if ed.request_focus {
-        // A new editing session must not reuse the previous box's caret/undo history.
-        egui::text_edit::TextEditState::default().store(ui.ctx(), id);
-    }
-    let mut child = ui.new_child(egui::UiBuilder::new().id_salt(id).max_rect(rect));
-    child.set_clip_rect(rect);
-    egui::ScrollArea::vertical().id_salt(id).max_height(rect.height()).auto_shrink([false, false]).show(&mut child, |ui| {
-        let response = ui
-            .add(
-                TextEdit::multiline(&mut ed.text)
-                    .id(id)
-                    .font(FontId::new(
-                        // WordArt is edited at its own size (clamped so the box stays usable).
-                        if shape.kind == ShapeKind::WordArt {
-                            shape.format.font_size.map_or(14.0, |pt| (pt * 96.0 / 72.0).clamp(8.0, 200.0))
-                        } else {
-                            14.0
-                        } * geo.z,
-                        egui::FontFamily::Name(theme::CELL.into()),
-                    ))
-                    .text_color(Color32::BLACK)
-                    .frame(egui::Frame::NONE)
-                    .margin(egui::Margin::ZERO)
-                    .desired_width(rect.width())
-                    .desired_rows(1)
-                    // shape.setText's limit (a cell's).
-                    .char_limit(32_767)
-                    .min_size(rect.size())
-                    .lock_focus(true),
-            )
-            .accessible_name(app.ui.language.tr("Text Box"));
-        if ed.request_focus {
-            response.request_focus();
-            ed.request_focus = false;
-        }
-    });
     app.text_box_editor = Some(ed);
     if let Some(command) = save {
         app.run_or_alert(command, json!({}));

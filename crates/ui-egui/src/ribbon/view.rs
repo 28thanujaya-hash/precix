@@ -105,28 +105,35 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
         if split_on {
             act(app, "view.split", json!({}));
         } else {
-            let active = app.session.active().map(|d| d.selection.active);
-            if active.is_some_and(|c| c.row == 0 && c.col == 0) {
-                // A1 has no cell above or left of it: split in the middle of the visible view.
-                let (x, y) = match (app.grid.geo.clone(), app.view()) {
-                    (Some(g), v) => {
-                        let c = g.cells.center();
-                        let sx = if g.fc == 0 {
-                            v.scroll.x + (c.x - g.cells.left()) / g.z
-                        } else {
-                            v.scroll.x + (c.x - g.cells.left() - g.frozen_w) / g.z
-                        };
-                        let sy =
-                            if g.fr == 0 { v.scroll.y + (c.y - g.cells.top()) / g.z } else { v.scroll.y + (c.y - g.cells.top() - g.frozen_h) / g.z };
-                        ((sx.max(1.0) * 15.0), (sy.max(1.0) * 15.0))
-                    }
-                    _ => (4800.0, 3000.0),
-                };
-                let params = json!({"x": x, "y": y});
-                act(app, "view.split", params);
-            } else {
-                act(app, "view.split", json!({}));
-            }
+            let params = (|| {
+                let d = app.session.active()?;
+                let sh = d.wb.active()?;
+                let g = app.grid.geo.clone()?;
+                let v = app.view();
+                let active = d.selection.active;
+                let cr = g.cell_rect(sh, active);
+                let visible_x = cr.right() > g.cells.left() && cr.left() < g.cells.right();
+                let visible_y = cr.bottom() > g.cells.top() && cr.top() < g.cells.bottom();
+                let offset_x = (cr.left() - g.cells.left()) / g.z;
+                let offset_y = (cr.top() - g.cells.top()) / g.z;
+                let extent_x = g.cells.width() / g.z;
+                let extent_y = g.cells.height() / g.z;
+                let use_mid_x = !visible_x || offset_x <= 0.5;
+                let use_mid_y = !visible_y || offset_y <= 0.5;
+                let x_px = if use_mid_x { extent_x * 0.5 } else { offset_x };
+                let y_px = if use_mid_y { extent_y * 0.5 } else { offset_y };
+                let left_origin_x = if g.fc == 0 { v.scroll.x } else { 0.0 };
+                let top_origin_y = if g.fr == 0 { v.scroll.y } else { 0.0 };
+                let mut top_left = active;
+                if use_mid_x {
+                    top_left.col = sh.col_at((left_origin_x + x_px) as f64).min(gridcraft_engine::core::MAX_COLS - 1);
+                }
+                if use_mid_y {
+                    top_left.row = sh.row_at((top_origin_y + y_px) as f64).min(gridcraft_engine::core::MAX_ROWS - 1);
+                }
+                Some(json!({"cell": top_left.a1(), "x": f64::from(x_px) * 15.0, "y": f64::from(y_px) * 15.0}))
+            })();
+            act(app, "view.split", params.unwrap_or_else(|| json!({})));
         }
     }
     switch_windows(app, ui);

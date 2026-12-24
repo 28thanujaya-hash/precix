@@ -183,9 +183,16 @@ pub(super) fn split(s: &mut Session, p: &Json) -> Result<Json> {
         if p.get("x").is_some() || p.get("y").is_some() {
             let x = f64_param(p, "x").filter(|v| v.is_finite() && *v > 0.0);
             let y = f64_param(p, "y").filter(|v| v.is_finite() && *v > 0.0);
-            let col = x.map(|v| sh.col_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_COLS - 1);
-            let row = y.map(|v| sh.row_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_ROWS - 1);
-            (x, y, CellRef::new(row, col))
+            let top_left = if let Some(c) = cell_param_on(s, p, "cell", si)? {
+                c
+            } else if let Some(c) = sh.split_pane.as_ref().and_then(|sp| sp.top_left) {
+                c
+            } else {
+                let col = x.map(|v| sh.col_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_COLS - 1);
+                let row = y.map(|v| sh.row_at(v / 15.0)).unwrap_or(0).min(gridcraft_core::MAX_ROWS - 1);
+                CellRef::new(row, col)
+            };
+            (x, y, top_left)
         } else if p.get("row").is_some() || p.get("col").is_some() {
             let row = u32_param(p, "row").unwrap_or(0).min(gridcraft_core::MAX_ROWS - 1);
             let col = u32_param(p, "col").unwrap_or(0).min(gridcraft_core::MAX_COLS - 1);
