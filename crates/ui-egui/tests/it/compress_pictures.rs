@@ -129,3 +129,22 @@ fn compress_pictures_shrinks_the_chosen_pictures_and_undoes_once() {
         assert_eq!(image(&h, *id).data.to_vec(), originals[i], "undo restores every old picture");
     }
 }
+
+#[test]
+fn compress_pictures_keeps_stretched_pictures_sharp_and_small_jpegs_untouched() {
+    let mut s = crate::support::blank_session();
+    let stretched = gridcraft_engine::io::base64_encode(&png(800, 600));
+    s.execute("insert.picture", json!({"base64": stretched, "at": "C3", "width": 80, "height": 300})).unwrap();
+    let mut jpeg = Cursor::new(Vec::new());
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 100);
+    image::load_from_memory(&png(200, 100)).unwrap().to_rgb8().write_with_encoder(encoder).unwrap();
+    let jpeg = jpeg.into_inner();
+    s.execute("insert.picture", json!({"base64": gridcraft_engine::io::base64_encode(&jpeg), "at": "C30", "width": 200, "height": 100})).unwrap();
+
+    s.execute("picture.compress", json!({"ppi": 96})).unwrap();
+
+    let images = &s.doc().unwrap().wb.active().unwrap().images;
+    let first = image::load_from_memory(&images[0].data).unwrap();
+    assert_eq!((first.width(), first.height()), (400, 300), "enough pixels for the stretched height");
+    assert_eq!(images[1].data.to_vec(), jpeg, "a JPEG that is small enough is not written again");
+}

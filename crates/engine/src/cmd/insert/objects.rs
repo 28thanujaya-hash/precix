@@ -514,9 +514,14 @@ fn compressed_picture_bytes(image: &Image, ppi: f64) -> Option<Vec<u8>> {
     let need_h = (f64::from(image.anchor.height.max(0.0)) * ppi / 96.0).floor().max(1.0);
     let max_w = (need_w as u64).clamp(1, u64::from(w)) as u32;
     let max_h = (need_h as u64).clamp(1, u64::from(h)) as u32;
-    let scale = (f64::from(max_w) / f64::from(w)).min(f64::from(max_h) / f64::from(h)).min(1.0);
-    let new_w = ((f64::from(w) * scale).floor() as u32).clamp(1, max_w);
-    let new_h = ((f64::from(h) * scale).floor() as u32).clamp(1, max_h);
+    // The larger ratio keeps a stretched picture sharp in both directions.
+    let scale = (f64::from(max_w) / f64::from(w)).max(f64::from(max_h) / f64::from(h)).min(1.0);
+    let new_w = ((f64::from(w) * scale).round() as u32).clamp(1, w);
+    let new_h = ((f64::from(h) * scale).round() as u32).clamp(1, h);
+    // Writing a JPEG again only loses quality when no pixels are taken away.
+    if format == image::ImageFormat::Jpeg && (new_w, new_h) == (w, h) {
+        return None;
+    }
     let decoded = image::load_from_memory(data).ok()?;
     let resized = if decoded.width() != new_w || decoded.height() != new_h {
         decoded.resize_exact(new_w, new_h, image::imageops::FilterType::Triangle)
