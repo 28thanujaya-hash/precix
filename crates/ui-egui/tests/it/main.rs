@@ -23,6 +23,7 @@ mod chart_data_table;
 mod chart_format_buttons;
 mod chart_resize;
 mod chart_source_layering;
+mod check_performance_button;
 mod clipboard;
 mod comments_pane;
 mod commit_after_pointing;

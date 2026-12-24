@@ -17,6 +17,14 @@ pub(super) fn review(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         app.open_dialog("accessibility", json!({}));
     }
+    let performance_open = app.grid.pane.as_deref() == Some("performance");
+    let perf = big_button(ui, Icon::Settings, "Check\nPerformance", "Check Performance", false);
+    if performance_open {
+        ui.painter().rect_stroke(perf.rect, 5.0, Stroke::new(2.0, Tokens::get(ui.ctx()).accent), StrokeKind::Inside);
+    }
+    if perf.clicked() {
+        app.grid.pane = if performance_open { None } else { Some("performance".into()) };
+    }
     sep(ui);
     let __k = big_button(ui, Icon::Comment, "New\nComment", "New Comment", false);
     control_keytip(app, ui, &__k, "dialog:comment");

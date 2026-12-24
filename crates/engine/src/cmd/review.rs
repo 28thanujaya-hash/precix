@@ -1,8 +1,8 @@
 //! Review tab: protection, spelling (basic), workbook statistics, comment navigation and the
 //! Comments pane, Show All Notes and Convert to Comments.
 
-use gridcraft_core::CellRef;
-use gridcraft_model::{EditRange, PasswordHash, SheetProtection, Visibility, password_hash};
+use gridcraft_core::{CellRef, RangeRef};
+use gridcraft_model::{EditRange, PasswordHash, Sheet, SheetProtection, StyleId, Visibility, password_hash};
 use serde_json::{Value as Json, json};
 
 use super::{CommandSpec, DocState, EngineError, Result, Session, bad, bool_param, cmd, edit, has_doc, str_param, target_ranges, target_sheet};
@@ -43,6 +43,24 @@ pub fn specs() -> Vec<CommandSpec> {
             undoable: true,
         },
         cmd!(query "review.checkAccessibility", "Check Accessibility", ["Review", "Accessibility"], None, "{} → issues", has_doc, accessibility),
+        cmd!(
+            query "review.checkPerformance",
+            "Check Performance",
+            ["Review", "Accessibility"],
+            None,
+            "{} → {sheets: [{sheet, name, index, optimizable, cells, emptyFormattedCells, canOptimize}], total}",
+            has_doc,
+            check_performance
+        ),
+        cmd!(
+            "review.optimizeSheet",
+            "Optimize Sheet",
+            ["Review", "Accessibility"],
+            None,
+            "{sheet?: index or name, all?: bool} → {sheet?, sheets, optimized, cleared}",
+            has_doc,
+            optimize_sheet
+        ),
         cmd!(noundo "review.previousComment", "Previous Comment", ["Review", "Comments"], None, "{} → {sheet, cell}", has_comments, |s, _| {
             step_comment(s, false)
         }),
@@ -378,6 +396,133 @@ fn accessibility(s: &mut Session, _: &Json) -> Result<Json> {
     Ok(Json::Array(issues))
 }
 
+/// The rectangle of cells the used part of `sh` covers: content, comments, links, validation,
+/// conditional formats, tables, merges, pictures and spills. Formatting inside it stays.
+fn content_rect(sh: &Sheet) -> Option<RangeRef> {
+    fn grow(r: &mut Option<RangeRef>, q: RangeRef) {
+        *r = Some(match *r {
+            Some(u) => u.union(&q),
+            None => q,
+        });
+    }
+    let mut r = None;
+    for (c, cell) in sh.cells.iter() {
+        if cell.has_content() {
+            grow(&mut r, RangeRef::cell(c));
+        }
+    }
+    for &c in sh.comments.keys() {
+        grow(&mut r, RangeRef::cell(c));
+    }
+    for &c in sh.hyperlinks.keys() {
+        grow(&mut r, RangeRef::cell(c));
+    }
+    for &c in sh.cell_pictures.keys() {
+        grow(&mut r, RangeRef::cell(c));
+    }
+    for im in &sh.images {
+        grow(&mut r, RangeRef::cell(im.anchor.cell));
+    }
+    for &c in sh.spill.keys() {
+        grow(&mut r, RangeRef::cell(c));
+    }
+    for q in sh.spill_ranges.values() {
+        grow(&mut r, *q);
+    }
+    for v in &sh.validations {
+        for &q in &v.ranges {
+            grow(&mut r, q);
+        }
+    }
+    for cf in &sh.cond_formats {
+        for &q in &cf.ranges {
+            grow(&mut r, q);
+        }
+    }
+    for t in &sh.tables {
+        grow(&mut r, t.range);
+    }
+    for &m in &sh.merges {
+        grow(&mut r, m);
+    }
+    if let Some(af) = &sh.autofilter {
+        grow(&mut r, af.range);
+    }
+    r
+}
+
+fn is_optimizable(rect: Option<RangeRef>, c: CellRef, cell: &gridcraft_model::Cell) -> bool {
+    !cell.has_content() && cell.style != StyleId::DEFAULT && rect.is_none_or(|r| !r.contains(c))
+}
+
+fn optimizable_count(sh: &Sheet, rect: Option<RangeRef>) -> usize {
+    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, *cell)).count()
+}
+
+fn optimizable_cells(sh: &Sheet) -> Vec<CellRef> {
+    let rect = content_rect(sh);
+    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, *cell)).map(|(c, _)| c).collect()
+}
+
+fn check_performance(s: &mut Session, _: &Json) -> Result<Json> {
+    let d = s.doc()?;
+    let mut sheets = Vec::with_capacity(d.wb.sheets.len());
+    let mut total = 0usize;
+    for (si, sh) in d.wb.sheets.iter().enumerate() {
+        let count = optimizable_count(sh, content_rect(sh));
+        total = total.saturating_add(count);
+        sheets.push(json!({
+            "sheet": sh.name,
+            "name": sh.name,
+            "index": si,
+            "sheetIndex": si,
+            "optimizable": count,
+            "cells": count,
+            "count": count,
+            "emptyFormattedCells": count,
+            "canOptimize": count > 0,
+        }));
+    }
+    Ok(json!({"sheets": sheets, "total": total}))
+}
+
+fn optimize_sheet(s: &mut Session, p: &Json) -> Result<Json> {
+    let all = bool_param(p, "all").unwrap_or(false);
+    let d = s.doc()?;
+    let targets: Vec<usize> = if all { (0..d.wb.sheets.len()).collect() } else { vec![target_sheet(s, p)?] };
+    let mut info = Vec::with_capacity(targets.len());
+    let mut total = 0usize;
+    for &si in &targets {
+        let sh = d.wb.sheet(si).ok_or_else(|| bad("review.optimizeSheet", "no such sheet"))?;
+        let count = optimizable_count(sh, content_rect(sh));
+        total = total.saturating_add(count);
+        info.push((si, sh.name.clone(), count));
+    }
+    if total == 0 {
+        let rows: Vec<Json> =
+            info.iter().map(|(si, name, count)| json!({"index": si, "sheet": name, "optimized": count, "cleared": count})).collect();
+        return Ok(json!({"sheet": info.first().map(|(_, name, _)| name.clone()), "sheets": rows, "optimized": 0, "cleared": 0}));
+    }
+    edit(s, |cx| {
+        let mut rows = Vec::with_capacity(info.len());
+        for (si, name, _) in &info {
+            let sh = cx.sheet_mut(*si)?;
+            let cells = optimizable_cells(sh);
+            let count = cells.len();
+            for c in cells {
+                sh.cells.remove(c);
+            }
+            rows.push(json!({"index": si, "sheet": name, "optimized": count, "cleared": count}));
+        }
+        Ok(json!({
+            "sheet": info.first().map(|(_, name, _)| name.clone()),
+            "sheets": rows,
+            "optimized": total,
+            "cleared": total,
+        }))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -564,6 +709,48 @@ mod tests {
         assert_eq!(s.execute("review.showAllNotes", json!({})).unwrap()["on"], true);
         assert_eq!(s.execute("review.showAllNotes", json!({"on": false})).unwrap()["on"], false);
         assert!(!s.show_all_notes);
+    }
+
+    #[test]
+    fn check_performance_and_optimize_keep_the_used_rectangle() {
+        let mut s = Session::new();
+        s.new_workbook();
+        s.execute("range.setValues", json!({"range": "A1:B2", "values": [["a", 1], ["b", 2]]})).unwrap();
+        s.execute("range.setValues", json!({"range": "A4:C8", "values": [["H1", "H2", "H3"], [1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]}))
+            .unwrap();
+        s.execute("insert.table", json!({"range": "A4:C8"})).unwrap();
+        s.execute("home.mergeCells", json!({"range": "E10:G12"})).unwrap();
+        s.execute("review.newComment", json!({"cell": "I14", "text": "edge", "author": "Ann"})).unwrap();
+        s.execute("home.columnWidth", json!({"cols": "K:K", "width": 123})).unwrap();
+        s.execute("home.rowHeight", json!({"rows": "20:20", "height": 77})).unwrap();
+        s.execute("home.formatCells", json!({"range": "H13", "style": {"font": {"bold": true}}})).unwrap();
+        s.execute("home.formatCells", json!({"range": "K20:L21", "style": {"font": {"bold": true}}})).unwrap();
+
+        let report = s.execute("review.checkPerformance", json!({})).unwrap();
+        assert_eq!(report["sheets"][0]["optimizable"], 4, "{report}");
+        let before = s.doc().unwrap().undo.len();
+        let result = s.execute("review.optimizeSheet", json!({"sheet": 0})).unwrap();
+        assert_eq!(result["optimized"], 4);
+        assert_eq!(s.doc().unwrap().undo.len(), before + 1, "one undo step");
+
+        let d = s.doc().unwrap();
+        let sh = d.wb.sheet(0).unwrap();
+        let bold = |cell: &str| {
+            let at = CellRef::parse(cell).unwrap();
+            d.wb.styles.get(sh.style_id(at)).font.bold
+        };
+        assert!(bold("H13"), "formatting inside the used rectangle stays");
+        assert!(!bold("K20") && !bold("L21"), "empty formatted cells outside it are cleared");
+        assert_eq!(sh.value(CellRef::parse("A1").unwrap()).display(), "a", "content stays");
+        assert_eq!(sh.col_width(10), 123.0, "column width stays");
+        assert_eq!(sh.row_height(19), 77.0, "row height stays");
+        assert_eq!(s.execute("review.checkPerformance", json!({})).unwrap()["sheets"][0]["optimizable"], 0);
+
+        s.execute("edit.undo", json!({})).unwrap();
+        let d = s.doc().unwrap();
+        let sh = d.wb.sheet(0).unwrap();
+        assert!(d.wb.styles.get(sh.style_id(CellRef::parse("K20").unwrap())).font.bold, "undo restores the formatting");
+        assert!(sh.cells.get(CellRef::parse("K21").unwrap()).is_some());
     }
 }
 

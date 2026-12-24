@@ -30,6 +30,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 "watch" => "Watch Window",
                 "selection" => "Selection",
                 "navigation" => "Navigation",
+                "performance" => "Workbook Performance",
                 "formatChart" => "Format Chart Area",
                 "formatShape" => "Format Shape",
                 _ => "",
@@ -50,6 +51,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             "watch" => watch(app, ui),
             "selection" => selection(app, ui),
             "navigation" => navigation(app, ui),
+            "performance" => performance(app, ui),
             "formatChart" => format_chart(app, ui),
             "formatShape" => format_shape(app, ui),
             _ => {}
@@ -224,6 +226,50 @@ pub(crate) struct NavigationCache {
     workbook: usize,
     sheets: Vec<(u64, String, Visibility)>,
     rows: Vec<NavRow>,
+}
+
+/// The Workbook Performance pane's last `review.checkPerformance` answer.
+pub(crate) struct PerformanceCache {
+    doc: u64,
+    revision: u64,
+    workbook: usize,
+    result: Json,
+}
+
+/// Review › Check Performance: lists the empty cells carrying formatting beyond each sheet's
+/// used rectangle, with Optimize Sheet and Optimize All buttons.
+fn performance(app: &mut SheetApp, ui: &mut Ui) {
+    let Some((doc, revision, workbook)) = app.session.active().map(|d| (d.uid, d.revision, std::sync::Arc::as_ptr(&d.wb) as usize)) else {
+        ui.label(egui::RichText::new("No workbook is open.").italics());
+        return;
+    };
+    let stale = !app.grid.performance_cache.as_ref().is_some_and(|c| c.doc == doc && c.revision == revision && c.workbook == workbook);
+    if stale {
+        let result = app.session.run("review.checkPerformance", json!({})).unwrap_or(Json::Null);
+        app.grid.performance_cache = Some(PerformanceCache { doc, revision, workbook, result });
+    }
+    let sheets = app.grid.performance_cache.as_ref().and_then(|c| c.result.get("sheets")).and_then(Json::as_array).cloned().unwrap_or_default();
+    let total: u64 = sheets.iter().map(|s| s["optimizable"].as_u64().unwrap_or(0)).sum();
+    if ui.add_enabled(total > 0, egui::Button::new("Optimize All")).clicked() {
+        app.run_or_alert("review.optimizeSheet", json!({"all": true}));
+    }
+    ui.separator();
+    for sheet in &sheets {
+        let name = sheet["sheet"].as_str().or_else(|| sheet["name"].as_str()).unwrap_or("");
+        let count = sheet["optimizable"].as_u64().unwrap_or(0);
+        let index = sheet["index"].as_u64().unwrap_or(0) as usize;
+        ui.label(egui::RichText::new(name).strong());
+        if count == 0 {
+            ui.label("Nothing to optimize on this sheet.");
+        } else {
+            let cells = if count == 1 { "cell" } else { "cells" };
+            ui.label(format!("{count} empty {cells} with formatting can be optimized."));
+            if ui.button("Optimize Sheet").clicked() {
+                app.run_or_alert("review.optimizeSheet", json!({"sheet": index}));
+            }
+        }
+        ui.add_space(6.0);
+    }
 }
 
 /// The Navigation pane: every visible sheet with its tables, PivotTables, charts, pictures, shapes
