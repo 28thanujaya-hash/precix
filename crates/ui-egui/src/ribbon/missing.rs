@@ -451,13 +451,8 @@ fn slicer_styles(app: &mut SheetApp, ui: &mut Ui, id: Option<u32>) {
                     let response = ui.add(egui::Button::selectable(selected, label).frame_when_inactive(false).min_size(egui::vec2(190.0, 20.0)));
                     if selected {
                         let t = crate::theme::Tokens::get(ui.ctx());
-                        ui.painter().text(
-                            response.rect.right_center() - egui::vec2(8.0, 0.0),
-                            egui::Align2::RIGHT_CENTER,
-                            "✓",
-                            crate::theme::ui_bold(12.0),
-                            t.accent,
-                        );
+                        let mark = egui::Rect::from_center_size(response.rect.right_center() - egui::vec2(14.0, 0.0), egui::vec2(12.0, 12.0));
+                        crate::icons::paint(ui.painter(), mark, Icon::Check, t.accent);
                     }
                     if response.clicked() {
                         ui.close();
