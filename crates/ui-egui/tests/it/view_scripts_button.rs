@@ -50,5 +50,5 @@ fn view_scripts_lists_runs_and_deletes_the_workbooks_scripts() {
     h.get_all_by_label("Delete").last().expect("the question's Delete").click();
     h.run_steps(3);
     assert!(h.query_by_label("Mark    (script, 1 step)").is_none());
-    assert!(h.state().session.execute("automate.allScripts", json!({})).unwrap().as_array().unwrap().is_empty());
+    assert!(h.state_mut().session.execute("automate.allScripts", json!({})).unwrap().as_array().unwrap().is_empty());
 }
