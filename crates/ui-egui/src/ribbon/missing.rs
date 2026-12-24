@@ -634,13 +634,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         ],
         "Slicer" => &[(Icon::Group, "Group"), (Icon::Table, "Slicer\nStyles"), (Icon::Filter, "Report\nConnections")],
         "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
-        "Design" => &[
-            (Icon::Table, "Banded\nRows"),
-            (Icon::Table, "Banded\nColumns"),
-            (Icon::Table, "Blank\nRows"),
-            (Icon::Table, "Column\nHeaders"),
-            (Icon::Table, "Row\nHeaders"),
-        ],
+        "Design" => &[(Icon::Table, "Blank\nRows")],
         _ => &[],
     }
 }

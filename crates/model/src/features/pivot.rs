@@ -180,6 +180,14 @@ pub struct PivotTable {
     pub subtotals_top: bool,
     pub style: String,
     pub show_headers: bool,
+    /// Show the special formatting of the row label columns (Style Options › Row Headers).
+    pub row_headers: bool,
+    /// Show the special formatting of the header rows (Style Options › Column Headers).
+    pub column_headers: bool,
+    /// Shade every other row of the report body.
+    pub banded_rows: bool,
+    /// Shade every other column of the report body.
+    pub banded_columns: bool,
     /// Area written by the last refresh.
     pub last_range: Option<RangeRef>,
     /// Header of the row labels in Compact layout; `None` = "Row Labels".
@@ -379,6 +387,10 @@ impl Default for PivotTable {
             subtotals_top: true,
             style: "PivotStyleLight16".into(),
             show_headers: true,
+            row_headers: true,
+            column_headers: true,
+            banded_rows: false,
+            banded_columns: false,
             last_range: None,
             row_header_caption: None,
             col_header_caption: None,

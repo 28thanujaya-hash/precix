@@ -443,6 +443,33 @@ pub(super) fn pivot_design(app: &mut SheetApp, ui: &mut Ui) {
         let button = big_button(ui, icon, label, label, true);
         egui::Popup::menu(&button).show(|ui| menu_items(app, ui, &rows));
     }
+    // Style Options: on/off buttons that show their state, grey without a PivotTable.
+    let pivot = pivot_at_cursor(app);
+    let has_pivot = pivot.is_some();
+    for (label, key, on) in [
+        ("Row\nHeaders", "rowHeaders", pivot.as_ref().is_some_and(|p| p.row_headers)),
+        ("Column\nHeaders", "columnHeaders", pivot.as_ref().is_some_and(|p| p.column_headers)),
+        ("Banded\nRows", "bandedRows", pivot.as_ref().is_some_and(|p| p.banded_rows)),
+        ("Banded\nColumns", "bandedColumns", pivot.as_ref().is_some_and(|p| p.banded_columns)),
+    ] {
+        let name = app.ui.language.tr(label).replace('\n', " ");
+        let button = ui
+            .add_enabled_ui(has_pivot, |ui| {
+                let button = big_button(ui, Icon::Table, label, label, false);
+                if on {
+                    let edge = Stroke::new(1.5, ui.visuals().selection.stroke.color);
+                    ui.painter().rect_stroke(button.rect, 3.0, edge, StrokeKind::Inside);
+                }
+                button
+            })
+            .inner;
+        button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, has_pivot, on, name.clone()));
+        if button.clicked()
+            && let Some(p) = &pivot
+        {
+            act(app, "pivot.layout", json!({"pivot": p.name, key: !on}));
+        }
+    }
 }
 
 /// Shape Fill on the chart Format tab: a colour for one series of the selected chart.

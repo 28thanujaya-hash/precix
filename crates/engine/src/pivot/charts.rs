@@ -126,6 +126,7 @@ mod tests {
             row_kinds: vec![],
             body_offset: 0,
             width: 1000,
+            label_cols: 1,
             chart_rows: vec![1, 2, 3],
             chart_cols: (1..1000).map(|c| (c, format!("S{c}"))).collect(),
             label_col: Some(0),

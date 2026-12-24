@@ -55,6 +55,8 @@ pub struct Output {
     /// Rows above the body (report filters plus a blank row).
     pub body_offset: u32,
     pub width: u32,
+    /// Columns holding row field labels (the row label columns).
+    pub label_cols: u32,
     /// Grid rows of the innermost (or collapsed) items: a PivotChart's categories.
     pub chart_rows: Vec<u32>,
     /// Grid columns of item (not total) values with their series names: a PivotChart's series.
@@ -419,6 +421,7 @@ pub(super) struct Look {
     header_font: Color,
     line: Color,
     filter_fill: Color,
+    stripe_fill: Color,
 }
 
 pub(super) fn look(style: &str) -> Look {
@@ -434,16 +437,31 @@ pub(super) fn look(style: &str) -> Look {
         None => Color::Theme(1, tint.clamp(-1000, 1000)),
     };
     match fam {
-        "Dark" => Look { header_fill: Color::Theme(1, 0), header_font: Color::Theme(0, 0), line: tone(0), filter_fill: tone(600) },
-        "Medium" => Look { header_fill: tone(0), header_font: Color::Theme(0, 0), line: tone(0), filter_fill: tone(800) },
-        _ => Look { header_fill: tone(800), header_font: Color::Auto, line: tone(400), filter_fill: tone(800) },
+        "Dark" => {
+            Look { header_fill: Color::Theme(1, 0), header_font: Color::Theme(0, 0), line: tone(0), filter_fill: tone(600), stripe_fill: tone(600) }
+        }
+        "Medium" => Look { header_fill: tone(0), header_font: Color::Theme(0, 0), line: tone(0), filter_fill: tone(800), stripe_fill: tone(600) },
+        _ => Look { header_fill: tone(800), header_font: Color::Auto, line: tone(400), filter_fill: tone(800), stripe_fill: tone(600) },
     }
 }
 
-pub(super) fn cell_style(lk: &Look, rk: RowKind, cell: &OutCell, last_header: bool) -> Style {
+/// Which style options are on for a report cell, and where the cell sits in the report.
+#[derive(Clone, Copy)]
+pub(super) struct StyleOpts {
+    pub row_headers: bool,
+    pub column_headers: bool,
+    /// The cell is in a row label column.
+    pub in_row_label: bool,
+    /// The cell's row/column is one of the banded stripes.
+    pub row_stripe: bool,
+    pub col_stripe: bool,
+}
+
+pub(super) fn cell_style(lk: &Look, rk: RowKind, cell: &OutCell, last_header: bool, opts: StyleOpts) -> Style {
     let mut s = Style::default();
+    let hide_row_label = !opts.row_headers && opts.in_row_label;
     match rk {
-        RowKind::Header => {
+        RowKind::Header if opts.column_headers && !hide_row_label => {
             s.font.bold = true;
             s.fill = Fill::solid(lk.header_fill);
             s.font.color = lk.header_font;
@@ -451,21 +469,26 @@ pub(super) fn cell_style(lk: &Look, rk: RowKind, cell: &OutCell, last_header: bo
                 s.borders.bottom = BorderLine { style: BorderStyle::Thin, color: lk.line };
             }
         }
+        RowKind::Header => {}
         RowKind::Filter => {
             s.fill = Fill::solid(lk.filter_fill);
             s.font.bold = last_header;
         }
-        RowKind::Item(parent) => s.font.bold = parent,
-        RowKind::Subtotal => s.font.bold = true,
-        RowKind::Grand => {
+        RowKind::Item(parent) => s.font.bold = parent && !hide_row_label,
+        RowKind::Subtotal => s.font.bold = !hide_row_label,
+        RowKind::Grand if !hide_row_label => {
             s.font.bold = true;
             s.borders.top = BorderLine { style: BorderStyle::Thin, color: lk.line };
         }
+        RowKind::Grand => {}
         RowKind::Placeholder => {
             s.font.italic = true;
             s.font.color = Color::Theme(1, 500);
         }
         RowKind::Blank => {}
+    }
+    if matches!(rk, RowKind::Item(_) | RowKind::Subtotal) && (opts.row_stripe || opts.col_stripe) {
+        s.fill = Fill::solid(lk.stripe_fill);
     }
     if matches!(cell.kind, CellKind::RowLabel | CellKind::ColLabel | CellKind::Subtotal | CellKind::GrandTotal) && !cell.value.is_number() {
         s.align.h = HAlign::Left;
@@ -484,30 +507,52 @@ pub(super) fn cell_style(lk: &Look, rk: RowKind, cell: &OutCell, last_header: bo
 /// of the cell's part over it (what the part states wins, a bold turned off too). A part the style
 /// doesn't set stays plain, as in Excel; the report filters take no whole-table format. The
 /// layout's alignment, indent and number format are kept.
-pub(super) fn custom_cell_style(cs: &CustomParts, rk: RowKind, col: usize, laid: Style) -> Style {
+pub(super) fn custom_cell_style(cs: &CustomParts, rk: RowKind, col: usize, laid: Style, opts: StyleOpts) -> Style {
     if rk == RowKind::Placeholder {
         return laid;
     }
     let mut s = Style::default();
+    let hide_row_label = !opts.row_headers && opts.in_row_label;
     let part = match rk {
         RowKind::Filter if col == 0 => Some("pageFieldLabels"),
         RowKind::Filter => Some("pageFieldValues"),
-        RowKind::Header => Some("headerRow"),
-        RowKind::Item(true) => Some("firstRowSubheading"),
-        RowKind::Subtotal => Some("firstSubtotalRow"),
-        RowKind::Grand => Some("totalRow"),
+        RowKind::Header if opts.column_headers && !hide_row_label => Some("headerRow"),
+        RowKind::Header => None,
+        RowKind::Item(true) if !hide_row_label => Some("firstRowSubheading"),
+        RowKind::Subtotal if !hide_row_label => Some("firstSubtotalRow"),
+        RowKind::Grand if !hide_row_label => Some("totalRow"),
+        RowKind::Grand => None,
         _ => None,
     };
     let whole = (rk != RowKind::Filter).then_some("wholeTable");
     for e in whole.into_iter().chain(part).filter_map(|k| cs.part(k)) {
         lay_over(&mut s, e);
     }
+    if matches!(rk, RowKind::Item(_) | RowKind::Subtotal) {
+        for (on, stripe) in [(opts.row_stripe, "firstRowStripe"), (opts.col_stripe, "firstColStripe")] {
+            if on && let Some(e) = cs.part(stripe) {
+                lay_over(&mut s, e);
+            }
+        }
+    }
+    if (opts.row_stripe || opts.col_stripe) && s.fill.pattern == gridcraft_model::PatternType::None {
+        s.fill = laid.fill;
+    }
     Style { align: laid.align, num_fmt: laid.num_fmt, ..s }
 }
 
 /// The parts of a custom style that a report paints.
-const CUSTOM_PARTS: [&str; 7] =
-    ["wholeTable", "headerRow", "totalRow", "firstRowSubheading", "firstSubtotalRow", "pageFieldLabels", "pageFieldValues"];
+const CUSTOM_PARTS: [&str; 9] = [
+    "wholeTable",
+    "headerRow",
+    "totalRow",
+    "firstRowSubheading",
+    "firstSubtotalRow",
+    "firstRowStripe",
+    "firstColStripe",
+    "pageFieldLabels",
+    "pageFieldValues",
+];
 
 /// The formats a report paints with, from the custom PivotTable style it names: one per part,
 /// whatever the style's size in the file.

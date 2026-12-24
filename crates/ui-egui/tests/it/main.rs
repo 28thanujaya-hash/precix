@@ -100,6 +100,7 @@ mod pivot_field_dragging;
 mod pivot_pane;
 mod pivot_show_details;
 mod pivot_show_details_menu;
+mod pivot_style_options;
 mod popup_dismissal;
 mod protect_password;
 mod protected_cell;

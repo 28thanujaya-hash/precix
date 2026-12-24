@@ -179,6 +179,10 @@ pub(super) fn layout(s: &mut Session, p: &Json) -> Result<Json> {
     let gr = bool_param(p, "grandTotalsRows");
     let gc = bool_param(p, "grandTotalsCols");
     let hd = bool_param(p, "showHeaders");
+    let rh = bool_param(p, "rowHeaders");
+    let ch = bool_param(p, "columnHeaders");
+    let br = bool_param(p, "bandedRows");
+    let bc = bool_param(p, "bandedColumns");
     update(s, p, |pt, _, _| {
         if let Some(l) = lay {
             pt.layout = l;
@@ -207,6 +211,18 @@ pub(super) fn layout(s: &mut Session, p: &Json) -> Result<Json> {
         }
         if let Some(v) = hd {
             pt.show_headers = v;
+        }
+        if let Some(v) = rh {
+            pt.row_headers = v;
+        }
+        if let Some(v) = ch {
+            pt.column_headers = v;
+        }
+        if let Some(v) = br {
+            pt.banded_rows = v;
+        }
+        if let Some(v) = bc {
+            pt.banded_columns = v;
         }
         Ok(json!({"layout": layout_name(pt.layout)}))
     })

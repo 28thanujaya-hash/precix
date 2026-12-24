@@ -141,6 +141,10 @@ fn workbook() -> Workbook {
         subtotals_top: false,
         style: "PivotStyleMedium9".into(),
         show_headers: false,
+        row_headers: true,
+        column_headers: true,
+        banded_rows: false,
+        banded_columns: false,
         last_range: Some(rr("A2:H12")),
         row_header_caption: Some("Vehicle".into()),
         col_header_caption: Some("Type".into()),
@@ -815,6 +819,26 @@ fn data_on_rows_with_one_value_field_reads_without_warning() {
     assert_eq!(pt.values_position, None);
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
     assert!(back.sheet(0).unwrap().pivots[0].values_on_rows);
+}
+
+#[test]
+fn style_options_read_defaults_and_round_trip() {
+    let table = |style_info: &str| {
+        format!(
+            r#"<pivotTableDefinition name="P" cacheId="1"><location ref="C1:D4"/><pivotFields><pivotField axis="axisRow"><items><item x="0"/><item x="1"/><item t="default"/></items></pivotField><pivotField dataField="1"/></pivotFields><rowFields><field x="0"/></rowFields><dataFields><dataField name="Total" fld="1"/></dataFields>{style_info}</pivotTableDefinition>"#
+        )
+    };
+    // An old file without the attributes: both headers on, both bandings off.
+    let (wb, _) = read_xlsx(&with_pivot(&table(""), Some(GOOD_CACHE))).unwrap();
+    let pt = &wb.sheet(0).unwrap().pivots[0];
+    assert!(pt.row_headers && pt.column_headers && !pt.banded_rows && !pt.banded_columns);
+    let info = r#"<pivotTableStyleInfo name="PivotStyleLight16" showRowHeaders="0" showColHeaders="0" showRowStripes="1" showColStripes="1" showLastColumn="1"/>"#;
+    let (wb, _) = read_xlsx(&with_pivot(&table(info), Some(GOOD_CACHE))).unwrap();
+    let pt = &wb.sheet(0).unwrap().pivots[0];
+    assert!(!pt.row_headers && !pt.column_headers && pt.banded_rows && pt.banded_columns);
+    let parts = unzip(&write_xlsx(&wb).unwrap());
+    let written = String::from_utf8(parts.get("xl/pivotTables/pivotTable1.xml").unwrap().clone()).unwrap();
+    assert!(written.contains(r#"showRowHeaders="0" showColHeaders="0" showRowStripes="1" showColStripes="1" showLastColumn="1"/>"#), "{written}");
 }
 
 #[test]

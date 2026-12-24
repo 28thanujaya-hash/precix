@@ -751,6 +751,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
             grid: g.rows,
             row_kinds: g.kinds,
             body_offset,
+            label_cols: 0,
             chart_rows: vec![],
             chart_cols: vec![],
             label_col: None,
@@ -880,7 +881,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
             &mut data,
         )?;
     }
-    Ok(Output { width: g.width as u32, grid: g.rows, row_kinds: g.kinds, body_offset, chart_rows, chart_cols, label_col, data })
+    Ok(Output { width: g.width as u32, grid: g.rows, row_kinds: g.kinds, body_offset, label_cols: l as u32, chart_rows, chart_cols, label_col, data })
 }
 
 #[allow(clippy::too_many_arguments)]

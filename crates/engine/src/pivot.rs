@@ -31,7 +31,7 @@ pub use items::{distinct_labels, func_caption, item_label};
 #[cfg(test)]
 use output::data_cols_exceed_sheet;
 pub use output::{CellKind, OutCell, Output, RowKind};
-use output::{CustomParts, cell_style, custom_cell_style, look};
+use output::{CustomParts, StyleOpts, cell_style, custom_cell_style, look};
 /// Largest source block read (cells).
 pub const MAX_SOURCE_CELLS: u64 = 10_000_000;
 /// Largest report written (cells).
@@ -262,18 +262,37 @@ pub fn compute(wb: &Workbook, pt: &PivotTable, pivot_sheet: usize) -> Result<Out
     compute_from(wb, pt, &src, None)
 }
 
-/// The style a PivotTable's look and custom style give the report cell `oc` in column `ci` of a
-/// `rk` row (`last_header`: the last of the header rows).
-fn report_style(lk: &output::Look, custom: Option<&CustomParts>, rk: RowKind, last_header: bool, ci: usize, oc: &OutCell) -> Style {
-    let flag = match rk {
-        RowKind::Header => last_header,
-        RowKind::Filter => ci == 0,
-        _ => false,
-    };
-    let st = cell_style(lk, rk, oc, flag);
-    match custom {
-        Some(cs) => custom_cell_style(cs, rk, ci, st),
-        None => st,
+/// The style a PivotTable's look and custom style give each report cell.
+struct ReportStyle<'a> {
+    pt: &'a PivotTable,
+    out: &'a Output,
+    lk: &'a output::Look,
+    custom: Option<&'a CustomParts>,
+    header_last: Option<usize>,
+}
+
+impl ReportStyle<'_> {
+    /// The style of report cell `oc` in column `ci` of row `ri` (`rk` is the row's kind).
+    fn cell(&self, ri: usize, ci: usize, rk: RowKind, oc: &OutCell) -> Style {
+        let flag = match rk {
+            RowKind::Header => Some(ri) == self.header_last,
+            RowKind::Filter => ci == 0,
+            _ => false,
+        };
+        let body_start = self.out.row_kinds.iter().rposition(|k| *k == RowKind::Header).map_or(usize::from(self.out.body_offset), |i| i + 1);
+        let in_body = matches!(rk, RowKind::Item(_) | RowKind::Subtotal);
+        let opts = StyleOpts {
+            row_headers: self.pt.row_headers,
+            column_headers: self.pt.column_headers,
+            in_row_label: ci < self.out.label_cols as usize,
+            row_stripe: self.pt.banded_rows && in_body && ri >= body_start && (ri - body_start).is_multiple_of(2),
+            col_stripe: self.pt.banded_columns && in_body && ci.is_multiple_of(2),
+        };
+        let st = cell_style(self.lk, rk, oc, flag, opts);
+        match self.custom {
+            Some(cs) => custom_cell_style(cs, rk, ci, st, opts),
+            None => st,
+        }
     }
 }
 
@@ -340,6 +359,7 @@ pub fn style_loaded_reports(wb: &mut Workbook) {
             let lk = look(&pt.style);
             let custom = CustomParts::of(wb, &pt.style);
             let header_last = out.row_kinds.iter().rposition(|k| *k == RowKind::Header);
+            let style = ReportStyle { pt: &pt, out: &out, lk: &lk, custom: custom.as_ref(), header_last };
             let plain = wb.styles.get(StyleId::default()).font.color;
             let mut cache: HashMap<(StyleId, Style), StyleId> = HashMap::new();
             let mut styled: Vec<(CellRef, StyleId)> = Vec::new();
@@ -354,7 +374,7 @@ pub fn style_loaded_reports(wb: &mut Workbook) {
                     }
                     let c = CellRef::new(area.start.row + ri as u32, area.start.col + ci as u32);
                     let own = wb.sheet(si).map_or(StyleId::default(), |s| s.style_id(c));
-                    let st = report_style(&lk, custom.as_ref(), rk, Some(ri) == header_last, ci, oc);
+                    let st = style.cell(ri, ci, rk, oc);
                     let id = match cache.get(&(own, st.clone())) {
                         Some(id) => *id,
                         None => {
@@ -433,6 +453,7 @@ pub fn refresh(wb: &mut Workbook, sheet: usize, idx: usize, replace: bool) -> Re
     let lk = look(&pt.style);
     let custom = CustomParts::of(wb, &pt.style);
     let header_last = out.row_kinds.iter().rposition(|k| *k == RowKind::Header);
+    let style = ReportStyle { pt: &pt, out: &out, lk: &lk, custom: custom.as_ref(), header_last };
     let mut cache: HashMap<Style, StyleId> = HashMap::new();
     let mut cells: Vec<(CellRef, Cell)> = Vec::new();
     for (ri, row) in out.grid.iter().enumerate() {
@@ -447,7 +468,7 @@ pub fn refresh(wb: &mut Workbook, sheet: usize, idx: usize, replace: bool) -> Re
             if rk == RowKind::Placeholder && oc.value.is_empty() {
                 continue;
             }
-            let st = report_style(&lk, custom.as_ref(), rk, Some(ri) == header_last, ci, oc);
+            let st = style.cell(ri, ci, rk, oc);
             let id = match cache.get(&st) {
                 Some(id) => *id,
                 None => {
