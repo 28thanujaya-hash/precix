@@ -36,6 +36,7 @@ mod dialog_focus;
 mod dialog_move;
 mod double_click_precedents;
 mod drag_cursor;
+mod draw_redo_button;
 mod equation_editor;
 mod error_checking_menu;
 mod file_menu;

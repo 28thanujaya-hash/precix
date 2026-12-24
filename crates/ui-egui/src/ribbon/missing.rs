@@ -267,6 +267,12 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     go(app, ui, Icon::Pen, "Fountain\nPen", "draw.pen", json!({"on": true, "color": "#000000", "width": 2.25}));
     go(app, ui, Icon::Pen, "Pencil", "draw.pen", json!({"on": true, "color": "#5B5B5B", "width": 1.25}));
     go(app, ui, Icon::Undo, "Can't\nUndo", "edit.undo", json!({}));
+    let can_redo = gridcraft_engine::cmd::can_redo(&app.session).is_ok();
+    ui.add_enabled_ui(can_redo, |ui| {
+        if big_button(ui, Icon::Redo, "Can't\nRepeat", "Does again the last action you undid", false).clicked() {
+            act(app, "edit.redo", json!({}));
+        }
+    });
 }
 
 pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
@@ -566,7 +572,6 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Draw" => &[
             (Icon::Shapes, "Lasso\nSelect"),
             (Icon::Pen, "Action\nPen"),
-            (Icon::Redo, "Can't\nRepeat"),
             (Icon::Search, "Ink\nHelp"),
             (Icon::Pen, "Ink\nReplay"),
             (Icon::Function, "Ink to\nMath"),
