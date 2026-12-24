@@ -152,6 +152,13 @@ pub struct Clipboard {
     pub trust: Trust,
 }
 
+/// One entry of the session's Office Clipboard history: the shared copy and a short display text.
+#[derive(Clone, Debug)]
+pub(crate) struct OfficeClipboardEntry {
+    pub clip: Arc<Clipboard>,
+    pub summary: String,
+}
+
 /// Whether a document's active content (macros) may run without asking the person first. There
 /// is no default: whoever makes a document says where it came from ([`DocState::new`]), so a new
 /// way of building one from bytes can't come out trusted by omission.
@@ -550,7 +557,9 @@ pub struct Session {
     next_window: u64,
     /// Window activation counter (most recently used order).
     activation: u64,
-    pub clipboard: Option<Clipboard>,
+    pub clipboard: Option<Arc<Clipboard>>,
+    /// Copies and cuts made in this session, newest first (memory only).
+    pub(crate) office_clipboard: Vec<OfficeClipboardEntry>,
     pub prefs: Prefs,
     pub mode: Mode,
     /// Commands run so far, without their passwords ([`cmd::journal_params`]).

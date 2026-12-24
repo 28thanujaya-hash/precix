@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use gridcraft_model::Hyperlink;
 
 use super::cell::input_to_cell;
@@ -6,8 +8,83 @@ use super::{
     Cell, CellRef, Clipboard, EngineError, Json, RangeRef, Result, Session, Value, bad, bool_param, cell_param_on, edit, json, ok, str_param,
     target_ranges, target_sheet,
 };
+use crate::OfficeClipboardEntry;
 
 // ---------------------------------------------------------------- clipboard
+
+const OFFICE_CLIPBOARD_MAX_ENTRIES: usize = 24;
+const OFFICE_CLIPBOARD_MAX_CELLS: u64 = 1_000_000;
+const OFFICE_CLIPBOARD_SUMMARY_CHARS: usize = 32;
+
+/// The first cells of a copy on one or two short lines, as the Office Clipboard pane shows it.
+fn copy_summary(clip: &crate::Clipboard) -> String {
+    let Some(sh) = clip.wb.sheet(clip.sheet) else { return String::new() };
+    let mut lines = Vec::new();
+    for row in clip.range.start.row..=clip.range.end.row {
+        if sh.is_row_hidden(row) {
+            continue;
+        }
+        let mut line = String::new();
+        let mut count = 0usize;
+        for col in clip.range.start.col..=clip.range.end.col {
+            if col > clip.range.start.col {
+                line.push_str("  ");
+                count += 2;
+            }
+            let text = crate::display::cell_text(&clip.wb, sh, CellRef::new(row, col)).replace(['\r', '\n'], " ");
+            for ch in text.chars() {
+                if count >= OFFICE_CLIPBOARD_SUMMARY_CHARS {
+                    break;
+                }
+                line.push(ch);
+                count += 1;
+            }
+            if count >= OFFICE_CLIPBOARD_SUMMARY_CHARS {
+                break;
+            }
+        }
+        if count >= OFFICE_CLIPBOARD_SUMMARY_CHARS {
+            line.push('…');
+        }
+        lines.push(line);
+        if lines.len() == 2 {
+            break;
+        }
+    }
+    if lines.iter().any(|line| !line.trim().is_empty()) {
+        lines.retain(|line| !line.trim().is_empty());
+        lines.join("\n")
+    } else {
+        "(empty)".into()
+    }
+}
+
+/// Whether two copies hold the same thing: the same block of the same source, unchanged.
+fn same_copy(a: &crate::Clipboard, b: &crate::Clipboard) -> bool {
+    if a.sheet != b.sheet || a.range != b.range || a.selected != b.selected || a.areas != b.areas || a.doc_uid != b.doc_uid {
+        return false;
+    }
+    if Arc::ptr_eq(&a.wb, &b.wb) {
+        return true;
+    }
+    let sheet_name = |clip: &crate::Clipboard| clip.wb.sheet(clip.sheet).map(|s| s.name.clone());
+    a.text == b.text && sheet_name(a) == sheet_name(b)
+}
+
+fn record_office_copy(s: &mut Session, clip: Arc<crate::Clipboard>) {
+    if clip.range.count() > OFFICE_CLIPBOARD_MAX_CELLS {
+        return;
+    }
+    let summary = copy_summary(&clip);
+    if let Some(first) = s.office_clipboard.first_mut()
+        && same_copy(&first.clip, &clip)
+    {
+        *first = OfficeClipboardEntry { clip, summary };
+        return;
+    }
+    s.office_clipboard.insert(0, OfficeClipboardEntry { clip, summary });
+    s.office_clipboard.truncate(OFFICE_CLIPBOARD_MAX_ENTRIES);
+}
 
 fn trim_clipboard_range(sh: &gridcraft_model::Sheet, range: RangeRef) -> RangeRef {
     if range.is_full_cols() || range.is_full_rows() {
@@ -60,8 +137,9 @@ fn copy_impl(s: &mut Session, p: &Json, cut: bool) -> Result<Json> {
     // The HTML rendering is for the host clipboard (UI); it can reach 4 MB, so agents and
     // scripts get it only when they ask for it.
     let html = if p.get("html").and_then(Json::as_bool) == Some(true) { crate::io::range_html(&wb, sheet, range, &text) } else { None };
-    let clip = Clipboard { wb, sheet, range, cut, doc_uid: d.uid, text: text.clone(), areas, selected, trust: d.trust };
-    s.clipboard = Some(clip);
+    let clip = Arc::new(Clipboard { wb, sheet, range, cut, doc_uid: d.uid, text: text.clone(), areas, selected, trust: d.trust });
+    s.clipboard = Some(clip.clone());
+    record_office_copy(s, clip);
     let mut result = json!({"range": range.a1(), "text": text});
     if let Some(html) = html {
         result["html"] = Json::String(html);
@@ -311,6 +389,91 @@ pub(super) fn cut(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn clear_clipboard(s: &mut Session, _: &Json) -> Result<Json> {
     s.clipboard = None;
     s.format_painter = None;
+    ok()
+}
+
+/// Office Clipboard pane entries (`officeClipboard.list`).
+pub(super) fn office_list(s: &mut Session, _: &Json) -> Result<Json> {
+    let entries: Vec<Json> = s
+        .office_clipboard
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| json!({"index": index, "summary": &entry.summary, "range": entry.clip.range.a1(), "cut": entry.clip.cut}))
+        .collect();
+    Ok(json!({"entries": entries}))
+}
+
+fn office_index(s: &Session, p: &Json) -> Result<usize> {
+    let raw = p.get("index").and_then(Json::as_u64).ok_or_else(|| bad("officeClipboard", "missing `index`"))?;
+    let index = usize::try_from(raw).map_err(|_| bad("officeClipboard", "index out of range"))?;
+    if index >= s.office_clipboard.len() {
+        return Err(bad("officeClipboard", format!("no entry at index {index}")));
+    }
+    Ok(index)
+}
+
+/// A history entry pasted as a copy (never moving the source of a cut again).
+fn copy_of_entry(clip: &crate::Clipboard) -> Arc<crate::Clipboard> {
+    Arc::new(crate::Clipboard { cut: false, ..clip.clone() })
+}
+
+/// Pastes one Office Clipboard entry at the selected cell, as values, formulas and formats.
+pub(super) fn office_paste(s: &mut Session, p: &Json) -> Result<Json> {
+    let index = office_index(s, p)?;
+    let entry = s.office_clipboard[index].clip.clone();
+    let saved = s.clipboard.clone();
+    s.clipboard = Some(copy_of_entry(&entry));
+    let mut params = json!({"what": "all"});
+    if let Some(at) = p.get("at") {
+        params["at"] = at.clone();
+    }
+    if let Some(sheet) = p.get("sheet") {
+        params["sheet"] = sheet.clone();
+    }
+    let result = s.grouped("Paste from Office Clipboard", |s| s.execute("edit.pasteSpecial", params));
+    s.clipboard = saved;
+    result
+}
+
+/// Pastes every Office Clipboard entry one under another from the selected cell, as one undo step.
+pub(super) fn office_paste_all(s: &mut Session, p: &Json) -> Result<Json> {
+    let sheet = target_sheet(s, p)?;
+    let start = {
+        let d = s.doc()?;
+        cell_param_on(s, p, "at", sheet)?.unwrap_or(d.selection.current().start)
+    };
+    let clips: Vec<Arc<crate::Clipboard>> = s.office_clipboard.iter().map(|entry| entry.clip.clone()).collect();
+    if clips.is_empty() {
+        return Err(EngineError::Other("Nothing to paste.".into()));
+    }
+    let saved = s.clipboard.clone();
+    let result = s.grouped("Paste All", |s| {
+        let mut at = start;
+        for (i, clip) in clips.iter().enumerate() {
+            s.clipboard = Some(copy_of_entry(clip));
+            s.execute("edit.pasteSpecial", json!({"what": "all", "at": at.a1(), "sheet": sheet}))?;
+            if i + 1 < clips.len() {
+                at = at
+                    .offset(i64::from(clip.range.height()), 0)
+                    .ok_or_else(|| EngineError::Other("The copied cells don't fit on the sheet below this position.".into()))?;
+            }
+        }
+        Ok(Json::Null)
+    });
+    s.clipboard = saved;
+    result
+}
+
+/// Removes one entry from the Office Clipboard history.
+pub(super) fn office_remove(s: &mut Session, p: &Json) -> Result<Json> {
+    let index = office_index(s, p)?;
+    s.office_clipboard.remove(index);
+    ok()
+}
+
+/// Clears every entry from the Office Clipboard history.
+pub(super) fn office_clear(s: &mut Session, _: &Json) -> Result<Json> {
+    s.office_clipboard.clear();
     ok()
 }
 

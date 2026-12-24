@@ -84,6 +84,9 @@ pub(super) fn object_params(app: &SheetApp) -> Value {
 
 pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
+    if big_button(ui, Icon::Note, "Office\nClipboard", "Office Clipboard", false).clicked() {
+        app.grid.pane = if app.grid.pane.as_deref() == Some("officeClipboard") { None } else { Some("officeClipboard".into()) };
+    }
     dialog(app, ui, Icon::Settings, "Format Cell\nAlignment", "formatCells", json!({"tab": "Alignment"}));
     dialog(app, ui, Icon::Settings, "Format Cell\nFont", "formatCells", json!({"tab": "Font"}));
     dialog(app, ui, Icon::Settings, "Format Cell\nNumber", "formatCells", json!({"tab": "Number"}));
@@ -880,7 +883,7 @@ fn edit_shape(app: &mut SheetApp, ui: &mut Ui) {
 /// The buttons of `tab` whose feature the app does not have yet.
 fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
     match tab {
-        "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
+        "Home" => &[(Icon::Plus, "Add-ins")],
         "Insert" => &[(Icon::Checkbox, "Forms")],
         "Draw" => &[(Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
         "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Group, "Group")],

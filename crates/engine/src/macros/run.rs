@@ -1051,7 +1051,8 @@ struct Saved {
     unlocked_ranges: Vec<(String, String)>,
     trust: Trust,
     go_to_recent: Vec<String>,
-    clipboard: Option<crate::Clipboard>,
+    clipboard: Option<Arc<crate::Clipboard>>,
+    office_clipboard: Vec<crate::OfficeClipboardEntry>,
     prefs: crate::Prefs,
     mode: crate::Mode,
     /// The journal's length: the dry run journals nothing (`Session::journal_paused`), so nothing
@@ -1082,6 +1083,7 @@ impl Saved {
             trust: d.map_or(Trust::Local, |d| d.trust),
             go_to_recent: d.map(|d| d.go_to_recent.clone()).unwrap_or_default(),
             clipboard: s.clipboard.clone(),
+            office_clipboard: s.office_clipboard.clone(),
             prefs: s.prefs.clone(),
             mode: s.mode,
             journal: s.journal.len(),
@@ -1115,6 +1117,7 @@ impl Saved {
         }
         s.active = self.active.min(s.docs.len().saturating_sub(1));
         s.clipboard = self.clipboard;
+        s.office_clipboard = self.office_clipboard;
         s.prefs = self.prefs;
         s.mode = self.mode;
         s.truncate_journal(self.journal);

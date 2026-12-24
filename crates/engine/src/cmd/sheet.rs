@@ -741,7 +741,7 @@ fn insert_copied_steps(s: &mut Session, clip: &crate::Clipboard, sheet: usize, a
         clip.wb = s.doc()?.wb.clone();
     }
     let source_lines = clip.selected;
-    s.clipboard = Some(clip.clone());
+    s.clipboard = Some(std::sync::Arc::new(clip.clone()));
     let out = s.execute("edit.pasteSpecial", json!({"what": "all", "at": paste_at.a1(), "sheet": sheet}))?;
     if !cut {
         return Ok((inserted, out));

@@ -5,7 +5,7 @@ use gridcraft_model::{Cell, Formula, StyleId};
 use serde_json::{Value as Json, json};
 
 use super::{
-    CommandSpec, EngineError, Result, bad, bool_param, can_redo, can_undo, cell_param_on, cmd, edit, f64_param, has_clipboard, has_doc,
+    CommandSpec, EngineError, Result, always, bad, bool_param, can_redo, can_undo, cell_param_on, cmd, edit, f64_param, has_clipboard, has_doc,
     locked_cell_error, ok, split_sheet, str_param, target_range, target_ranges, target_sheet, u32_param,
 };
 use crate::selection::{current_region, jump};
@@ -23,7 +23,9 @@ use cell::{cell_set, range_fill, range_set_values};
 pub(crate) use cell::{check_arg_counts, input_to_cell, is_formula_input, json_to_input, parse_typed_formula};
 #[cfg(test)]
 pub(crate) use clipboard::parse_tsv;
-use clipboard::{clear_clipboard, copy, copy_markdown, cut, paste, range_move};
+use clipboard::{
+    clear_clipboard, copy, copy_markdown, cut, office_clear, office_list, office_paste, office_paste_all, office_remove, paste, range_move,
+};
 use fill::{auto_fill, fill_dir, fill_series, flash_fill};
 #[cfg(test)]
 use find::replace_ci;
@@ -113,6 +115,43 @@ pub fn specs() -> Vec<CommandSpec> {
             )
         },
         cmd!(noundo "edit.clearClipboard", "Cancel Copy", [], Some("Escape"), "{}", has_doc, clear_clipboard),
+        cmd!(
+            query "officeClipboard.list",
+            "Office Clipboard",
+            [],
+            None,
+            "{} → {entries: [{index, summary, range, cut}]}",
+            always,
+            office_list
+        ),
+        cmd!(
+            "officeClipboard.paste",
+            "Paste from Office Clipboard",
+            [],
+            None,
+            "{index, at?, sheet?}: pastes the entry with its values, formulas and formats",
+            can_paste_office_clipboard,
+            office_paste
+        ),
+        cmd!(
+            "officeClipboard.pasteAll",
+            "Paste All from Office Clipboard",
+            [],
+            None,
+            "{at?, sheet?}: pastes every entry one under another, as one undo step",
+            can_paste_office_clipboard,
+            office_paste_all
+        ),
+        cmd!(
+            noundo "officeClipboard.remove",
+            "Remove from Office Clipboard",
+            [],
+            None,
+            "{index}",
+            has_office_clipboard,
+            office_remove
+        ),
+        cmd!(noundo "officeClipboard.clear", "Clear Office Clipboard", [], None, "{}", has_office_clipboard, office_clear),
         cmd!("edit.clearAll", "Clear All", ["Home", "Editing", "Clear"], None, "{range?}", has_doc, |s, p| clear(s, p, "all")),
         cmd!("edit.clearFormats", "Clear Formats", ["Home", "Editing", "Clear"], None, "{range?}", has_doc, |s, p| clear(s, p, "formats")),
         cmd!("edit.clearContents", "Clear Contents", ["Home", "Editing", "Clear"], Some("Delete"), "{range?}", has_doc, |s, p| clear(
@@ -166,6 +205,15 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(noundo "edit.beginEdit", "Edit Cell", [], Some("F2"), "{}", has_doc, begin_edit),
     ]
+}
+
+fn has_office_clipboard(s: &Session) -> std::result::Result<(), String> {
+    if s.office_clipboard.is_empty() { Err("the Office Clipboard is empty".into()) } else { Ok(()) }
+}
+
+fn can_paste_office_clipboard(s: &Session) -> std::result::Result<(), String> {
+    has_doc(s)?;
+    has_office_clipboard(s)
 }
 
 /// Merges cells into vertical runs per column (a compact multi-area selection).

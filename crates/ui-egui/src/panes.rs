@@ -33,6 +33,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 "performance" => "Workbook Performance",
                 "formatChart" => "Format Chart Area",
                 "formatShape" => "Format Shape",
+                "officeClipboard" => "Clipboard",
                 _ => "",
             };
             ui.label(egui::RichText::new(title).font(theme::ui_bold(15.0)));
@@ -54,9 +55,62 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             "performance" => performance(app, ui),
             "formatChart" => format_chart(app, ui),
             "formatShape" => format_shape(app, ui),
+            "officeClipboard" => office_clipboard(app, ui),
             _ => {}
         });
     });
+}
+
+/// The Office Clipboard pane: copies and cuts made in this program, newest first. Clicking an
+/// entry pastes it at the selected cell; entries can be removed one by one, all pasted below one
+/// another, or all cleared.
+fn office_clipboard(app: &mut SheetApp, ui: &mut Ui) {
+    let list = app.session.run("officeClipboard.list", json!({})).unwrap_or(Json::Null);
+    let entries = list.get("entries").and_then(Json::as_array).cloned().unwrap_or_default();
+    let empty = entries.is_empty();
+    let mut action: Option<(&'static str, Json)> = None;
+    ui.horizontal(|ui| {
+        let paste_all = ui.add_enabled(!empty, egui::Button::new(app.ui.language.tr("Paste All")));
+        if paste_all.clicked() {
+            action = Some(("officeClipboard.pasteAll", json!({})));
+        }
+        let clear_all = ui.add_enabled(!empty, egui::Button::new(app.ui.language.tr("Clear All")));
+        if clear_all.clicked() {
+            action = Some(("officeClipboard.clear", json!({})));
+        }
+    });
+    ui.separator();
+    if empty {
+        ui.label(egui::RichText::new(app.ui.language.tr("Nothing is on the Clipboard yet. Copy or cut cells to add them here.")).italics());
+        return;
+    }
+    let mut paste_index = None;
+    let mut remove_index = None;
+    for entry in &entries {
+        let index = entry["index"].as_u64().unwrap_or(0);
+        let summary = entry["summary"].as_str().unwrap_or("").to_string();
+        ui.horizontal(|ui| {
+            let accessible = summary.replace('\n', " ");
+            let paste = ui.add(egui::Button::new(summary.as_str()));
+            paste.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &accessible));
+            if paste.clicked() {
+                paste_index = Some(index);
+            }
+            if ui.small_button(app.ui.language.tr("Remove")).clicked() {
+                remove_index = Some(index);
+            }
+        });
+        ui.add_space(4.0);
+    }
+    if let Some(index) = paste_index {
+        action = Some(("officeClipboard.paste", json!({"index": index})));
+    }
+    if let Some(index) = remove_index {
+        action = Some(("officeClipboard.remove", json!({"index": index})));
+    }
+    if let Some((id, params)) = action {
+        app.run_or_alert(id, params);
+    }
 }
 
 /// Lists comments and replies, links each to its cell, and runs delete/resolve/reopen/reply commands.
