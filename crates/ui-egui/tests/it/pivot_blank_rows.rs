@@ -1,7 +1,7 @@
 //! PivotTable Design › Blank Rows: insert/remove a blank line after each item of the outer row
 //! fields, and keep the per-field setting in xlsx.
 
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use egui_kittest::kittest::Queryable as _;
 use gridcraft_engine::Session;
 use gridcraft_engine::core::CellRef;
 use gridcraft_ui_egui::SheetApp;

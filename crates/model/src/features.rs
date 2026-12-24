@@ -1782,7 +1782,7 @@ mod series_kind_tests {
             source: None,
             by_rows: false,
             pivot: None,
-            look: ChartLook::default(),
+            look: Default::default(),
         }
     }
 
@@ -1946,7 +1946,7 @@ mod tests {
             source: None,
             by_rows: false,
             pivot: None,
-            look: ChartLook::default(),
+            look: Default::default(),
         };
         let mut json = serde_json::to_value(&chart).expect("serialize chart");
         json.as_object_mut().expect("chart object").remove("hole_size");

@@ -3,7 +3,7 @@
 
 use egui::accesskit::Role;
 use egui::{Color32, Shape};
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use egui_kittest::kittest::Queryable as _;
 use gridcraft_engine::Session;
 use gridcraft_engine::model::{ObjKind, ObjRef, slicer_style_colors};
 use gridcraft_ui_egui::SheetApp;

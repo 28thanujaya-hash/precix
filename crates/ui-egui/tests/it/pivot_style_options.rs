@@ -1,7 +1,7 @@
 //! PivotTable Design › Style Options: Row Headers, Column Headers, Banded Rows and Banded Columns
 //! toggle their setting and the report's look, and survive saving to xlsx and reopening.
 
-use egui_kittest::kittest::{NodeT as _, Queryable as _};
+use egui_kittest::kittest::Queryable as _;
 use gridcraft_engine::Session;
 use gridcraft_engine::core::CellRef;
 use gridcraft_engine::model::Style;
