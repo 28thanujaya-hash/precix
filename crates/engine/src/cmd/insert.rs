@@ -19,7 +19,7 @@ use crate::selection::current_region;
 mod chart;
 mod cond_format;
 pub(super) mod links;
-mod objects;
+pub(crate) mod objects;
 mod table;
 
 pub(super) use chart::update_data_table;

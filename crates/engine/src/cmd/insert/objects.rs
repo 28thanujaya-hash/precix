@@ -177,21 +177,25 @@ pub(super) fn insert_picture(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// Validate before mutating the workbook; header dimensions alone do not prove the pixels decode.
-fn validate_cell_picture(data: &[u8]) -> Result<&'static str> {
+pub(crate) fn validate_cell_picture(data: &[u8]) -> Result<&'static str> {
+    validate_picture(data, "insert.picture")
+}
+
+/// Validates a PNG/JPEG picture as pictures are accepted from commands of `cmd`.
+pub(crate) fn validate_picture(data: &[u8], cmd: &str) -> Result<&'static str> {
     if data.len() > 16 * 1024 * 1024 {
-        return Err(bad("insert.picture", "cell pictures must be at most 16 MiB"));
+        return Err(bad(cmd, "cell pictures must be at most 16 MiB"));
     }
-    let format = image::guess_format(data).map_err(|_| bad("insert.picture", "choose a valid PNG or JPEG picture"))?;
+    let format = image::guess_format(data).map_err(|_| bad(cmd, "choose a valid PNG or JPEG picture"))?;
     let mime = match format {
         image::ImageFormat::Png => "image/png",
         image::ImageFormat::Jpeg => "image/jpeg",
-        _ => return Err(bad("insert.picture", "cell pictures support PNG and JPEG")),
+        _ => return Err(bad(cmd, "cell pictures support PNG and JPEG")),
     };
-    let (width, height) = image::ImageReader::with_format(std::io::Cursor::new(data), format)
-        .into_dimensions()
-        .map_err(|_| bad("insert.picture", "invalid image dimensions"))?;
+    let (width, height) =
+        image::ImageReader::with_format(std::io::Cursor::new(data), format).into_dimensions().map_err(|_| bad(cmd, "invalid image dimensions"))?;
     if width == 0 || height == 0 || width > 8192 || height > 8192 || u64::from(width) * u64::from(height) > 16_000_000 {
-        return Err(bad("insert.picture", "cell pictures are limited to 8192 pixels per side and 16 million pixels"));
+        return Err(bad(cmd, "cell pictures are limited to 8192 pixels per side and 16 million pixels"));
     }
     let mut reader = image::ImageReader::with_format(std::io::Cursor::new(data), format);
     let mut limits = image::Limits::default();
@@ -199,7 +203,7 @@ fn validate_cell_picture(data: &[u8]) -> Result<&'static str> {
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(64 * 1024 * 1024);
     reader.limits(limits);
-    reader.decode().map_err(|_| bad("insert.picture", "picture cannot be decoded within the 64 MiB limit"))?;
+    reader.decode().map_err(|_| bad(cmd, "picture cannot be decoded within the 64 MiB limit"))?;
     Ok(mime)
 }
 

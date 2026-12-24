@@ -883,7 +883,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Home" => &[(Icon::Plus, "Add-ins"), (Icon::Note, "Office\nClipboard")],
         "Insert" => &[(Icon::Checkbox, "Forms")],
         "Draw" => &[(Icon::Shapes, "Lasso\nSelect"), (Icon::Pen, "Action\nPen"), (Icon::Function, "Ink to\nMath")],
-        "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Picture, "Background..."), (Icon::Group, "Group")],
+        "Page Layout" => &[(Icon::Theme, "Effects"), (Icon::Group, "Group")],
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[
             (Icon::Picture, "From\nPicture"),

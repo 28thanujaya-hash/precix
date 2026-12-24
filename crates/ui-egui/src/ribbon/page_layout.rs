@@ -148,6 +148,17 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     if button.clicked() {
         app.open_dialog("pageSetup", json!({}));
     }
+    let has_background = app.session.active().and_then(|d| d.wb.active()).is_some_and(|s| s.background.is_some());
+    let background_tip = if has_background { "Remove the sheet background" } else { "Sheet background picture" };
+    let background = big_button(ui, Icon::Picture, "Background...", background_tip, false);
+    control_keytip(app, ui, &background, "pageLayout.background");
+    if background.clicked() {
+        if has_background {
+            act(app, "pageLayout.background", json!({"clear": true}));
+        } else {
+            act(app, "pageLayout.background", json!({}));
+        }
+    }
     let fit = app.session.active().and_then(|d| d.wb.active()).map(|s| (s.print.fit_to, s.print.scale)).unwrap_or((None, 100));
     let (pages_wide, pages_tall) = fit.0.unwrap_or((0, 0));
     for (label, wide) in [("Width", true), ("Height", false)] {

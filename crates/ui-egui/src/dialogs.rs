@@ -1252,16 +1252,18 @@ impl Dialog {
 /// Insert Picture, over the cells or in one, and Change Picture (`replace`: the picture's id).
 fn picture_dialog(app: &SheetApp, params: &Json, active: String) -> Dialog {
     let placement = params.get("placement").and_then(Json::as_str).unwrap_or("overCells");
+    let background = placement == "background";
     let mut dialog = Dialog::form(
         "insertPicture",
         match (params.get("replace"), placement) {
             (Some(_), _) => "Change Picture",
             (None, "cell") => "Place Picture in Cell",
+            (None, "background") => "Sheet Background",
             (None, _) => "Place Picture over Cells",
         },
-        "insert.picture",
+        if background { "pageLayout.background" } else { "insert.picture" },
         vec![],
-        json!({"path": "", "placement": placement, "at": active}),
+        if background { json!({"path": ""}) } else { json!({"path": "", "placement": placement, "at": active}) },
     );
     if let Some(id) = params.get("replace") {
         dialog.values.insert("replace".into(), id.clone());

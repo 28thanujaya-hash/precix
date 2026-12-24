@@ -5,7 +5,7 @@
 //! customisation, add-in task panes), the workbook (custom XML, links to external workbooks with
 //! their `<externalReferences>`, data connections, XML maps) and each sheet (query tables, cells
 //! mapped to XML elements, form controls other than the buttons, scroll bars and spin buttons
-//! `controls.rs` models, ActiveX controls, OLE objects, the sheet background and printer settings, with the sheet's `<picture>`, `<oleObjects>` and `<controls>` XML, the `r:id`
+//! `controls.rs` models, ActiveX controls, OLE objects and printer settings, with the sheet's `<oleObjects>` and `<controls>` XML, the `r:id`
 //! of `<pageSetup>`, the legacy VML shapes those controls need and the pictures of the headers and
 //! footers, `&G`, with their `<legacyDrawingHF>`). The workbook's Data Model (`xl/model/item.data`)
 //! is kept with its data connections. PivotTables whose source is in another workbook, a data
@@ -137,11 +137,11 @@ const WORKBOOK_ROOTS: &[&str] = &["customXml", "connections", "xmlMaps", "powerP
 /// Relationship kinds kept from a sheet without a sheet element.
 const SHEET_ROOTS: &[&str] = &["queryTable", "tableSingleCells"];
 /// Sheet relationship kinds that mean the sheet XML may hold elements worth keeping.
-const SHEET_ELEMENT_KINDS: &[&str] = &["oleObject", "ctrlProp", "control", "image", "package", "printerSettings"];
+const SHEET_ELEMENT_KINDS: &[&str] = &["oleObject", "ctrlProp", "control", "package", "printerSettings"];
 /// Attributes of `<fileVersion>` (CT_FileVersion).
 const FILE_VERSION_ATTRS: &[&str] = &["appName", "lastEdited", "lowestEdited", "rupBuild", "codeName"];
 /// Kept sheet elements, in schema order (all after `<legacyDrawing>`, before `<tableParts>`).
-const SHEET_SLOTS: &[&str] = &["legacyDrawingHF", "picture", "oleObjects", "controls"];
+const SHEET_SLOTS: &[&str] = &["legacyDrawingHF", "oleObjects", "controls"];
 /// Rewritten kinds a kept PivotTable (source in another workbook) reaches: the table, from the
 /// sheet, and its cache, which the workbook keeps (several tables can share one cache).
 const PIVOT_TABLE_GRAPH: &[&str] = &["pivotTable", "pivotCacheDefinition"];

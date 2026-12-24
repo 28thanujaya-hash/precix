@@ -198,6 +198,7 @@ pub fn write_sheet(wb: &Workbook, si: usize, selected: bool, out: &mut Out) -> (
 
     let kept = build_sheet_printing(sheet, &mut part.features.print, &mut rels, out);
     part.features.drawing = write_sheet_drawing_rel(wb, si, sheet, &mut rels, out);
+    let background_rid = write_sheet_background(sheet, &mut rels, out);
     let (legacy_rid, notes_frag) = write_sheet_notes_frag(sheet, si, &kept, &mut rels, out);
     part.features.legacy_drawing = legacy_rid;
 
@@ -240,7 +241,28 @@ pub fn write_sheet(wb: &Workbook, si: usize, selected: bool, out: &mut Out) -> (
             .unwrap_or(xml.len());
         xml.insert_str(pos, &notes_frag);
     }
+    if let Some(rid) = background_rid {
+        let picture = format!("<picture r:id=\"{rid}\"/>");
+        let pos = ["<oleObjects", "<controls", "<webPublishItems", "<tableParts", "<extLst", "</worksheet>"]
+            .iter()
+            .filter_map(|tag| xml.find(tag))
+            .min()
+            .unwrap_or(xml.len());
+        xml.insert_str(pos, &picture);
+    }
     (xml, rels)
+}
+
+/// Adds the sheet's background picture media part and relationship; returns its `r:id`.
+fn write_sheet_background(sheet: &Sheet, rels: &mut Rels, out: &mut Out) -> Option<String> {
+    let data = sheet.background.as_deref()?;
+    if data.is_empty() {
+        return None;
+    }
+    let ext = image_ext("", data);
+    out.default_type(ext, image_content_type(ext));
+    let file = out.image_part(ext, data);
+    Some(rels.add("image", &format!("../media/{file}")))
 }
 
 fn build_craft_cols(sheet: &Sheet, sid: &dyn Fn(gridcraft_model::StyleId) -> u32) -> Vec<CraftColumn> {

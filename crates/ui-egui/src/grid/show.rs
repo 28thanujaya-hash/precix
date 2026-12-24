@@ -456,6 +456,8 @@ struct PanesInput<'a> {
 
 fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit) -> Vec<PaneQuad> {
     let PanesInput { app, painter, geo, workbook: wb, sheet_index: si, sheet: sh, selection: sel, outline, tokens: t } = input;
+    let doc = app.session.active().map_or(0, |d| d.uid);
+    let background = sh.background.as_deref().map(Vec::as_slice).filter(|data| !data.is_empty());
     // Quadrants: (rows, cols, clip).
     let (sr0, sr1) = geo.scroll_rows(sh);
     let (sc0, sc1) = geo.scroll_cols(sh);
@@ -478,6 +480,9 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
         }
         let p = painter.with_clip_rect(*clip);
         let active_row = (app.ui.highlight_active_row || app.ui.focus_cell).then_some(sel.active.row);
+        if let Some(data) = background {
+            paint_sheet_background(&p, geo, sh, si, doc, data, *rows, *cols);
+        }
         paint_quadrant(QuadrantPaint {
             painter: &p,
             geo,
@@ -503,6 +508,46 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
         painter.line_segment([pos2(split.x, geo.cells.top()), pos2(split.x, geo.cells.bottom())], Stroke::new(1.0, Color32::from_gray(150)));
     }
     quads
+}
+
+/// Repeats a sheet's background picture behind the cells of one pane, drawing only the tiles
+/// that touch the pane's clip rectangle.
+fn paint_sheet_background(p: &Painter, geo: &Geo, sh: &Sheet, si: usize, doc: u64, data: &[u8], rows: (u32, u32), cols: (u32, u32)) {
+    let Some((iw, ih)) = gridcraft_engine::io::image_size(data) else { return };
+    if iw == 0 || ih == 0 {
+        return;
+    }
+    let mut tw = iw as f32 * geo.z;
+    let mut th = ih as f32 * geo.z;
+    if !(tw.is_finite() && th.is_finite() && tw > 0.0 && th > 0.0) {
+        return;
+    }
+    let ox = geo.x(sh, cols.0) - sh.col_left(cols.0) as f32 * geo.z;
+    let oy = geo.y(sh, rows.0) - sh.row_top(rows.0) as f32 * geo.z;
+    let clip = p.clip_rect();
+    // A tiny picture would make hundreds of thousands of tiles on a large window; draw it in
+    // larger steps instead of stalling the frame.
+    while {
+        let nx = (((clip.right() - ox) / tw).ceil() - ((clip.left() - ox) / tw).floor()).max(0.0);
+        let ny = (((clip.bottom() - oy) / th).ceil() - ((clip.top() - oy) / th).floor()).max(0.0);
+        nx * ny > 4096.0 && tw < 1.0e6 && th < 1.0e6
+    } {
+        tw *= 2.0;
+        th *= 2.0;
+    }
+    let tile = Rect::from_min_size(pos2(ox, oy), vec2(tw, th));
+    let Some(texture) = crate::floating_pictures::background_texture(p.ctx(), doc, si, data, tile) else { return };
+    let i0 = ((clip.left() - ox) / tw).floor() as i64;
+    let i1 = ((clip.right() - ox) / tw).ceil() as i64;
+    let j0 = ((clip.top() - oy) / th).floor() as i64;
+    let j1 = ((clip.bottom() - oy) / th).ceil() as i64;
+    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+    for j in j0..j1 {
+        for i in i0..i1 {
+            let r = Rect::from_min_size(pos2(ox + i as f32 * tw, oy + j as f32 * th), vec2(tw, th));
+            p.image(texture.id(), r, uv, Color32::WHITE);
+        }
+    }
 }
 
 /// The worksheet is painted virtually, so it needs its own scrollbar rather than a

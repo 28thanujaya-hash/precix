@@ -338,10 +338,12 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                             d.values.insert("path".into(), json!(path));
                         }
                     }
-                    ui.label("Description (optional):");
-                    let mut alt = d.values.get("alt").and_then(Json::as_str).unwrap_or("").to_string();
-                    if ui.text_edit_singleline(&mut alt).changed() {
-                        d.values.insert("alt".into(), json!(alt));
+                    if d.command != Some("pageLayout.background") {
+                        ui.label("Description (optional):");
+                        let mut alt = d.values.get("alt").and_then(Json::as_str).unwrap_or("").to_string();
+                        if ui.text_edit_singleline(&mut alt).changed() {
+                            d.values.insert("alt".into(), json!(alt));
+                        }
                     }
                     if d.values.get("placement").and_then(Json::as_str) == Some("cell") {
                         ui.label(egui::RichText::new("Fits inside the selected cell and moves with its content.").small());

@@ -37,6 +37,7 @@ mod shape_outline;
 mod shape_shadow;
 mod shape_text_rtl;
 mod shared_media;
+mod sheet_background;
 mod sheet_data_pin;
 mod sheet_names;
 mod smooth_roundtrip;

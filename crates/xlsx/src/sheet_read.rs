@@ -282,6 +282,7 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<(Sheet, cr
 
     apply_craft_sheet_part(cx, &sheet_part, &rels, name, too_many_merges, &mut sheet)?;
     let root = from_craft_el(&sheet_part.root);
+    read_sheet_background(cx, &root, &rels, &mut sheet)?;
     let read_controls = read_form_controls(cx, &root, &rels, &mut sheet);
     read_sheet_notes_and_tables(cx, &sheet_part, &rels, &mut sheet)?;
     if st.may_keep_google_sheets_fallbacks
@@ -290,6 +291,25 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<(Sheet, cr
         cx.google_sheets_fallbacks.record_sheet(&sheet, known);
     }
     Ok((sheet, read_controls))
+}
+
+/// Reads the sheet's `<picture r:id>` background image into `sheet.background`.
+fn read_sheet_background(cx: &mut Ctx<'_>, root: &El, rels: &[Rel], sheet: &mut Sheet) -> Result<(), IoError> {
+    let Some(rid) = root.child("picture").and_then(|p| p.attr("id")) else { return Ok(()) };
+    let Some(rel) = rels.iter().find(|r| r.id == rid && !r.external && r.kind == "image") else {
+        cx.warn(format!("sheet \"{}\": its background picture relationship was not found", sheet.name));
+        return Ok(());
+    };
+    let Some(data) = cx.pkg.read(&rel.target)? else {
+        cx.warn(format!("sheet \"{}\": its background picture {} is missing", sheet.name, rel.target));
+        return Ok(());
+    };
+    if data.len() <= 64 * 1024 * 1024 {
+        sheet.background = Some(data.into());
+    } else {
+        cx.warn(format!("sheet \"{}\": its background picture is larger than 64 MB and was dropped", sheet.name));
+    }
+    Ok(())
 }
 
 fn apply_craft_sheet_part(

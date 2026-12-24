@@ -82,17 +82,29 @@ pub(super) fn theme_fonts(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 pub(super) fn background(s: &mut Session, p: &Json) -> Result<Json> {
+    let si = s.doc()?.wb.active_sheet();
     if bool_param(p, "clear").unwrap_or(false) {
-        let si = s.doc()?.wb.active_sheet();
+        if s.doc()?.wb.sheet(si).is_none_or(|sh| sh.background.is_none()) {
+            return ok();
+        }
         return edit(s, |cx| {
-            cx.sheet_mut(si)?.images.retain(|i| i.alt != "Sheet background");
-            Ok(Json::Null)
+            cx.sheet_mut(si)?.background = None;
+            Ok(json!({"background": false}))
         });
     }
-    let mut params = object_params(p);
-    params["alt"] = json!("Sheet background");
-    params["at"] = json!("A1");
-    s.execute("insert.picture", params)
+    let data = if let Some(b) = str_param(p, "base64") {
+        crate::io::base64_decode(b).ok_or_else(|| bad("pageLayout.background", "invalid base64"))?
+    } else if let Some(path) = str_param(p, "path") {
+        crate::io::read_file(path)?
+    } else {
+        s.ui_requests.push(crate::UiRequest::Dialog("insertPicture".into(), json!({"placement": "background"})));
+        return ok();
+    };
+    crate::cmd::insert::objects::validate_picture(&data, "pageLayout.background")?;
+    edit(s, |cx| {
+        cx.sheet_mut(si)?.background = Some(std::sync::Arc::new(data));
+        Ok(json!({"background": true}))
+    })
 }
 
 pub(super) fn draw_border(s: &mut Session, p: &Json) -> Result<Json> {

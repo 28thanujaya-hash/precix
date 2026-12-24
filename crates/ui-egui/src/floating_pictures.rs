@@ -29,6 +29,7 @@ const MAX_CACHE_ITEMS: usize = 4096;
 struct Key {
     doc: u64,
     id: u32,
+    background: bool,
     len: usize,
     brightness: i16,
     contrast: i16,
@@ -169,6 +170,7 @@ pub(crate) fn texture(ctx: &egui::Context, doc: u64, image: &Image, rect: egui::
     let key = Key {
         doc,
         id: image.id,
+        background: false,
         len: image.data.len(),
         brightness: image.format.brightness,
         contrast: image.format.contrast,
@@ -176,6 +178,21 @@ pub(crate) fn texture(ctx: &egui::Context, doc: u64, image: &Image, rect: egui::
         grayscale: image.format.grayscale,
     };
     cache(ctx).lock().unwrap_or_else(std::sync::PoisonError::into_inner).texture(ctx, key, &image.data, &image.format, want)
+}
+
+/// The texture of sheet `sheet`'s background picture, tiled at `rect` size, from the same cache.
+pub(crate) fn background_texture(ctx: &egui::Context, doc: u64, sheet: usize, data: &[u8], rect: egui::Rect) -> Option<TextureHandle> {
+    let px = (rect.width().max(rect.height()) * ctx.pixels_per_point()).ceil();
+    let want = if px.is_finite() && px > 0.0 { px.min(u32::MAX as f32) as u32 } else { 1 };
+    // A cheap sample hash tells apart two pictures of the same length.
+    let mut id = u32::try_from(sheet).unwrap_or(u32::MAX).wrapping_mul(16_777_619);
+    let step = (data.len() / 64).max(1);
+    for byte in data.iter().step_by(step) {
+        id = (id ^ u32::from(*byte)).wrapping_mul(16_777_619);
+    }
+    let key = Key { doc, id, background: true, len: data.len(), brightness: 0, contrast: 0, transparency: 0, grayscale: false };
+    let format = ImageFormat::default();
+    cache(ctx).lock().unwrap_or_else(std::sync::PoisonError::into_inner).texture(ctx, key, data, &format, want)
 }
 
 #[cfg(test)]
@@ -190,7 +207,7 @@ mod tests {
     }
 
     fn key(doc: u64, id: u32, data: &[u8]) -> Key {
-        Key { doc, id, len: data.len(), brightness: 0, contrast: 0, transparency: 0, grayscale: false }
+        Key { doc, id, background: false, len: data.len(), brightness: 0, contrast: 0, transparency: 0, grayscale: false }
     }
 
     /// Runs one frame, so the frame number moves on as it does when the app paints.

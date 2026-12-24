@@ -230,6 +230,10 @@ pub struct Sheet {
     /// tables). Goes away with the sheet; not in JSON.
     #[serde(skip)]
     pub preserved: Option<Arc<crate::preserved::Preserved>>,
+    /// The sheet's background picture (PNG/JPEG), repeated behind the cells. Not an object and
+    /// not printed. Shared like [`crate::Image::data`] so undo copies don't copy the bytes.
+    #[serde(default, with = "crate::b64::opt", skip_serializing_if = "Option::is_none")]
+    pub background: Option<Arc<Vec<u8>>>,
 }
 
 fn yes() -> bool {
@@ -298,6 +302,7 @@ impl Sheet {
             view: SheetViewMode::Normal,
             view_zooms: SheetViewZooms::default(),
             preserved: None,
+            background: None,
         }
     }
 

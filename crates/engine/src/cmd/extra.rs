@@ -319,7 +319,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Background",
             ["Page Layout", "Page Setup"],
             None,
-            "{path? | clear?: bool} (sheet background picture)",
+            "{path? | base64?: \"...\", clear?: bool} (sheet background picture repeated behind the cells)",
             has_doc,
             background
         ),

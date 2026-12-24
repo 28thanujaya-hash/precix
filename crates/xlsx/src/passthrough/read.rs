@@ -613,7 +613,7 @@ impl KeptReader {
             .collect();
         // Controls and OLE objects are drawn from shapes in the legacy VML drawing. Controls only
         // the drawing lists need it too, whether or not a `<controls>` element is left.
-        if frags.iter().any(|(slot, _)| slot != "picture") || controls.vml_only_unmodelled {
+        if !frags.is_empty() || controls.vml_only_unmodelled {
             match self.vml(cx, rels, scan.legacy_drawing.as_deref(), seen, read_controls) {
                 Ok((vml, parts)) => {
                     p.parts.extend(parts);
@@ -621,7 +621,7 @@ impl KeptReader {
                 }
                 Err(why) => {
                     cx.warn(format!("sheet \"{name}\": controls and embedded objects were dropped: {why}"));
-                    frags.retain(|(slot, _)| slot == "picture");
+                    frags.clear();
                 }
             }
         }
@@ -751,7 +751,7 @@ struct SheetScan {
     page_setup: Option<String>,
 }
 
-/// Finds the sheet's `<picture>`, `<oleObjects>`, `<controls>` (also inside
+/// Finds the sheet's `<oleObjects>`, `<controls>` (also inside
 /// `<mc:AlternateContent>`) and the `<legacyDrawing>` and `<legacyDrawingHF>` ids. `None` when the XML is damaged.
 fn scan_sheet(bytes: &[u8]) -> Option<SheetScan> {
     let data = xml::to_utf8(bytes);
@@ -784,7 +784,7 @@ fn scan_sheet(bytes: &[u8]) -> Option<SheetScan> {
                 }
                 reader.read_to_end(e.name()).ok()?;
                 let end = usize::try_from(reader.buffer_position()).ok()?;
-                let wanted = matches!(local.as_str(), "picture" | "oleObjects" | "controls" | "AlternateContent");
+                let wanted = matches!(local.as_str(), "oleObjects" | "controls" | "AlternateContent");
                 if wanted && end.saturating_sub(start) <= MAX_FRAGMENT {
                     let frag = text.get(start..end)?;
                     push_fragment(&mut out, frag, &local, &decls);
@@ -799,10 +799,6 @@ fn scan_sheet(bytes: &[u8]) -> Option<SheetScan> {
                         "legacyDrawing" => out.legacy_drawing = id,
                         _ => out.legacy_drawing_hf = id,
                     }
-                } else if local == "picture"
-                    && let Some(frag) = text.get(start..usize::try_from(reader.buffer_position()).ok()?)
-                {
-                    push_fragment(&mut out, frag, &local, &decls);
                 }
             }
             Event::End(_) => break,
