@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::f32::consts::{PI, TAU};
 
-use gridcraft_model::{Chart, ChartKind, Color, LineDash, QuartileMethod, Theme, TrendlineKind};
+use gridcraft_model::{Chart, ChartKind, Color, LineDash, QuartileMethod, TrendlineKind};
 
 use crate::axis::{Fmt, Scale, clean, nice_scale};
 use crate::resolve::{MAX_POINTS, MAX_SERIES, MAX_TRENDLINES, points_per_series, series_color};
@@ -70,8 +70,13 @@ mod perf_tests;
 
 impl Ctx<'_> {
     fn tw(&self, s: &str, size: f32) -> f32 {
-        let w = self.m.text_width(s, self.text_size.unwrap_or(size), self.text_bold);
+        let w = self.m.text_width(s, self.scaled_size(size), self.text_bold);
         if w.is_finite() { w.max(0.0) } else { 0.0 }
+    }
+    /// The font size to draw `size` at: a set text size is the label size, and every other size
+    /// keeps its ratio to `LABEL_SIZE`, so the title stays larger than the labels.
+    fn scaled_size(&self, size: f32) -> f32 {
+        self.text_size.map_or(size, |label| size * label / LABEL_SIZE)
     }
     /// `s` shortened with an ellipsis to fit `maxw`; empty when not even one character fits.
     ///
@@ -83,7 +88,6 @@ impl Ctx<'_> {
     /// A label with a line break is not monotone (the ellipsis moves to a new line and the widest
     /// line can get shorter), so it takes the linear scan, longest prefix first.
     fn fit(&self, s: &str, size: f32, maxw: f32) -> String {
-        let size = self.text_size.unwrap_or(size);
         if self.tw(s, size) <= maxw {
             return s.to_string();
         }
@@ -123,7 +127,7 @@ impl Ctx<'_> {
         if s.is_empty() {
             return;
         }
-        let size = self.text_size.unwrap_or(size);
+        let size = self.scaled_size(size);
         let color = self.text_color.unwrap_or(color);
         let bold = self.text_bold;
         if let Some(shadow) = self.text_shadow {
@@ -163,6 +167,7 @@ pub(crate) fn sanitize(d: &ChartData) -> ChartData {
         palette: d.palette.iter().take(MAX_POINTS).copied().collect(),
         categories: d.categories.iter().take(MAX_POINTS).cloned().collect(),
         category_levels: d.category_levels.iter().take(3).map(|l| l.iter().take(MAX_POINTS).cloned().collect()).collect(),
+        theme: d.theme.clone(),
         series: d
             .series
             .iter()
@@ -256,7 +261,7 @@ pub fn render_with_labels(chart: &Chart, data: &ChartData, w: f32, h: f32, m: &d
         match c? {
             Color::Auto => None,
             Color::Rgb(v) => Some([(v >> 16) as u8, (v >> 8) as u8, v as u8, 0xFF]),
-            other => other.resolve(&Theme::default()).map(|[r, g, b]| [r, g, b, 0xFF]),
+            other => other.resolve(&data.theme).map(|[r, g, b]| [r, g, b, 0xFF]),
         }
     };
     let mut ctx = Ctx {
@@ -266,7 +271,7 @@ pub fn render_with_labels(chart: &Chart, data: &ChartData, w: f32, h: f32, m: &d
         text_outline: look_color(chart.look.text_outline_color),
         text_shadow: look_color(chart.look.text_shadow_color),
         text_bold: chart.look.text_bold,
-        text_size: chart.look.text_size_pt.filter(|s| s.is_finite() && *s > 0.0),
+        text_size: chart.look.text_size_pt.filter(|s| s.is_finite() && *s > 0.0).map(|pt| pt * 96.0 / 72.0),
     };
     let shadow = look_color(chart.look.shadow_color);
     let off = if shadow.is_some() { 3.0 } else { 0.0 };
@@ -289,7 +294,7 @@ pub fn render_with_labels(chart: &Chart, data: &ChartData, w: f32, h: f32, m: &d
         let size = TITLE_SIZE.min(bh * 0.12).max(4.0);
         let t = ctx.fit(&t, size, area.w);
         ctx.text(bw / 2.0, area.y, &t, size, TEXT, (HAlign::Center, VAlign::Top));
-        let used = size * 1.3 + 4.0;
+        let used = ctx.scaled_size(size) * 1.3 + 4.0;
         area.y += used;
         area.h -= used;
     }

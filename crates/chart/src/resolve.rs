@@ -663,7 +663,7 @@ pub fn resolve(wb: &Workbook, sheet: usize, chart: &Chart) -> ChartData {
     } else {
         default_palette(&wb.theme, n.min(PALETTE_CYCLE))
     };
-    ChartData { categories, category_levels, series, palette }
+    ChartData { categories, category_levels, series, palette, theme: wb.theme.clone() }
 }
 
 #[cfg(test)]

@@ -147,6 +147,9 @@ pub struct ChartData {
     /// Workbook-theme colours for the points of pie-like charts, repeating (point `j` uses entry `j % len`); empty uses the default theme.
     #[serde(default)]
     pub palette: Vec<Rgba>,
+    /// The workbook's theme, used for chart look colours that refer to theme slots.
+    #[serde(default)]
+    pub theme: gridcraft_model::Theme,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

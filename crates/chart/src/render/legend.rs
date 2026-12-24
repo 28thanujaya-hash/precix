@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use super::frame::Bx;
 use super::trend::supports_trendline;
 use super::{
-    Chart, ChartData, ChartKind, Ctx, DOWN, HAlign, LABEL_SIZE, MAX_SERIES, MAX_TRENDLINES, Prim, Rgba, TEXT, Theme, UP, VAlign, auto_name,
+    Chart, ChartData, ChartKind, Ctx, DOWN, HAlign, LABEL_SIZE, MAX_SERIES, MAX_TRENDLINES, Prim, Rgba, TEXT, UP, VAlign, auto_name,
     points_per_series, series_color,
 };
 use gridcraft_model::LegendPos;
@@ -21,7 +21,7 @@ pub enum Swatch {
 pub(super) fn point_color(data: &ChartData, j: usize) -> Rgba {
     match (j, data.series.first()) {
         (0, Some(s)) => s.color,
-        _ => j.checked_rem(data.palette.len()).and_then(|k| data.palette.get(k)).copied().unwrap_or_else(|| series_color(&Theme::default(), j)),
+        _ => j.checked_rem(data.palette.len()).and_then(|k| data.palette.get(k)).copied().unwrap_or_else(|| series_color(&data.theme, j)),
     }
 }
 
@@ -37,7 +37,7 @@ pub(super) fn cat_label(data: &ChartData, j: usize) -> Cow<'_, str> {
 
 /// The cumulative line's colour: the second palette colour, so it stands apart from the bars.
 pub(super) fn pareto_line_color(data: &ChartData) -> Rgba {
-    data.palette.get(1).copied().or_else(|| data.series.first().map(|_| series_color(&Theme::default(), 1))).unwrap_or(TEXT)
+    data.palette.get(1).copied().or_else(|| data.series.first().map(|_| series_color(&data.theme, 1))).unwrap_or(TEXT)
 }
 
 /// Interface strings a chart legend can need. The UI passes translated text; the default is

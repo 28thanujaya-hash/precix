@@ -95,6 +95,7 @@ fn sample(kind: ChartKind) -> ChartData {
             b,
             series("South", &[9000.0, 11000.0, 8000.0, 15000.0, 21000.0, 17000.0], [25, 107, 36, 255], k2),
         ],
+        ..Default::default()
     }
 }
 
@@ -173,6 +174,7 @@ fn pareto_sorts_categories_and_draws_the_cumulative_line() {
         palette: vec![],
         categories: cats.iter().map(|s| s.to_string()).collect(),
         series: vec![series("Count", &vals, [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     let x_of = |label: &str| {
@@ -204,6 +206,7 @@ fn pareto_secondary_axis_is_fixed_at_100_percent() {
         palette: vec![],
         categories: cats.iter().map(|s| s.to_string()).collect(),
         series: vec![series("Count", &vals, [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     // The secondary axis runs 0–100%, so the cumulative line can use the plot's full height.
@@ -252,6 +255,7 @@ fn pareto_bins_numbers_when_there_is_no_category_range() {
         palette: vec![],
         categories: vec![],
         series: vec![series("Values", &[1.0, 1.0, 1.0, 2.0, 2.0, 3.0], [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     assert_eq!(prims.iter().filter(|p| matches!(p, Prim::Circle { r, .. } if *r == 2.0)).count(), 3, "three bins");
@@ -272,6 +276,7 @@ fn pareto_skips_cumulative_line_for_signed_categories() {
         palette: vec![],
         categories: vec!["A".into(), "B".into()],
         series: vec![series("Count", &[10.0, -5.0], [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     // A negative category makes the cumulative percentage meaningless, so no line or markers.
@@ -299,6 +304,7 @@ fn pareto_caps_cumulative_line_and_markers() {
         palette: vec![],
         categories: cats,
         series: vec![series("Count", &vals, [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     // Wide enough for markers: they stop at MAX_MARKERS.
     let wide = render(&c, &d, 30_000.0, 400.0, &ApproxMeasure);
@@ -332,6 +338,7 @@ fn pareto_line_falls_back_to_the_second_theme_accent() {
         palette: vec![],
         categories: ["A", "B", "C", "D"].iter().map(|s| s.to_string()).collect(),
         series: vec![series("Count", &[4.0, 3.0, 2.0, 1.0], [20, 96, 130, 255], ChartKind::Pareto)],
+        ..Default::default()
     };
     let accent = series_color(&gridcraft_model::Theme::default(), 1);
     assert_ne!(accent, d.series[0].color);
@@ -367,6 +374,7 @@ fn doughnut_draws_each_series_as_a_ring() {
             series("Middle", &[3.0, 2.0, 1.0], [221, 132, 82, 255], ChartKind::Doughnut),
             series("Outer", &[1.0, 1.0, 1.0], [89, 161, 79, 255], ChartKind::Doughnut),
         ],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     let wedges: Vec<(f32, f32, f32)> = prims
@@ -396,6 +404,7 @@ fn doughnut_with_many_series_still_draws_the_outer_rings() {
         palette: vec![],
         categories: ["A", "B"].iter().map(|s| s.to_string()).collect(),
         series: (0..255).map(|i| series(&format!("S{i}"), &[1.0, 1.0], [20, 96, 130, 255], ChartKind::Doughnut)).collect(),
+        ..Default::default()
     };
     let single = ChartData {
         category_levels: vec![],
@@ -406,6 +415,7 @@ fn doughnut_with_many_series_still_draws_the_outer_rings() {
             series("Only", &[1.0, 1.0], [20, 96, 130, 255], ChartKind::Doughnut),
             series("Other", &[1.0, 1.0], [221, 132, 82, 255], ChartKind::Doughnut),
         ],
+        ..Default::default()
     };
     let (w, h) = (640.0, 400.0);
     let radii = |d: &ChartData| -> Vec<f32> {
@@ -444,6 +454,7 @@ fn doughnut_one_pixel_rings_skip_the_separator_stroke() {
         palette: vec![],
         categories: ["A", "B"].iter().map(|s| s.to_string()).collect(),
         series: (0..255).map(|i| series(&format!("S{i}"), &[1.0, 1.0], [20, 96, 130, 255], ChartKind::Doughnut)).collect(),
+        ..Default::default()
     };
     let strokes: Vec<Option<(Rgba, f32)>> = render(&c, &thin, 640.0, 400.0, &ApproxMeasure)
         .iter()
@@ -464,6 +475,7 @@ fn doughnut_one_pixel_rings_skip_the_separator_stroke() {
             series("Inner", &[1.0, 1.0], [20, 96, 130, 255], ChartKind::Doughnut),
             series("Outer", &[1.0, 1.0], [221, 132, 82, 255], ChartKind::Doughnut),
         ],
+        ..Default::default()
     };
     let strokes: Vec<Option<(Rgba, f32)>> = render(&c, &thick, 640.0, 400.0, &ApproxMeasure)
         .iter()
@@ -495,6 +507,7 @@ fn doughnut_wedge_budget_bounds_many_series_and_categories() {
         series: (0..80)
             .map(|i| SeriesData { name: format!("S{i}"), values: values.iter().map(|v| Some(*v)).collect(), ..SeriesData::default() })
             .collect(),
+        ..Default::default()
     };
     let wedges: Vec<(f32, f32)> = render(&c, &d, 640.0, 400.0, &ApproxMeasure)
         .iter()
@@ -531,6 +544,7 @@ fn doughnut_first_slice_angle_rotates_the_start() {
         palette: vec![],
         categories: ["A", "B"].iter().map(|s| s.to_string()).collect(),
         series: vec![series("Only", &[1.0, 1.0], [20, 96, 130, 255], ChartKind::Doughnut)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     let first = prims.iter().find_map(|p| match p {
@@ -557,6 +571,7 @@ fn rotated_wedges_cover_each_slice_once_without_overlap() {
                 palette: vec![[230, 126, 34, 255], [39, 174, 96, 255], [142, 68, 173, 255]],
                 categories: ["A", "B", "C", "D"].iter().map(|s| s.to_string()).collect(),
                 series: vec![series("Only", &[1.0; 4], [20, 96, 130, 255], kind)],
+                ..Default::default()
             };
             let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
             let wedges: Vec<(f32, f32)> = prims
@@ -599,6 +614,7 @@ fn slice_crossing_twelve_has_no_internal_seam() {
         palette: vec![a, b],
         categories: ["A", "B"].iter().map(|s| s.to_string()).collect(),
         series: vec![series("Only", &[1.0, 1.0], a, ChartKind::Pie)],
+        ..Default::default()
     };
     let (w, h) = (400u32, 400u32);
     let prims = render(&c, &d, w as f32, h as f32, &ApproxMeasure);
@@ -642,6 +658,7 @@ fn doughnut_legend_names_categories_and_matches_every_ring() {
             series("Outer", &[1.0; 4], [20, 96, 130, 255], ChartKind::Doughnut),
             series("Inner", &[1.0; 4], [221, 132, 82, 255], ChartKind::Doughnut),
         ],
+        ..Default::default()
     };
     let entries = legend_entries(&c, &d);
     assert_eq!(entries.iter().map(|(name, _, _)| name.as_str()).collect::<Vec<_>>(), ["A", "B", "C", "D"]);
@@ -904,8 +921,13 @@ fn scatter_with_text_x_values_numbers_the_points() {
         let d = resolve(&wb, 0, &c);
         assert_eq!(d.series[0].x, None, "{kind:?}");
         let prims = render(&c, &d, 400.0, 300.0, &ApproxMeasure);
-        let empty =
-            render(&c, &ChartData { category_levels: vec![], palette: vec![], categories: vec![], series: vec![] }, 400.0, 300.0, &ApproxMeasure);
+        let empty = render(
+            &c,
+            &ChartData { category_levels: vec![], palette: vec![], categories: vec![], series: vec![], ..Default::default() },
+            400.0,
+            300.0,
+            &ApproxMeasure,
+        );
         assert!(prims.len() > empty.len() + 2, "{kind:?} draws its points");
         // Numeric X values are kept.
         c.series[0].categories = Some("Sheet1!$C$1:$C$3".into());
@@ -1007,6 +1029,7 @@ fn negative_values_put_axis_below_zero() {
         palette: vec![],
         categories: vec![],
         series: vec![series("N", &[-5.0, 3.0, -2.0], [1, 2, 3, 255], ChartKind::ColumnClustered)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 400.0, 300.0, &ApproxMeasure);
     let t = texts(&prims);
@@ -1023,6 +1046,7 @@ fn edge_cases_never_panic() {
         palette: vec![],
         categories: vec!["a".into(), "b".into()],
         series: vec![series("z", &[0.0, 0.0], [0, 0, 0, 255], ChartKind::Line)],
+        ..Default::default()
     };
     let weird = ChartData {
         category_levels: vec![],
@@ -1035,6 +1059,7 @@ fn edge_cases_never_panic() {
             sizes: Some(vec![Some(-1.0), Some(0.0)]),
             ..SeriesData::default()
         }],
+        ..Default::default()
     };
     for kind in ALL_KINDS {
         let c = chart(kind);
@@ -1062,6 +1087,7 @@ fn thousands_of_points_are_decimated() {
         palette: vec![],
         categories: vec![],
         series: vec![series("big", &vals, [9, 9, 9, 255], ChartKind::Line)],
+        ..Default::default()
     };
     let prims = render(&c, &d, 800.0, 400.0, &ApproxMeasure);
     let max_line = prims
@@ -1087,7 +1113,7 @@ fn smooth_line_adds_interpolated_points_and_keeps_endpoints() {
     let line_pts = |smooth: bool, m: &ApproxMeasure| -> usize {
         let mut s = series("L", &[1.0, 5.0, 2.0, 6.0], [10, 20, 30, 255], ChartKind::Line);
         s.smooth = smooth;
-        let d = ChartData { category_levels: vec![], palette: vec![], categories: cats.clone(), series: vec![s] };
+        let d = ChartData { category_levels: vec![], palette: vec![], categories: cats.clone(), series: vec![s], ..Default::default() };
         render(&chart(ChartKind::Line), &d, 600.0, 400.0, m)
             .iter()
             .filter_map(|p| match p {
@@ -1104,7 +1130,7 @@ fn smooth_line_adds_interpolated_points_and_keeps_endpoints() {
     // Rendering either way must stay finite and inside the canvas.
     let mut s = series("L", &[1.0, 5.0, 2.0, 6.0], [10, 20, 30, 255], ChartKind::Line);
     s.smooth = true;
-    let d = ChartData { category_levels: vec![], palette: vec![], categories: cats, series: vec![s] };
+    let d = ChartData { category_levels: vec![], palette: vec![], categories: cats, series: vec![s], ..Default::default() };
     assert_sane(&render(&chart(ChartKind::Line), &d, 600.0, 400.0, &m), 600.0, 400.0);
 }
 
@@ -1114,7 +1140,13 @@ fn smooth_line_splits_at_gaps() {
     let mut s = series("L", &[1.0, 5.0, 2.0, 6.0], [10, 20, 30, 255], ChartKind::Line);
     s.smooth = true;
     s.values[1] = None; // gap between two data points
-    let d = ChartData { category_levels: vec![], palette: vec![], categories: vec!["a".into(), "b".into(), "c".into(), "d".into()], series: vec![s] };
+    let d = ChartData {
+        category_levels: vec![],
+        palette: vec![],
+        categories: vec!["a".into(), "b".into(), "c".into(), "d".into()],
+        series: vec![s],
+        ..Default::default()
+    };
     let prims = render(&chart(ChartKind::Line), &d, 600.0, 400.0, &m);
     // Two separate runs (before/after the gap) → at least two line primitives.
     let lines = prims.iter().filter(|p| matches!(p, Prim::Line { .. })).count();
@@ -1196,6 +1228,7 @@ fn fuzz_random_data_and_sizes() {
             palette: vec![],
             categories: (0..ncat).map(|i| "c".repeat(i % 7) + &i.to_string()).collect(),
             series,
+            ..Default::default()
         };
         let mut c = chart(kind);
         c.legend = [LegendPos::None, LegendPos::Bottom, LegendPos::Top, LegendPos::Left, LegendPos::Right][(r.next() % 5) as usize];
@@ -1549,8 +1582,13 @@ fn line_chart_draws_trendline_forecast_and_labels() {
     let mut s = series("Sales", &[9.0, 7.0, 5.0, 3.0], [10, 20, 30, 255], ChartKind::Line);
     s.trendlines =
         vec![TrendlineData { spec: Trendline { forward: 1.0, display_equation: true, display_r_squared: true, ..Trendline::default() }, color: tc }];
-    let d =
-        ChartData { category_levels: vec![], palette: vec![], categories: ["a", "b", "c", "d"].map(String::from).to_vec(), series: vec![s.clone()] };
+    let d = ChartData {
+        category_levels: vec![],
+        palette: vec![],
+        categories: ["a", "b", "c", "d"].map(String::from).to_vec(),
+        series: vec![s.clone()],
+        ..Default::default()
+    };
     let mut c = chart(ChartKind::Line);
     c.legend = LegendPos::None; // keeps legend swatches out of the line counts
     let prims = render(&c, &d, 600.0, 400.0, &m);
@@ -1574,7 +1612,7 @@ fn line_chart_draws_trendline_forecast_and_labels() {
     assert!(lines_of(&pie, tc).is_empty());
     // One point: nothing to fit, nothing drawn.
     s.values.truncate(1);
-    let one = ChartData { category_levels: vec![], palette: vec![], categories: vec!["a".into()], series: vec![s] };
+    let one = ChartData { category_levels: vec![], palette: vec![], categories: vec!["a".into()], series: vec![s], ..Default::default() };
     assert!(lines_of(&render(&c, &one, 600.0, 400.0, &m), tc).is_empty());
 }
 
@@ -1594,7 +1632,7 @@ fn scatter_trendlines_use_x_values_and_stay_in_the_plot() {
         TrendlineData { spec: Trendline { kind: TrendlineKind::Exponential, forward: 30.0, ..Trendline::default() }, color: colors[1] },
         TrendlineData { spec: Trendline { kind: TrendlineKind::MovingAverage(2), ..Trendline::default() }, color: colors[2] },
     ];
-    let d = ChartData { category_levels: vec![], palette: vec![], categories: vec![], series: vec![s] };
+    let d = ChartData { category_levels: vec![], palette: vec![], categories: vec![], series: vec![s], ..Default::default() };
     let mut c = chart(ChartKind::Scatter);
     c.legend = LegendPos::None;
     let prims = render(&c, &d, 600.0, 400.0, &m);
@@ -1613,6 +1651,7 @@ fn treemap_and_histogram_shapes() {
         palette: vec![],
         categories: vec!["a".into(), "b".into(), "c".into(), "d".into()],
         series: vec![series("t", &[6.0, 6.0, 4.0, 3.0], [10, 20, 30, 255], ChartKind::Treemap)],
+        ..Default::default()
     };
     let mut c = chart(ChartKind::Treemap);
     c.title = None;
@@ -1636,6 +1675,7 @@ fn treemap_and_histogram_shapes() {
         palette: vec![],
         categories: vec![],
         series: vec![series("h", &vals, [10, 20, 30, 255], ChartKind::Histogram)],
+        ..Default::default()
     };
     let prims = render(&chart(ChartKind::Histogram), &d, 600.0, 400.0, &ApproxMeasure);
     let bins = prims.iter().filter(|p| matches!(p, Prim::Rect { fill: Some([10, 20, 30, 255]), .. })).count();
@@ -1650,6 +1690,7 @@ fn histogram_boundary_values_match_interval_labels() {
             palette: vec![],
             categories: vec![],
             series: vec![series("h", vals, [10, 20, 30, 255], ChartKind::Histogram)],
+            ..Default::default()
         };
         let prims = render(&chart(ChartKind::Histogram), &d, 600.0, 400.0, &ApproxMeasure);
         prims.iter().filter_map(|p| if let Prim::Rect { h, fill: Some([10, 20, 30, 255]), .. } = p { Some(*h) } else { None }).collect()
@@ -1773,6 +1814,7 @@ fn funnel_value_labels_follow_the_data_labels_flag() {
         palette: vec![],
         categories: vec!["a".into(), "b".into(), "c".into()],
         series: vec![series("S", &[11111.0, 22222.0, 33333.0], [20, 96, 130, 255], ChartKind::Funnel)],
+        ..Default::default()
     };
     let mut c = chart(ChartKind::Funnel);
     c.data_labels = false;
@@ -1836,6 +1878,61 @@ fn pie_points_follow_workbook_theme() {
     assert_eq!(legend.len(), 40);
     assert_eq!(legend.get(37), Some(&series_color(&wb.theme, 37)));
     assert_ne!(series_color(&wb.theme, 37), series_color(&gridcraft_model::Theme::default(), 37));
+}
+
+#[test]
+fn chart_look_theme_colours_follow_the_workbook_theme() {
+    let mut wb = Workbook::new();
+    wb.theme.colors[1] = 0x12_34_56;
+    wb.theme.colors[4] = 0xAB_CD_EF;
+    let mut c = chart(ChartKind::ColumnClustered);
+    c.look.text_color = Some(Color::Theme(1, 0));
+    c.look.text_outline_color = Some(Color::Theme(4, 0));
+    c.series.push(Series { values: "{10,20}".into(), ..Series::default() });
+    let d = resolve(&wb, 0, &c);
+    let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
+    let title = prims
+        .iter()
+        .filter_map(|p| match p {
+            Prim::Text { text, color, .. } if text == "Quarterly Sales" => Some(*color),
+            _ => None,
+        })
+        .last()
+        .expect("title text");
+    assert_eq!(title, [0x12, 0x34, 0x56, 0xFF]);
+    assert!(prims.iter().any(|p| matches!(p, Prim::Text { color, .. } if *color == [0xAB, 0xCD, 0xEF, 0xFF])), "theme outline colour is not used");
+}
+
+#[test]
+fn chart_text_size_is_label_points_and_keeps_the_title_ratio() {
+    let mut c = chart(ChartKind::ColumnClustered);
+    c.legend = LegendPos::None;
+    c.data_labels = false;
+    c.x_title = None;
+    c.y_title = None;
+    c.look.text_size_pt = Some(18.0);
+    let d = ChartData {
+        category_levels: vec![],
+        palette: vec![],
+        categories: vec!["Q1".into(), "Q2".into()],
+        series: vec![series("North", &[10.0, 20.0], [20, 96, 130, 255], ChartKind::ColumnClustered)],
+        ..Default::default()
+    };
+    let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
+    let size_of = |label: &str| {
+        prims
+            .iter()
+            .find_map(|p| match p {
+                Prim::Text { text, size, .. } if text == label => Some(*size),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing {label}"))
+    };
+    let title = size_of("Quarterly Sales");
+    let label = size_of("Q1");
+    assert!((label - 18.0 * 96.0 / 72.0).abs() < 0.01, "label is {label}");
+    assert!(title > label, "title {title} is not larger than label {label}");
+    assert!((title / label - 14.0 / 9.0).abs() < 0.01, "title/label ratio {}", title / label);
 }
 
 #[test]
@@ -1948,6 +2045,7 @@ fn hundred_percent_stacked_areas_fill_each_category_to_its_total() {
             series("North", &[10.0, 30.0, 0.0, 5.0], [20, 96, 130, 255], ChartKind::AreaStacked100),
             series("South", &[30.0, 10.0, 0.0, 15.0], [25, 107, 36, 255], ChartKind::AreaStacked100),
         ],
+        ..Default::default()
     };
     let mut c = chart(ChartKind::AreaStacked100);
     c.data_labels = false;
@@ -1986,6 +2084,7 @@ fn hundred_percent_stacked_lines_end_each_category_at_its_total() {
             palette: vec![],
             categories: ["Q1", "Q2", "Q3", "Q4"].iter().map(|s| s.to_string()).collect(),
             series: vec![series("North", &[10.0, 30.0, 0.0, 5.0], north_color, kind), series("South", &[30.0, 10.0, 0.0, 15.0], south_color, kind)],
+            ..Default::default()
         };
         let mut c = chart(kind);
         c.data_labels = false;
@@ -2130,7 +2229,13 @@ fn a_huge_trendline_forecast_does_not_collapse_the_columns() {
     let col: Rgba = [10, 20, 30, 255];
     let mut s = series("Sales", &[1.0, 3.0, 2.0, 5.0, 4.0], col, ChartKind::ColumnClustered);
     s.trendlines = vec![TrendlineData { spec: Trendline { forward: 1e6, backward: 1e6, ..Trendline::default() }, color: tc }];
-    let d = ChartData { palette: vec![], category_levels: vec![], categories: ["a", "b", "c", "d", "e"].map(String::from).to_vec(), series: vec![s] };
+    let d = ChartData {
+        palette: vec![],
+        category_levels: vec![],
+        categories: ["a", "b", "c", "d", "e"].map(String::from).to_vec(),
+        series: vec![s],
+        ..Default::default()
+    };
     let mut c = chart(ChartKind::ColumnClustered);
     c.legend = LegendPos::None;
     let prims = render(&c, &d, 600.0, 400.0, &m);
@@ -2597,6 +2702,7 @@ fn explicit_excel_styles_set_line_stroke_width() {
             category_levels: vec![],
             palette: vec![],
             series: vec![series("North", &[12.0, 19.0, 25.0, 30.0], color, kind)],
+            ..Default::default()
         };
 
         let mut c = chart(kind);
@@ -2637,6 +2743,7 @@ fn narrow_style_9_bars_retain_visible_fill() {
             category_levels: vec![],
             palette: vec![],
             series: vec![series("S1", &values, fill_color, kind)],
+            ..Default::default()
         };
         let mut c = chart(kind);
         c.legend = LegendPos::None;
