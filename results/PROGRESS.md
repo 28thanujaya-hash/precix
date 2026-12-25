@@ -4,7 +4,7 @@ Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read res
 
 ## Gemini
 
-Last tab finished: PrezoP View (12/12 non-skipped, 10 skipped), PrezoP Help (6/6), PrezoP Shape Format (18/18), and PrezoP Picture Format (11/11 non-skipped, 6 skipped, saved in results/prezop.md, 2026-12-25 09:05). Next: PrezoP Table Design.
+Last tab finished: PrezoP View (12/12 non-skipped, 10 skipped), PrezoP Help (6/6), PrezoP Shape Format (18/18), PrezoP Picture Format (11/11 non-skipped, 6 skipped), and PrezoP Table Design (16/16 checked, saved in results/prezop.md, 2026-12-25 09:10). Next: PrezoP Table Layout (Layout).
 
 # Progress of Codex (finished, keep as a record)
 

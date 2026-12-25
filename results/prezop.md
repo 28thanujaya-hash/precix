@@ -296,3 +296,24 @@
 | Picture Border | Add or change border around picture | Sample picture selected | Opened color menu and picked `Red`; added solid RGB(255,0,0) border. (Gemini) | WORKS | roots/prezop-pic-b2/shots/03-PictureBorder-b.png | |
 | Reset Style | Reset picture style and border | Picture with Red border | Removed the border line (`shape.line` cleared). (Gemini) | WORKS | roots/prezop-pic-b2/shots/05-ResetStyle-b.png | |
 | Alt Text | Open dialog to add alt text or mark decorative | Sample picture selected | Opened Alt Text dialog, checked `Mark as decorative`, clicked OK; set `shape.decorative: False => True`. (Gemini) | WORKS | roots/prezop-pic-b2/shots/06-AltText-b.png | |
+
+## Table Design
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Header Row | Toggle header row styling | 3x3 table with words, cells (1,1)-(1,2) selected | Toggled `table.firstRow: True => False`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/01-HeaderRow-b.png | |
+| Total Row | Toggle total row styling | 3x3 table with words | Toggled `table.lastRow: False => True`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/02-TotalRow-b.png | |
+| Banded Rows | Toggle banded rows styling | 3x3 table with words | Toggled `table.bandRow: True => False`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/03-BandedRows-b.png | |
+| First Column | Toggle first column styling | 3x3 table with words | Toggled `table.firstCol: False => True`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/04-FirstColumn-b.png | |
+| Last Column | Toggle last column styling | 3x3 table with words | Toggled `table.lastCol: False => True`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/05-LastColumn-b.png | |
+| Banded Columns | Toggle banded columns styling | 3x3 table with words | Toggled `table.bandCol: False => True`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/06-BandedColumns-b.png | |
+| Table Styles Gallery | Apply a preset table style | 3x3 table with words | Clicked `Medium Style 2 - Accent 2` orange tile; changed `table.style: medium2-accent1 => medium2-accent2`. (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/06-TableStyleOrange-b.png | |
+| Borders | Open borders menu and apply borders | 3x3 table, middle cells selected | Opened Borders menu and picked `All Borders`; added solid black borders (208 places). (Gemini) | WORKS | roots/prezop-tbldesign-b2/shots/01-Borders-b.png | |
+| Draw Table | Turn on Draw Table tool | 3x3 table with words | Switched active tool to `shape` with `preset = drawTable`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/08-DrawTable-b.png | |
+| Eraser | Turn on table border eraser tool | 3x3 table with words | Switched active tool to `tableEraser`. (Gemini) | WORKS | roots/prezop-tbldesign-b1/shots/09-Eraser-b.png | |
+| Pen Color | Set border pen color | 3x3 table, middle cells selected | Opened menu and picked `Red`; applied solid red RGB(192,0,0) borders (208 places). (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/01-PenColor-b.png | |
+| Pen Style | Set border pen dash style | 3x3 table, middle cells selected | Opened menu and picked `Dash`; applied `dash` preset borders (221 places). (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/02-PenStyle-b.png | |
+| Pen Weight | Set border pen thickness | 3x3 table, middle cells selected | Opened menu and picked `2.25 pt`; updated cell borders (221 places). (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/03-PenWeight-b.png | |
+| Text Fill | Set text color in selected cells | 3x3 table, middle cells selected | Opened menu and picked `Accent`; applied solid RGB(46,117,182) text fill (132 places). (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/04-TextFill-b.png | |
+| Text Effects | Apply text style/effect in cells | 3x3 table, middle cells selected | Opened menu and checked `Bold`; set `bold = True` on selected cell text (112 places). (Gemini) | WORKS | roots/prezop-tbldesign-b3/shots/05-TextEffects-b.png | |
+| Format Text Effects... | Open Format Shape pane on Text Options | 3x3 table with words | Opened Format Shape pane directly on Text Options (`ui.formatTab: fill => text`, `ui.pane = format`). (Gemini) | WORKS | roots/prezop-tbldesign-b2/shots/07-FormatTextEffects-b.png | |
