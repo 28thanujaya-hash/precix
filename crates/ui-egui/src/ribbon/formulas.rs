@@ -98,7 +98,7 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
         });
     }
     sep(ui);
-    let __k = big_button(ui, Icon::Name, "Name\nManager", "Name Manager", false);
+    let __k = big_button(ui, Icon::SheetList, "Name\nManager", "Name Manager", false);
     control_keytip(app, ui, &__k, "dialog:nameManager");
     if __k.clicked() {
         app.open_dialog("nameManager", json!({}));

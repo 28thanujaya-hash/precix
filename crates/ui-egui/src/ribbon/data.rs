@@ -21,7 +21,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
     }
     let recent = app.session.prefs.recent_sources.clone();
     app.ui.recent_sources = recent.clone();
-    let recent_button = big_button(ui, Icon::Folder, "Recent\nSources", "Data sources imported recently", true);
+    let recent_button = big_button(ui, Icon::Clock, "Recent\nSources", "Data sources imported recently", true);
     egui::Popup::menu(&recent_button).show(|ui| {
         let lang = app.ui.language;
         if recent.is_empty() {
@@ -37,7 +37,7 @@ pub(super) fn data(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
     });
-    if big_button(ui, Icon::Folder, "Existing\nConnections", "Existing Connections", false).clicked() {
+    if big_button(ui, Icon::Link, "Existing\nConnections", "Existing Connections", false).clicked() {
         app.open_dialog("existingConnections", json!({}));
     }
     sep(ui);

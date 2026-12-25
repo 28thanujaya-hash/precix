@@ -13,9 +13,13 @@ One line per listed pull request.
 
 ## 2026-12-25: own wording, names and colours
 
-Asked for by the owner, so nothing in the app reads or looks like it was taken from Microsoft. Every button stays where it was; command ids and saved file formats are unchanged.
+Asked for by the owner, so nothing in the app reads or looks like it was taken from Microsoft. Every button stays where it was, except the ones that led to the original makers' community (below); command ids and saved file formats are unchanged.
 
 - Messages: protected sheet, Flash Fill, sorting merged cells, inserting cells, resizing a table and moving a PivotTable field are written in our own words.
 - Names: Decorative Text and WordArt labels are now Text Art; Office Clipboard is now Clipboard Pane; Office Scripts is now Cloud Scripts.
 - Colours: new green for the app, and a new default theme palette for new workbooks.
 - The note for AI agents no longer calls the app a clone.
+- Makers' links: the Community (Discord) button on the Help tab and the two makers' links in the Mac menu are gone. Contact Support, Feedback and What's New open PreciX's own page. The credits, licence and source link in About stay.
+- Check for Updates no longer asks the original makers' service, which would have offered their app. It says that new versions are installed by hand.
+- Icons: about 30 buttons that repeated their neighbour's icon have a different one. Six are new and drawn by us (Help tab and Lasso Select).
+- "Excel Blog" is now "Blog", and "Get Excel Mobile App" is now "Get Mobile App".

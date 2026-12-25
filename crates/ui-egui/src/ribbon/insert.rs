@@ -270,7 +270,7 @@ pub(super) fn draw(app: &mut SheetApp, ui: &mut Ui) {
     if __k.clicked() {
         act(app, "draw.lasso", json!({"on": false}));
     }
-    let la = big_button(ui, Icon::Shapes, "Lasso\nSelect", "Draw a loop around ink strokes to select them", false);
+    let la = big_button(ui, Icon::Lasso, "Lasso\nSelect", "Draw a loop around ink strokes to select them", false);
     control_keytip(app, ui, &la, "draw.lasso");
     if tool == "lasso" {
         ui.painter().rect_stroke(la.rect, 5.0, Stroke::new(2.0, Tokens::get(ui.ctx()).accent), StrokeKind::Inside);
