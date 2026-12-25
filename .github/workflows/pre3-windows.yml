@@ -34,11 +34,14 @@ jobs:
           $env:CARGO_BUILD_JOBS = '1'
           pwsh -NoProfile -ExecutionPolicy Bypass -File packaging/windows/package.ps1 -Arch x64
 
-      - name: Upload installer and portable zip
+      - name: Lock the build files
+        shell: bash
+        run: bash packaging/windows/lock-build.sh dist/release dist/locked
+
+      - name: Upload the locked installer and portable zip
         uses: actions/upload-artifact@v4
         with:
-          name: PreciX-windows-x64
-          path: |
-            dist/release/*.msi
-            dist/release/*.zip
+          name: PreciX-windows-x64-locked
+          path: dist/locked/*.locked
           if-no-files-found: error
+          compression-level: 0
