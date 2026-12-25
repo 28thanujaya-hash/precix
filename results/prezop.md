@@ -257,3 +257,42 @@
 | Show Training | Show training tutorials | 3 slides | Showed status message: "Training is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/05-ShowTraining-b.png | |
 | What's New | Show recent release notes or changes | 3 slides | Showed status message: "What's New is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/06-WhatsNew-b.png | |
 | Get PowerPoint Mobile App | Show link/info for the mobile app | 3 slides | Showed status message: "The PowerPoint mobile app is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/07-GetMobileApp-b.png | |
+
+## Shape Format
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Shapes | Open gallery to insert a shape | Rectangle selected | Opened Shapes gallery and picked `Isosceles Triangle`; switched active tool to shape (`preset=triangle`). (Gemini) | WORKS | roots/prezop-shape-b2r/shots/01-Shapes-b.png | |
+| Text Box | Insert a text box | Rectangle selected | Inserted a new text box (`slides[0].shapes: 1 => 2`) and placed caret inside it. (Gemini) | WORKS | roots/prezop-shape-b1/shots/02-TextBox-b.png | |
+| Edit Shape | Change the selected shape to another shape | Rectangle selected | Opened Change Shape gallery and picked `Oval`; changed `preset: rect => ellipse`. (Gemini) | WORKS | roots/prezop-shape-b2r/shots/02-EditShape-b.png | |
+| Merge Shapes | Combine two overlapping shapes | Rectangle and overlapping ellipse selected | Opened Merge Shapes menu and picked `Union`; merged 2 shapes into 1 custom Freeform (`shapes: 2 => 1`). (Gemini) | WORKS | roots/prezop-shape-b2r/shots/03-MergeShapes-b.png | |
+| Shape Styles | Apply a preset shape style | Rectangle selected | Opened Quick Styles gallery and picked `Quick Style 10`; changed fill `#2E6FD8 => #F26B1D` and refs `accent1 => accent2`. (Gemini) | WORKS | roots/prezop-shape-b2r/shots/04-ShapeStyles-b.png | |
+| Shape Fill | Open fill color menu to change shape fill | Rectangle selected | Clicked button with dropdown arrow; opened no menu and immediately applied solid `accent1` fill. (Gemini) | NO CHOICE | roots/prezop-shape-b1/shots/06-ShapeFill-b.png | |
+| Shape Outline | Open outline color menu to change border | Rectangle selected | Clicked button with dropdown arrow; opened no menu and immediately applied solid `tx1` outline. (Gemini) | NO CHOICE | roots/prezop-shape-b1/shots/07-ShapeOutline-b.png | |
+| Shape Effects | Apply shadow, glow, or other effect | Rectangle selected | Opened Shape Effects > Shadow > Outer; added `outerShadow` (`align=tl`, `blur=4.0`, `dir=45.0`). (Gemini) | WORKS | roots/prezop-shape-b3/shots/01-ShapeEffects-b.png | |
+| Text Fill | Change fill color of text in shape | Rectangle with text selected | Opened color menu and picked `Red`; applied solid RGB(255,0,0) text fill. (Gemini) | WORKS | roots/prezop-shape-b4/shots/01-TextFill-b.png | |
+| Text Outline | Change outline color of text in shape | Rectangle with text selected | Opened color menu and picked `Red`; updated text outline/run properties (84 places). (Gemini) | WORKS | roots/prezop-shape-b4/shots/02-TextOutline-b.png | |
+| Text Effects | Apply text warp or shadow effect | Rectangle with text selected | Opened Text Effects menu and picked `Arch Up`; set `shape.text.body.warp = textArchUp`. (Gemini) | WORKS | roots/prezop-shape-b4/shots/03-TextEffects-b.png | |
+| Alt Text | Open dialog to add alt text or mark decorative | Rectangle selected | Opened Alt Text dialog, checked `Mark as decorative`, clicked OK; set `shape.decorative: False => True`. (Gemini) | WORKS | roots/prezop-shape-b3/shots/02-AltText-b.png | |
+| Bring Forward | Bring selected shape forward in layer order | Rectangle behind overlapping ellipse | Opened menu and picked `Bring to Front`; swapped z-order so ellipse became `shapes[0]` and rectangle became `shapes[1]`. (Gemini) | WORKS | roots/prezop-shape-b4/shots/04-BringForward-b.png | |
+| Send Backward | Send selected shape backward in layer order | Rectangle brought in front of ellipse | Opened menu and picked `Send to Back`; swapped z-order back so rectangle became `shapes[0]`. (Gemini) | WORKS | roots/prezop-shape-b5/shots/01-SendBackward-b.png | |
+| Selection Pane | Open Selection pane listing slide objects | Rectangle selected | Opened Selection pane (`ui.pane = selection`) listing `Rectangle 1`, Show All, Hide All, Hide/Lock buttons. (Gemini) | WORKS | roots/prezop-shape-b3/shots/08-SelectionPane-b.png | |
+| Align | Align or distribute selected shapes | Rectangle and ellipse selected | Opened Align menu and picked `Align Left`; moved ellipse `x: 330 => 200` to align with rectangle. (Gemini) | WORKS | roots/prezop-shape-b5/shots/02-Align-b.png | |
+| Group | Open Group/Ungroup menu for selected shapes | Rectangle and ellipse selected | Clicked button with dropdown arrow; opened no menu and immediately grouped both shapes into 1 group (`shapes: 2 => 1`). (Gemini) | NO CHOICE | roots/prezop-shape-b4/shots/07-Group-b.png | |
+| Rotate | Open menu to rotate or flip shape | Rectangle selected | Clicked button with dropdown arrow; opened no menu and immediately rotated shape 90 degrees (`rot: 0 => 90`). (Gemini) | NO CHOICE | roots/prezop-shape-b4/shots/08-Rotate-b.png | |
+
+## Picture Format
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Remove Background | Remove picture background | Sample picture (solid blue rectangle) selected | Showed raw error message: `invalid parameters for 'picture.removeBackground': no background found: select a picture whose edges show its background`. (Gemini) | ERROR | roots/prezop-pic-b1/shots/01-RemoveBackground-b.png | |
+| Corrections | Adjust brightness or contrast | Sample picture selected | Opened menu and picked `Brightness +20%`; changed `adjust.brightness: 0.0 => 0.2`. (Gemini) | WORKS | roots/prezop-pic-b1/shots/02-Corrections-b.png | |
+| Color | Adjust saturation or recolor picture | Sample picture selected | Opened menu and picked `Sepia`; added duotone RGB color transform. (Gemini) | WORKS | roots/prezop-pic-b1/shots/03-Color-b.png | |
+| Artistic Effects | Apply artistic effect to picture | Sample picture selected | Opened menu and picked `Blur`; created `photo-artisticBlur.png` and set `effect = artisticBlur`. (Gemini) | WORKS | roots/prezop-pic-b1/shots/04-ArtisticEffects-b.png | |
+| Transparency | Set picture transparency | Sample picture selected | Opened menu and picked `50%`; set `fill.alpha = 0.5`. (Gemini) | WORKS | roots/prezop-pic-b1/shots/05-Transparency-b.png | |
+| Change Picture | Open file picker to replace picture | Sample picture selected | Opened the Windows Open file dialog on retry with 1 s wait (native picker cannot be driven with SetBox). (Gemini) | WORKS | roots/prezop-pic-b2/shots/01-ChangePicture-b.png | |
+| Reset Picture | Reset picture adjustments to original | Picture with Brightness +20% | Reset `adjust.brightness: 0.2 => 0.0`. (Gemini) | WORKS | roots/prezop-pic-b2/shots/04-ResetPicture-b.png | |
+| Compress Pictures | Compress picture resolution to reduce size | Sample picture selected | Opened Compression options dialog, picked E-mail (96 ppi), clicked Compress; reported "Pictures are already at or below that resolution". (Gemini) | WORKS | roots/prezop-pic-b2/shots/02-CompressPictures-b.png | |
+| Picture Border | Add or change border around picture | Sample picture selected | Opened color menu and picked `Red`; added solid RGB(255,0,0) border. (Gemini) | WORKS | roots/prezop-pic-b2/shots/03-PictureBorder-b.png | |
+| Reset Style | Reset picture style and border | Picture with Red border | Removed the border line (`shape.line` cleared). (Gemini) | WORKS | roots/prezop-pic-b2/shots/05-ResetStyle-b.png | |
+| Alt Text | Open dialog to add alt text or mark decorative | Sample picture selected | Opened Alt Text dialog, checked `Mark as decorative`, clicked OK; set `shape.decorative: False => True`. (Gemini) | WORKS | roots/prezop-pic-b2/shots/06-AltText-b.png | |
