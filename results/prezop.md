@@ -172,3 +172,60 @@
 | Move Later | Move selected animation later in play order | 2 shapes with Fade (258) then Fly (259), first selected | Swapped order so shape 259 Fly became #0 and shape 258 Fade became #1. (Gemini) | WORKS | roots/prezop-animations-b1/shots/05-MoveLater-b.png | |
 | Fade (Entrance) | Add Fade entrance animation to shape | Rectangle shape with no animation | Added entrance animation (`class = entrance`, `effect = fade`, `presetId = 10`). (Gemini) | WORKS | roots/prezop-animations-b1/shots/06-FadeEntrance-b.png | |
 | Fade (Exit) | Add Fade exit animation to shape | Rectangle shape with no animation | Added exit animation (`class = exit`, `effect = fadeOut`, `presetId = 10`). (Gemini) | WORKS | roots/prezop-animations-b1/shots/07-FadeExit-b.png | |
+| Start | Set when selected animation starts | 2 shapes with animations, first selected | Opened Start menu; picking With Previous changed `animations[0].start` from `onClick` to `withPrevious`. (Gemini) | WORKS | roots/prezop-animations-b2/shots/01-Start-b.png | |
+| Previous row | Scroll animations gallery to previous row | 2 shapes with animations | Stayed grey because all 13 quick animation tiles fit on one row. (Gemini) | GREY OK | roots/prezop-animations-b2/shots/02-Previousrow-b.png | |
+| Next row | Scroll animations gallery to next row | 2 shapes with animations | Stayed grey because all 13 quick animation tiles fit on one row. (Gemini) | GREY OK | roots/prezop-animations-b2/shots/03-Nextrow-b.png | |
+| More | Open full animations gallery and apply effect | Rectangle shape with no animation | Opened 31-item animations list; picking Bounce added entrance animation (`effect = bounce`, `presetId = 26`, `durationMs = 2000`). (Gemini) | WORKS | roots/prezop-animations-b3/shots/01-More-b.png | |
+| Effect Options | Change direction/variant of selected animation | 2 shapes with Fly In animation selected | Opened Effect Options menu; picking From Top changed `animations[0].option` from `b` to `t`. (Gemini) | WORKS | roots/prezop-animations-b3/shots/02-EffectOptions-b.png | |
+| Add Animation | Open menu to add an additional animation | 2 shapes with animations, first selected | Clicked twice (with 1 s wait); nothing opened and file did not change. (Gemini) | NOTHING | roots/prezop-animations-b3/shots/03-AddAnimation-b.png | |
+| Trigger | Open menu to set animation trigger | 2 shapes with animations, first selected | Clicked twice (with 1 s wait); nothing opened and file did not change. (Gemini) | NOTHING | roots/prezop-animations-b3/shots/04-Trigger-b.png | |
+| Animation Painter | Copy animation from one object to another | 2 shapes with animations, first selected | Clicked twice (with 1 s wait); no status/mode change appeared and destination shape was not clicked. (Gemini) | NOT SURE | roots/prezop-animations-b3/shots/05-AnimationPainter-b.png | |
+
+## Slide Show
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Record | Start recording slide show | 3 slides | Button is grey in the Slide Show ribbon (`Record [Button,grey]`; clicking by name hit the Record tab). (Gemini) | NOT BUILT | roots/prezop-animations-b3/shots/06-SlideShowInv-b.png | |
+| Always Use Subtitles | Toggle live subtitles during slide show | 3 slides | Showed status message: "Subtitles are not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-slideshow-b1/shots/07-AlwaysUseSubtitles-b.png | |
+| Subtitle Settings | Open subtitle settings menu | 3 slides | Showed status message: "Subtitles are not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-slideshow-b1/shots/08-SubtitleSettings-b.png | |
+| Keep Slides Updated | Sync slides with a shared file | 3 slides | Showed status message: "Keeping slides updated from a shared file is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-slideshow-b1/shots/09-KeepSlidesUpdated-b.png | |
+| Rehearse with Coach | Open AI speaking coach during rehearsal | 3 slides | Showed status message: "Rehearse with Coach is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-slideshow-b1/shots/10-RehearsewithCoach-b.png | |
+| Monitor | Choose display monitor for slide show | 3 slides (single monitor) | Button stayed grey (`Monitor [Button,grey]`). (Gemini) | NOT BUILT | roots/prezop-slideshow-b1/shots/11-Monitor-b.png | |
+| Use Timings | Toggle using slide timings during show | 3 slides | Toggled Use Timings; reopening Set Up Slide Show showed `fields.ut` changed `True` to `False`. (Gemini) | WORKS | roots/prezop-slideshow-b2/shots/03-UseTimings-b.png | |
+| Play Narrations | Toggle playing narrations during show | 3 slides | Toggled Play Narrations; reopening Set Up Slide Show showed `fields.nn` (Show without narration) changed `False` to `True`. (Gemini) | WORKS | roots/prezop-slideshow-b2/shots/04-PlayNarrations-b.png | |
+| Custom Slide Show | Create and manage custom slide shows | 3 slides | Opened Custom Shows dialog, typed `1,3` in Slides, clicked Create; reopening listed `Custom Show 1` with Show and Delete enabled. (Gemini) | WORKS | roots/prezop-record-b1/shots/01-CustomSlideShowPersist-b.png | |
+| Set Up Slide Show | Configure slide show options | 3 slides | Opened Set Up Slide Show dialog, checked Loop continuously until 'Esc', clicked OK; reopening showed `fields.loop = True`. (Gemini) | WORKS | roots/prezop-record-b1/shots/02-SetUpSlideShowPersist-b.png | |
+| Show Media Controls | Toggle showing media controls during show | 3 slides | Clicked checkbox; no file or dialog field change was exposed to confirm the toggle state. (Gemini) | NOT SURE | roots/prezop-review-inv/shots/02-ShowMediaControls-b.png | |
+
+## Record
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Cameo | Insert live camera feed | 3 slides | Button stayed grey (`Cameo [Button,grey]`). (Gemini) | NOT BUILT | roots/prezop-record-b1/shots/03-Cameo-b.png | |
+| Screen Recording | Record screen and insert video | 3 slides | Showed status message: "Screen recording is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-record-b1/shots/05-ScreenRecording-b.png | |
+| Clear Recording | Clear recorded narration/timings | 3 slides | Showed status message: "There is no recording in this app to clear." (Gemini) | MESSAGE ONLY | roots/prezop-record-b1/shots/06-ClearRecording-b.png | |
+| Preview | Preview the recorded slide show | 3 slides | Showed status message: "There is no recording in this app to preview." (Gemini) | MESSAGE ONLY | roots/prezop-record-b1/shots/07-Preview-b.png | |
+| Reset to Cameo | Reset camera placeholder | 3 slides | Showed status message: "A camera picture is not part of this file editor." (Gemini) | MESSAGE ONLY | roots/prezop-record-b1/shots/08-ResettoCameo-b.png | |
+| Save as Show | Save presentation as a slide show (.ppsx) | 3 slides | Opened the generic Export dialog defaulting to PDF (.pdf) with no .ppsx show format option. (Gemini) | WRONG | roots/prezop-record-b1/shots/09-SaveasShow-b.png | |
+| Export to Video | Export presentation as a video file | 3 slides | Opened the generic Export dialog defaulting to PDF (.pdf) with no video format (.mp4/.wmv) option. (Gemini) | WRONG | roots/prezop-record-b1/shots/10-ExporttoVideo-b.png | |
+| Learn More | Open help about recording | 3 slides | Clicked twice (with 1 s wait); nothing opened, no status message, and file did not change. (Gemini) | NOTHING | roots/prezop-review-inv/shots/01-LearnMore-b.png | |
+
+## Review
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Spelling | Check spelling of text on slides | Text box containing "This sentnce has a speling error." | Opened Check Spelling dialog; reported "Spell check complete. No en-US dictionary is installed, so only common misspellings are found." and missed both typos. (Gemini) | NOT SURE | roots/prezop-review-b1/shots/01-Spelling-b.png | |
+| Thesaurus | Show synonyms for selected word | Text box with "happy" selected | Opened Thesaurus pane (`ui.pane = thesaurus`) and showed `No synonyms for "happy".` (Gemini) | NOT SURE | roots/prezop-review-b1/shots/02-Thesaurus-b.png | |
+| Check Accessibility | Check presentation for accessibility issues | Blank slide with picture (no alt text) | Opened Accessibility Checker dialog and listed "Missing slide title" and "Alternative text is a file name - Picture 1". (Gemini) | WORKS | roots/prezop-review-b1/shots/03-CheckAccessibility-b.png | |
+| Translate | Translate selected text | Text box with "The studio" selected | Button stayed grey with text selected (`Translate [Button,grey]`). (Gemini) | NOT BUILT | roots/prezop-review-b1/shots/04-Translate-b.png | |
+| Compare | Compare with another presentation | 3 slides | Opened the Windows Open file dialog to pick a second presentation (native picker cannot be driven with SetBox). (Gemini) | WORKS | roots/prezop-review-b1/shots/06-Compare-b.png | |
+| Accept All | Accept all changes during review | 2 comments on slide (no active Compare session) | Stayed grey because no comparison review is active. (Gemini) | GREY OK | roots/prezop-review-b1/shots/07-AcceptAll-b.png | |
+| End Review | End the current comparison review | 2 comments on slide (no active Compare session) | Stayed grey because no comparison review is active. (Gemini) | GREY OK | roots/prezop-review-b1/shots/08-EndReview-b.png | |
+| Language | Set proofing language for selected text | Text box with "The studio" selected | Opened Language dialog; picked English (United Kingdom) and clicked OK, updating run properties (30 places) and showing English (United Kingdom) on the status bar. (Gemini) | WORKS | roots/prezop-review-b2/shots/01-Language-b.png | |
+| New Comment | Add a new comment to the slide | Text box with "The studio" selected | Opened New Comment dialog; typed "Nice slide" and clicked Post, adding comment #1 and opening Comments pane. (Gemini) | WORKS | roots/prezop-review-b3/shots/01-NewComment-b.png | |
+| Previous | Jump to the previous comment | 2 comments on slide, clicked Next first | Showed raw error message: `invalid parameters for 'comment.prev': no more comments` instead of moving back to comment 1. (Gemini) | ERROR | roots/prezop-review-b3/shots/02-Previous-b.png | |
+| Next | Jump to the next comment | 2 comments on slide, Comments pane open | Moved comment focus from index 0 to index 1 (`commentFocus[1]: 0 => 1`). (Gemini) | WORKS | roots/prezop-review-b3/shots/03-Next-b.png | |
+| Delete | Delete the selected comment | 2 comments on slide, Comments pane open | Removed comments (`comments: 2 => 0`; pane showed "No comments yet."). (Gemini) | WORKS | roots/prezop-review-b3/shots/04-Delete-b.png | |
+| Show Comments | Open or toggle the Comments pane | 2 comments on slide | Opened Comments pane (`ui.pane = comments`) listing both comments. (Gemini) | WORKS | roots/prezop-review-b3/shots/05-ShowComments-b.png | |
+| Mark All as Read | Mark all comments as read/resolved | 2 unresolved comments on slide | Set `resolved: False => True` on both comments. (Gemini) | WORKS | roots/prezop-review-b3/shots/06-MarkAllasRead-b.png | |
+| Show Changes | Show shared-file change history | 2 comments on slide | Showed status message: "Shared-file history is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-review-b3/shots/07-ShowChanges-b.png | |
