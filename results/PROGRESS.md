@@ -4,7 +4,7 @@ Codex stopped at 2:06 PM because of its usage limit. Gemini carries on. Read res
 
 ## Gemini
 
-Last tab finished: PrezoP Insert (26/28 checked, 2 in skip list, saved in results/prezop.md, 2026-12-25 08:16). Next: PrezoP Draw.
+Last tab finished: PrezoP Draw (18/19 checked, 1 in skip list: Ruler, saved in results/prezop.md, 2026-12-25 08:19). Next: PrezoP Design.
 
 # Progress of Codex (finished, keep as a record)
 

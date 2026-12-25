@@ -117,3 +117,24 @@
 | Highlighter | Draw with yellow highlighter | Blank slide | Switched to highlighter mode (rgb 255,230,0, width 10.0); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/06-Highlighter-b.png | |
 | Brush Pen | Draw with thick brush pen | Blank slide | Switched to pen mode (rgb 31,78,121, width 4.5); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/07-BrushPen-b.png | |
 | Fountain Pen | Draw with fountain pen | Blank slide | Switched to black ink (rgb 0,0,0, width 2.25); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/08-FountainPen-b.png | |
+| Select | Select drawn ink on slide | Ink stroke drawn on slide | Switched tool to select and clicking the stroke selected shape 258 (Selection group appeared). (Gemini) | WORKS | roots/prezop-draw-b2/shots/02-Select-b.png | |
+| Undo Last | Undo the last ink stroke | Ink stroke drawn on slide | Removed the Ink shape (slides[0].shapes 1 to 0, redo set to Ink). (Gemini) | WORKS | roots/prezop-draw-b2/shots/04-UndoLast-b.png | |
+| Ink to Shape | Convert drawn ink into a geometric shape | Straight line ink stroke drawn on slide | Converted Ink shape 258 into Straight Connector 259 (preset line) and opened Shape Format tab. (Gemini) | WORKS | roots/prezop-draw-b2/shots/06-InktoShape-b.png | |
+| Ink to Text | Convert handwritten ink to text | Ink stroke drawn on slide | Button stayed grey with no ink and with ink drawn. (Gemini) | NOT BUILT | roots/prezop-draw-b2/shots/07-InktoText-b.png | |
+| Ink to Math | Convert handwritten ink to math | Ink stroke drawn on slide | Button stayed grey with no ink and with ink drawn. (Gemini) | NOT BUILT | roots/prezop-draw-b2/shots/08-InktoMath-b.png | |
+| Ink Replay | Replay ink strokes on the slide | Ink stroke drawn on slide | Showed status message: "1 ink strokes are on this slide, oldest first. Playing them back is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-draw-b2/shots/09-InkReplay-b.png | |
+| Ink Help | Open help for ink drawing | Blank slide | Opened the general Command Palette ("Search commands" box, palette = true) instead of ink-specific help. (Gemini) | WRONG | roots/prezop-draw-b2/shots/10-InkHelp-b.png | |
+| Eraser | Erase drawn ink strokes | Horizontal ink stroke drawn (550,300 to 750,300) | Switched tool mode to eraser (width 2.0), but dragging directly across the stroke twice did not erase it (file did not change). (Gemini) | NOTHING | roots/prezop-draw-b3/shots/01-Eraser-b.png | |
+| Lasso Select | Select ink strokes by dragging around them | Horizontal ink stroke drawn (550,300 to 750,300) | Switched tool from ink to select, but dragging around the stroke twice selected nothing (file did not change). (Gemini) | NOTHING | roots/prezop-draw-b3/shots/02-LassoSelect-b.png | |
+| Can't Repeat | Repeat the last action | Blank slide, then rectangle shape inserted | Stayed grey in both states. (Gemini) | GREY OK | roots/prezop-draw-b3/shots/03-CantRepeat-b.png | |
+
+## Design
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| More (Themes) | Open full themes gallery and apply theme | Blank slide | Opened Themes list (8 themes); picking Paper changed theme DeckCraft to Paper and fonts Inter to Playfair Display / Lato. (Gemini) | WORKS | roots/prezop-design-b2/shots/01-MoreThemes-b.png | |
+| Colors | Change presentation color scheme | Rectangle shape on slide | Opened Colors menu; picking Ocean changed shape fill #2E6FD8 to #006494. (Gemini) | WORKS | roots/prezop-design-b2/shots/03-Colors-b.png | |
+| Fonts | Change presentation font theme | Text box with "The studio" selected | Opened Fonts menu; picking Classic changed major/minor fonts Inter to Merriweather / Open Sans. (Gemini) | WORKS | roots/prezop-design-b2/shots/04-Fonts-b.png | |
+| Background Styles | Apply preset slide background style | Blank slide | Opened gallery (Styles 1-12); picking Style 3 changed slide background #FFFFFF to #1E2B3C. (Gemini) | WORKS | roots/prezop-design-b2/shots/06-BackgroundStyles-b.png | |
+| Slide Size | Switch slide aspect ratio or open Page Setup | Blank slide | Opened Slide Size menu; picking Standard (4:3) changed slide width 960.0 to 720.0. (Gemini) | WORKS | roots/prezop-design-b2/shots/07-SlideSize-b.png | |
+| Format Background | Open Format Background pane | Blank slide | Opened Format Background pane (ui.pane = background) with fill radios, Color, Transparency, Hide background graphics, and Reset Background. (Gemini) | WORKS | roots/prezop-design-b2/shots/08-FormatBackground-b.png | |
