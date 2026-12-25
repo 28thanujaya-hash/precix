@@ -217,7 +217,7 @@ fn theme_colors_menu(app: &mut SheetApp, ui: &mut Ui) {
 /// Fonts: the heading and body font of the theme.
 fn theme_fonts_menu(app: &mut SheetApp, ui: &mut Ui) {
     let now = app.session.active().map(|d| (d.wb.theme.major_font.clone(), d.wb.theme.minor_font.clone())).unwrap_or_default();
-    let button = big_button(ui, Icon::Theme, "Fonts", "Fonts", true);
+    let button = big_button(ui, Icon::FontColor, "Fonts", "Fonts", true);
     egui::Popup::menu(&button).show(|ui| {
         for (major, minor) in [
             ("Aptos Display", "Aptos Narrow"),

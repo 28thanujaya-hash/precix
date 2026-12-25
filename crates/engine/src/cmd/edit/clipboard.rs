@@ -430,7 +430,7 @@ pub(super) fn office_paste(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(sheet) = p.get("sheet") {
         params["sheet"] = sheet.clone();
     }
-    let result = s.grouped("Paste from Office Clipboard", |s| s.execute("edit.pasteSpecial", params));
+    let result = s.grouped("Paste from Clipboard Pane", |s| s.execute("edit.pasteSpecial", params));
     s.clipboard = saved;
     result
 }

@@ -244,7 +244,7 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
     let ranges = target_ranges(s, p)?;
     let guarded = s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.is_some());
     if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.as_ref().is_some_and(|pr| !pr.format_cells)) {
-        return Err(EngineError::Other("The cell or chart you're trying to change is on a protected sheet.".into()));
+        return Err(EngineError::Other("This cell or chart is on a protected sheet, so it can't be changed.".into()));
     }
     edit(s, |cx| {
         // Formatting on a protected sheet keeps the cell's permission flags: a format call
@@ -418,7 +418,7 @@ fn borders(s: &mut Session, p: &Json) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     if s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.as_ref().is_some_and(|pr| !pr.format_cells)) {
-        return Err(EngineError::Other("The cell or chart you're trying to change is on a protected sheet.".into()));
+        return Err(EngineError::Other("This cell or chart is on a protected sheet, so it can't be changed.".into()));
     }
     edit(s, |cx| {
         for r in &ranges {

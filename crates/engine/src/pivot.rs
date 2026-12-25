@@ -420,7 +420,7 @@ pub fn refresh(wb: &mut Workbook, sheet: usize, idx: usize, replace: bool) -> Re
         }
     }
     if sh.is_protected() {
-        return Err("The cell or chart you're trying to change is on a protected sheet.".into());
+        return Err("This cell or chart is on a protected sheet, so it can't be changed.".into());
     }
     if let Ok((ssi, sr)) = resolve_source(wb, &pt.source, sheet)
         && ssi == sheet

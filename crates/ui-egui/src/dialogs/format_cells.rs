@@ -219,12 +219,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
         "Protection" => {
             ui.checkbox(&mut st.protection.locked, lang.tr("Locked"));
             ui.checkbox(&mut st.protection.hidden, lang.tr("Hidden"));
-            ui.label(
-                egui::RichText::new(
-                    lang.tr("Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)."),
-                )
-                .small(),
-            );
+            ui.label(egui::RichText::new(lang.tr("Locked and Hidden start working once the sheet is protected (Review › Protect Sheet).")).small());
         }
         _ => {}
     }

@@ -146,7 +146,7 @@ impl Default for Theme {
     fn default() -> Self {
         Theme {
             name: "Craft".into(),
-            colors: [0xFFFFFF, 0x000000, 0xE8E8E8, 0x0E2841, 0x156082, 0xE97132, 0x196B24, 0x0F9ED5, 0xA02B93, 0x4EA72E, 0x467886, 0x96607D],
+            colors: [0xFFFFFF, 0x000000, 0xEDEBE6, 0x1B2F4B, 0x2A5C99, 0xD97B29, 0x2E7D5B, 0x2B9DB0, 0x8A4F9E, 0xB5483F, 0x1F6AA5, 0x7B5A94],
             major_font: crate::DEFAULT_FONT.into(),
             minor_font: crate::DEFAULT_FONT.into(),
             major_font_ea: String::new(),

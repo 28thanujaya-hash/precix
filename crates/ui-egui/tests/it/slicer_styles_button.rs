@@ -84,7 +84,7 @@ fn slicer_styles_button_sets_the_style_and_colours_and_undoes() {
     assert_eq!(style_of(&h), "SlicerStyleLight2");
     assert_eq!(undo_steps(&h), before + 1, "choosing a style is one undo step");
     let colors = slicer_style_colors("SlicerStyleLight2", &theme);
-    assert_eq!(colors.selected_bg, [0xE9, 0x71, 0x32], "Light Orange follows accent 2");
+    assert_eq!(colors.selected_bg, [0xD9, 0x7B, 0x29], "Light Orange follows accent 2");
     assert!(painted_fill(&h, colors.header_bg), "header");
     assert!(painted_fill(&h, colors.selected_bg), "selected tile");
     assert!(painted_fill(&h, colors.unselected_bg), "unselected tile");

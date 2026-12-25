@@ -38,7 +38,7 @@ impl SheetApp {
         };
         // shape.setText refuses edits on a protected sheet; don't open an editor that can't commit.
         if sh.is_protected() {
-            self.message = Some(("Text Box".into(), "The cell or chart you're trying to change is on a protected sheet.".into()));
+            self.message = Some(("Text Box".into(), "This cell or chart is on a protected sheet, so it can't be changed.".into()));
             return false;
         }
         self.text_box_editor = Some(EditState {

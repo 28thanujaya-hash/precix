@@ -21,8 +21,14 @@ pub(crate) struct Runtime {
 
 impl Default for Runtime {
     fn default() -> Self {
-        Self { updater: Updater::new(&crate::UPDATE_APP, VERSION), startup: false, manual: false }
+        Self { updater: Updater::new(&crate::UPDATE_APP, VERSION).with_source(no_online_check()), startup: false, manual: false }
     }
+}
+
+/// PreciX has no update service. The built-in check would ask the original GridCraft's makers and offer
+/// their app, so a check only says how new versions arrive.
+fn no_online_check() -> craft_update::updater::CheckSource {
+    std::sync::Arc::new(|| Err("PreciX doesn't look for updates online. New versions are installed by hand.".to_string().into()))
 }
 
 /// Ask for a check; the next frame's `tick` starts it. A manual one reports every outcome.

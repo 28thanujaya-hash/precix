@@ -332,7 +332,7 @@ fn draw_sparklines(pg: &mut Page, wb: &Workbook, si: usize, sh: &Sheet, b: &Bloc
             Value::Array(a) => a.iter().take(10_000).map(Value::as_f64).collect(),
             v => vec![v.as_f64()],
         };
-        let color = rgb_of(sp.color, wb).unwrap_or([0x15, 0x60, 0x82]);
+        let color = rgb_of(sp.color, wb).unwrap_or([0x2A, 0x5C, 0x99]);
         let (x, y, w, h) = b.drawn_rect(RangeRef::cell(sp.cell));
         let (wpx, hpx) = (w / b.k, h / b.k);
         let mut prims = gridcraft_chart::render_sparkline_vector(sp.kind, &vals, [color[0], color[1], color[2], 255], sp.markers, wpx, hpx);

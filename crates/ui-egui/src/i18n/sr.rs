@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Linearni trend",
         "Growth Trend" => "Eksponencijalni trend",
         "Diagram" => "Dijagram",
-        "Decorative Text" => "Ukrasni tekst",
+        "Text Art" => "Ukrasni tekst",
         "Paste" => "Nalepi",
         "Paste Values" => "Nalepi vrednosti",
         "Paste Formulas" => "Nalepi formule",

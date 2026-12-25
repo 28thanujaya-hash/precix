@@ -181,6 +181,18 @@ pub enum Icon {
     Expand,
     /// The macro debugger's Run: a play triangle.
     Play,
+    /// Help › Contact Support: a headset.
+    Support,
+    /// Help › Feedback: a written speech bubble.
+    Feedback,
+    /// What's New and Check for Updates: a gift box.
+    WhatsNew,
+    /// Help › Show Training: a lesson board on its stand.
+    Training,
+    /// Help › Get Mobile App: a phone.
+    Mobile,
+    /// Draw › Lasso Select: a dashed loop with a loose end.
+    Lasso,
     /// Step: an arrow down onto a line.
     Step,
     /// Continue: a bar and a play triangle.
@@ -909,6 +921,7 @@ fn paint_with(p: &Painter, rect: Rect, icon: Icon, c: Color32, pal: &Palette) {
             }
         }
         Icon::Play => g.poly(&[(4.0, 2.5), (13.0, 8.0), (4.0, 13.5)], green),
+        Icon::Support | Icon::Feedback | Icon::WhatsNew | Icon::Training | Icon::Mobile | Icon::Lasso => paint_help(&g, icon, c, pal),
         Icon::Step => {
             g.line(&[(8.0, 1.5), (8.0, 9.0)], c, 1.3);
             g.poly(&[(4.8, 7.0), (11.2, 7.0), (8.0, 10.8)], c);
@@ -964,6 +977,59 @@ pub const LIBRARY: &[(&str, Icon)] = &[
 
 pub fn from_name(name: &str) -> Option<Icon> {
     LIBRARY.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, i)| *i)
+}
+
+/// The Help tab's buttons and Lasso Select.
+fn paint_help(g: &G<'_>, icon: Icon, c: Color32, pal: &Palette) {
+    let paper = pal.paper;
+    let (blue, green, yellow) = (pal.cat(Cat::Blue), pal.cat(Cat::Green), pal.cat(Cat::Amber));
+    match icon {
+        Icon::Support => {
+            let band: Vec<(f32, f32)> = (0..=12)
+                .map(|i| {
+                    let a = std::f32::consts::PI * (1.0 + i as f32 / 12.0);
+                    (8.0 + 5.0 * a.cos(), 7.5 + 5.0 * a.sin())
+                })
+                .collect();
+            g.line(&band, c, 1.2);
+            g.rect(1.5, 7.5, 3.0, 4.0, Some(blue), None);
+            g.rect(11.5, 7.5, 3.0, 4.0, Some(blue), None);
+            g.line(&[(13.0, 11.5), (13.0, 14.0), (8.5, 14.0)], c, 1.2);
+        }
+        Icon::Feedback => {
+            g.line(&[(2.0, 3.0), (14.0, 3.0), (14.0, 11.0), (7.0, 11.0), (4.0, 14.0), (4.0, 11.0), (2.0, 11.0), (2.0, 3.0)], c, 1.1);
+            g.line(&[(4.5, 5.8), (11.5, 5.8)], green, 1.3);
+            g.line(&[(4.5, 8.3), (9.0, 8.3)], green, 1.3);
+        }
+        Icon::WhatsNew => {
+            g.rect(3.0, 8.0, 10.0, 6.0, Some(paper), Some(c));
+            g.rect(2.0, 5.0, 12.0, 3.0, Some(yellow), Some(c));
+            g.stroke(&[(8.0, 5.0), (8.0, 14.0)], c);
+            g.line(&[(4.5, 4.0), (5.0, 1.8), (8.0, 5.0), (11.0, 1.8), (11.5, 4.0)], c, 1.1);
+        }
+        Icon::Training => {
+            g.rect(2.0, 2.0, 12.0, 8.5, Some(paper), Some(c));
+            g.stroke(&[(5.5, 10.5), (4.0, 14.5)], c);
+            g.stroke(&[(10.5, 10.5), (12.0, 14.5)], c);
+            g.poly(&[(6.7, 4.0), (10.3, 6.25), (6.7, 8.5)], green);
+        }
+        Icon::Mobile => {
+            g.rect(4.0, 1.5, 8.0, 13.0, Some(paper), Some(c));
+            g.rect(5.5, 3.5, 5.0, 7.0, Some(blue), None);
+            g.circle(8.0, 12.6, 0.8, Some(c), None);
+        }
+        Icon::Lasso => {
+            for i in 0..9 {
+                let at = |k: f32| {
+                    let a = std::f32::consts::TAU * k / 9.0;
+                    (8.0 + 6.0 * a.cos(), 6.2 + 4.2 * a.sin())
+                };
+                g.line(&[at(i as f32), at(i as f32 + 0.6)], blue, 1.3);
+            }
+            g.line(&[(5.0, 10.0), (5.5, 12.0), (3.5, 14.5)], c, 1.2);
+        }
+        _ => {}
+    }
 }
 
 fn paint_alignment(g: &G<'_>, icon: Icon, c: Color32, light: Color32, blue: Color32) {

@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Tendance linéaire",
         "Growth Trend" => "Tendance géométrique",
         "Diagram" => "Diagramme",
-        "Decorative Text" => "Texte décoratif",
+        "Text Art" => "Texte décoratif",
         "Different First Page" => "Première page différente",
         "Different Odd & Even Pages" => "Pages paires et impaires différentes",
         "Scale with Document" => "Mettre à l'échelle avec le document",

@@ -357,7 +357,7 @@ pub(crate) fn paint_checkbox(p: &egui::Painter, rect: Rect, size: f32, on: bool)
     let b = Rect::from_center_size(rect.center(), vec2(size, size));
     let scale = (size / 8.0).min(1.0);
     let radius = 2.0 * scale;
-    let color = if on { Color32::from_rgb(0x10, 0x7C, 0x41) } else { Color32::WHITE };
+    let color = if on { Color32::from_rgb(0x0F, 0x7A, 0x62) } else { Color32::WHITE };
     p.rect_filled(b, radius, color);
     p.rect_stroke(b, radius, Stroke::new(scale, if on { color } else { Color32::from_gray(110) }), StrokeKind::Inside);
     if on {

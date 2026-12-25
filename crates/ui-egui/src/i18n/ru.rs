@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Линейное приближение",
         "Growth Trend" => "Экспоненциальное приближение",
         "Diagram" => "Схема",
-        "Decorative Text" => "Декоративный текст",
+        "Text Art" => "Декоративный текст",
         "Paste" => "Вставить",
         "Paste Values" => "Вставить значения",
         "Paste Formulas" => "Вставить формулы",
@@ -733,7 +733,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "List" => "Список",
         "Location Range:" => "Диапазон расположения:",
         "Locked" => "Заблокированная",
-        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+        "Locked and Hidden start working once the sheet is protected (Review › Protect Sheet)." => {
             "Защита ячеек и скрытие формул действуют только после защиты листа (Рецензирование › Защитить лист)."
         }
         "Lookup & Reference" => "Поиск и ссылки",

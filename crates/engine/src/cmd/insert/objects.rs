@@ -129,7 +129,7 @@ pub(super) fn insert_picture(s: &mut Session, p: &Json) -> Result<Json> {
         let at = sh.merge_at(at).map(|r| r.start).unwrap_or(at);
         let style = sh.style_id(at);
         if sh.is_protected() && d.wb.styles.get(style).protection.locked && locked_cell_error(sh, at, &d.unlocked_ranges).is_some() {
-            return Err(EngineError::Other("The cell you're trying to change is on a protected sheet.".into()));
+            return Err(EngineError::Other("This cell is on a protected sheet, so it can't be changed.".into()));
         }
         let picture = CellPicture { data, mime: mime.into(), alt: str_param(p, "alt").unwrap_or("").into() };
         return edit(s, |cx| {
@@ -359,7 +359,7 @@ pub(super) fn shape_set_text(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad("shape.setText", "the shape is not a text box"));
     }
     if shape.kind == ShapeKind::WordArt && text.is_empty() {
-        return Err(bad("shape.setText", "WordArt text must not be empty"));
+        return Err(bad("shape.setText", "Text Art text must not be empty"));
     }
     if shape.kind == ShapeKind::WordArt && text.chars().nth(crate::cmd::wordart::MAX_CHARS).is_some() {
         return Err(bad("shape.setText", format!("`text` is longer than {} characters", crate::cmd::wordart::MAX_CHARS)));

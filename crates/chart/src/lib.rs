@@ -189,7 +189,7 @@ impl Default for SeriesData {
             values: vec![],
             x: None,
             sizes: None,
-            color: [0x15, 0x60, 0x82, 0xFF],
+            color: [0x2A, 0x5C, 0x99, 0xFF],
             kind: ChartKind::ColumnClustered,
             secondary: false,
             smooth: false,

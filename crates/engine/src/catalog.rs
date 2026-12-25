@@ -131,7 +131,7 @@ pub const CATALOG: &[(&str, &str, &str, &str)] = &[
     ("review.newComment", "Insert", "Comments", "Comment"),
     ("insert.textBox", "Insert", "Text", "Text Box"),
     ("pageLayout.headerFooter", "Insert", "Text", "Header & Footer"),
-    ("insert.wordArt", "Insert", "Text", "Decorative Text"),
+    ("insert.wordArt", "Insert", "Text", "Text Art"),
     ("insert.signatureLine", "Insert", "Text", "Signature Line"),
     ("insert.object", "Insert", "Text", "Object"),
     ("insert.equation", "Insert", "Symbols", "Equation"),
@@ -347,7 +347,7 @@ pub fn parity() -> (usize, usize) {
 mod feature_name_tests {
     #[test]
     fn own_feature_labels_keep_command_ids() {
-        for (id, expected) in [("insert.smartArt", "Diagram"), ("insert.wordArt", "Decorative Text")] {
+        for (id, expected) in [("insert.smartArt", "Diagram"), ("insert.wordArt", "Text Art")] {
             let entries: Vec<_> = super::CATALOG.iter().filter(|entry| entry.0 == id).collect();
             assert_eq!(entries.len(), 1, "{id} appears once");
             assert_eq!(entries[0].3, expected);

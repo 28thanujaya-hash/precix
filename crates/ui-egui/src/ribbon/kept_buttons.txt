@@ -6,7 +6,7 @@ Automate|Command Palette
 Automate|Macros
 Automate|New Macro
 Automate|New Script
-Automate|Office Scripts
+Automate|Cloud Scripts
 Automate|Record Macro
 Automate|Run Macro
 Automate|Run Macro options
@@ -137,11 +137,10 @@ Formulas|Trace Dependents
 Formulas|Trace Precedents
 Formulas|Use in Formula
 Formulas|Watch Window
-Help|Community
 Help|Contact Support
-Help|Excel Blog
+Help|Blog
 Help|Feedback
-Help|Get Excel Mobile App
+Help|Get Mobile App
 Help|Help
 Help|Show Training
 Help|What's New
@@ -165,7 +164,7 @@ Home|General
 Home|Insert
 Home|Merge & Center
 Home|Merge & Center options
-Home|Office Clipboard
+Home|Clipboard Pane
 Home|Orientation
 Home|Paste
 Home|Paste options
@@ -175,7 +174,7 @@ Insert|Checkbox
 Insert|Column
 Insert|Column or Bar
 Insert|Comment
-Insert|Decorative Text
+Insert|Text Art
 Insert|Edit Data
 Insert|Equation
 Insert|Equation options

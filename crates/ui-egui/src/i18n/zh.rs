@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "线性趋势",
         "Growth Trend" => "等比趋势",
         "Diagram" => "图示",
-        "Decorative Text" => "装饰文字",
+        "Text Art" => "装饰文字",
         "Paste" => "粘贴",
         "Paste Values" => "粘贴值",
         "Paste Formulas" => "粘贴公式",

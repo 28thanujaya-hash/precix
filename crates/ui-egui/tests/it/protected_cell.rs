@@ -9,7 +9,7 @@ use serde_json::json;
 
 type Harness = egui_kittest::Harness<'static, SheetApp>;
 
-const PROTECTED: &str = "The cell or chart you're trying to change is on a protected sheet.";
+const PROTECTED: &str = "This cell or chart is on a protected sheet, so it can't be changed.";
 
 /// A protected sheet whose C2 is unlocked and holds "keep"; A1 is locked and active.
 fn harness() -> Harness {

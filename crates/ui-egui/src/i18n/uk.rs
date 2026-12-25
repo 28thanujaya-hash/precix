@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Лінійне наближення",
         "Growth Trend" => "Експоненційне наближення",
         "Diagram" => "Схема",
-        "Decorative Text" => "Декоративний текст",
+        "Text Art" => "Декоративний текст",
         "Paste" => "Вставити",
         "Paste Values" => "Вставити значення",
         "Paste Formulas" => "Вставити формули",

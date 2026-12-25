@@ -66,14 +66,14 @@ fn entries(h: &mut Harness) -> Vec<serde_json::Value> {
 fn office_clipboard_button_opens_and_closes_the_pane() {
     let mut h = on_home(session());
     assert_ne!(h.state().grid.pane.as_deref(), Some("officeClipboard"));
-    click_ribbon(&mut h, "Office Clipboard");
+    click_ribbon(&mut h, "Clipboard Pane");
     assert_eq!(h.state().grid.pane.as_deref(), Some("officeClipboard"));
     assert!(h.query_by_label("Clipboard").is_some());
     for label in ["Paste All", "Clear All"] {
         let button = h.get_by_role_and_label(Role::Button, label);
         assert!(button.accesskit_node().is_disabled(), "{label} is grey while the list is empty");
     }
-    click_ribbon(&mut h, "Office Clipboard");
+    click_ribbon(&mut h, "Clipboard Pane");
     assert!(h.state().grid.pane.is_none());
     assert!(h.query_by_label("Paste All").is_none(), "closing the pane removes its contents");
 }
@@ -82,7 +82,7 @@ fn office_clipboard_button_opens_and_closes_the_pane() {
 fn office_clipboard_entry_pastes_values_formulas_and_formats_in_one_undo_step() {
     let mut h = on_home(session());
     h.state_mut().run("edit.copy", json!({"range": "A1:B2"})).unwrap();
-    click_ribbon(&mut h, "Office Clipboard");
+    click_ribbon(&mut h, "Clipboard Pane");
     assert_eq!(entries(&mut h).len(), 1);
 
     h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
@@ -109,7 +109,7 @@ fn office_clipboard_removes_entries_pastes_all_and_clears() {
     h.state_mut().run("range.setValues", json!({"range": "C1", "values": [["Second", "Ten"], ["Bob", 7]]})).unwrap();
     h.state_mut().run("edit.cut", json!({"range": "C1:D2"})).unwrap();
     h.state_mut().run("edit.copy", json!({"range": "C1:D2"})).unwrap();
-    click_ribbon(&mut h, "Office Clipboard");
+    click_ribbon(&mut h, "Clipboard Pane");
     assert_eq!(entries(&mut h).len(), 2);
     assert_eq!(entries(&mut h)[0]["range"], "C1:D2", "newest first");
     assert_eq!(entries(&mut h)[1]["range"], "A1:B2");

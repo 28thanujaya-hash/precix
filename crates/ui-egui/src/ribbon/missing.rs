@@ -46,7 +46,7 @@ fn size_menu(app: &mut SheetApp, ui: &mut Ui, label: &str, key: &str) {
 fn size_group(app: &mut SheetApp, ui: &mut Ui) {
     size_menu(app, ui, "Shape\nHeight", "height");
     size_menu(app, ui, "Shape\nWidth", "width");
-    let button = big_button(ui, Icon::Settings, "Size and\nProperties", "Size and Properties", true);
+    let button = big_button(ui, Icon::Expand, "Size and\nProperties", "Size and Properties", true);
     egui::Popup::menu(&button).show(|ui| {
         for (name, w, h) in [("Small", 120, 80), ("Medium", 240, 160), ("Large", 480, 320)] {
             if ui.button(app.ui.language.tr(name)).clicked() {
@@ -84,12 +84,12 @@ pub(super) fn object_params(app: &SheetApp) -> Value {
 
 pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
-    if big_button(ui, Icon::Note, "Office\nClipboard", "Office Clipboard", false).clicked() {
+    if big_button(ui, Icon::Note, "Clipboard\nPane", "Clipboard Pane", false).clicked() {
         app.grid.pane = if app.grid.pane.as_deref() == Some("officeClipboard") { None } else { Some("officeClipboard".into()) };
     }
-    dialog(app, ui, Icon::Settings, "Format Cell\nAlignment", "formatCells", json!({"tab": "Alignment"}));
-    dialog(app, ui, Icon::Settings, "Format Cell\nFont", "formatCells", json!({"tab": "Font"}));
-    dialog(app, ui, Icon::Settings, "Format Cell\nNumber", "formatCells", json!({"tab": "Number"}));
+    dialog(app, ui, Icon::AlignCenter, "Format Cell\nAlignment", "formatCells", json!({"tab": "Alignment"}));
+    dialog(app, ui, Icon::FontColor, "Format Cell\nFont", "formatCells", json!({"tab": "Font"}));
+    dialog(app, ui, Icon::Percent, "Format Cell\nNumber", "formatCells", json!({"tab": "Number"}));
     menu(
         app,
         ui,
@@ -183,12 +183,12 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
     for (label, kind) in [("Line", "line"), ("Column", "column"), ("Win/Loss", "winLoss")] {
         dialog(app, ui, Icon::Sparkline, label, "sparkline", json!({"type": kind}));
     }
-    dialog(app, ui, Icon::Sparkline, "Edit\nData", "sparkline", json!({}));
+    dialog(app, ui, Icon::Table, "Edit\nData", "sparkline", json!({}));
     ui.add_enabled_ui(here, |ui| {
         menu(
             app,
             ui,
-            Icon::Sparkline,
+            Icon::ChartScatter,
             "Markers",
             &[
                 ("Show Markers", "insert.sparkline", json!({"update": true, "markers": true})),
@@ -210,7 +210,7 @@ pub(super) fn insert(app: &mut SheetApp, ui: &mut Ui) {
     });
     sparkline_points(app, ui, here);
     ui.add_enabled_ui(here, |ui| {
-        let button = big_button(ui, Icon::Sparkline, "Sparkline\nOptions", "Select a cell that has a sparkline first", true);
+        let button = big_button(ui, Icon::Settings, "Sparkline\nOptions", "Select a cell that has a sparkline first", true);
         egui::Popup::menu(&button).show(|ui| {
             menu_items(
                 app,
@@ -327,7 +327,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     let side_by_side = app.has_side_by_side();
     let on = side_by_side && app.synchronous_scroll_on();
     let sync =
-        ui.add_enabled_ui(side_by_side, |ui| big_toggle_button(ui, Icon::Sheet, "Synchronous\nScrolling", "Scroll both windows together", on)).inner;
+        ui.add_enabled_ui(side_by_side, |ui| big_toggle_button(ui, Icon::Link, "Synchronous\nScrolling", "Scroll both windows together", on)).inner;
     let sync = if side_by_side { sync } else { sync.on_disabled_hover_text(app.ui.language.tr("Arrange two windows side by side first")) };
     if sync.clicked() {
         act(app, "view.synchronousScrolling", json!({"on": !on}));
@@ -378,10 +378,9 @@ pub(super) fn help(app: &mut SheetApp, ui: &mut Ui) {
     dialog(app, ui, Icon::Search, "Help", "commandSearch", json!({}));
     // Questions, problems and wishes go to the project's issue list, and each release says what is new.
     for (icon, label, url) in [
-        (Icon::Comment, "Community", "https://discord.gg/artcraft"),
-        (Icon::Comment, "Contact\nSupport", "https://github.com/storytold/gridcraft/issues"),
-        (Icon::Note, "Feedback", "https://github.com/storytold/gridcraft/issues"),
-        (Icon::Note, "What's\nNew", "https://github.com/storytold/gridcraft/releases"),
+        (Icon::Support, "Contact\nSupport", "https://github.com/28thanujaya-hash/precix/issues"),
+        (Icon::Feedback, "Feedback", "https://github.com/28thanujaya-hash/precix/issues"),
+        (Icon::WhatsNew, "What's\nNew", "https://github.com/28thanujaya-hash/precix/releases"),
     ] {
         if big_button(ui, icon, label, url, false).clicked()
             && let Some(open) = &app.services.open_url
@@ -588,7 +587,7 @@ fn chart_look_buttons(app: &mut SheetApp, ui: &mut Ui) {
             });
         }
 
-        if big_button(ui, Icon::Settings, "Format Text\nEffects", "Format Chart pane", false).clicked() {
+        if big_button(ui, Icon::WordArt, "Format Text\nEffects", "Format Chart pane", false).clicked() {
             app.grid.pane = Some("formatChart".into());
         }
     });
@@ -649,7 +648,7 @@ fn shape_effects_buttons(app: &mut SheetApp, ui: &mut Ui) {
         }
     });
     ui.add_enabled_ui(kind.is_some_and(can_hold_text), |ui| {
-        if big_button(ui, Icon::Settings, "Format Text\nEffects", "Format Shape pane", false).clicked() {
+        if big_button(ui, Icon::WordArt, "Format Text\nEffects", "Format Shape pane", false).clicked() {
             app.grid.format_shape_text = true;
             app.grid.pane = Some("formatShape".into());
         }
@@ -673,9 +672,9 @@ pub(super) fn pivot_analyze(app: &mut SheetApp, ui: &mut Ui) {
         ],
     );
     dialog(app, ui, Icon::Function, "Calculated\nField...", "pivotCalculatedField", json!({}));
-    dialog(app, ui, Icon::Function, "Fields, Items,\n& Sets", "pivotCalculatedField", json!({}));
+    dialog(app, ui, Icon::SheetList, "Fields, Items,\n& Sets", "pivotCalculatedField", json!({}));
     dialog(app, ui, Icon::Sheet, "Move\nPivotTable", "pivotMove", json!({}));
-    dialog(app, ui, Icon::Settings, "PivotTable\nName", "pivotName", json!({}));
+    dialog(app, ui, Icon::Name, "PivotTable\nName", "pivotName", json!({}));
     dialog(app, ui, Icon::Settings, "PivotField\nName", "pivotValueField", json!({}));
 }
 
@@ -775,7 +774,7 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
                 ]),
             );
         });
-        let corrections = big_button(ui, Icon::Picture, "Corrections", "Brightness and contrast", true);
+        let corrections = big_button(ui, Icon::Appearance, "Corrections", "Brightness and contrast", true);
         egui::Popup::menu(&corrections).show(|ui| {
             menu_items(
                 app,
@@ -789,7 +788,7 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
                 ]),
             );
         });
-        let transparency = big_button(ui, Icon::Picture, "Transparency", "See through the picture", true);
+        let transparency = big_button(ui, Icon::Gridlines, "Transparency", "See through the picture", true);
         egui::Popup::menu(&transparency).show(|ui| {
             let values: Vec<(&str, String)> = [0u8, 15, 30, 50, 65, 80, 95].into_iter().map(|p| ("", format!("{p}%"))).collect();
             let options: Vec<Value> = [0u8, 15, 30, 50, 65, 80, 95].into_iter().map(|p| json!({"id": picture, "transparency": p})).collect();
@@ -797,7 +796,7 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
                 values.iter().zip(options).map(|((_, label), value)| (label.as_str(), "picture.format", value)).collect();
             menu_items(app, ui, &items);
         });
-        let artistic = big_button(ui, Icon::Picture, "Artistic\nEffects", "Black and white photo", true);
+        let artistic = big_button(ui, Icon::Brush, "Artistic\nEffects", "Black and white photo", true);
         egui::Popup::menu(&artistic).show(|ui| {
             menu_items(
                 app,
@@ -806,11 +805,11 @@ fn picture_tools(app: &mut SheetApp, ui: &mut Ui) {
             );
         });
         dialog(app, ui, Icon::Picture, "Change\nPicture", "insertPicture", json!({"replace": picture}));
-        if big_button(ui, Icon::Picture, "Reset\nPicture", "Gives the picture its first size again", false).clicked() {
+        if big_button(ui, Icon::Undo, "Reset\nPicture", "Gives the picture its first size again", false).clicked() {
             act(app, "picture.reset", json!({"id": picture}));
         }
-        dialog(app, ui, Icon::Picture, "Compress\nPictures", "compressPictures", json!({"id": picture}));
-        if big_button(ui, Icon::Picture, "Place\nin Cell", "Moves the picture into the cell under its corner", false).clicked() {
+        dialog(app, ui, Icon::Collapse, "Compress\nPictures", "compressPictures", json!({"id": picture}));
+        if big_button(ui, Icon::Sheet, "Place\nin Cell", "Moves the picture into the cell under its corner", false).clicked() {
             act(app, "picture.placeInCell", json!({"id": picture}));
             app.clear_object_selection();
         }
@@ -903,13 +902,13 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Formulas" => &[(Icon::Function, "Insert\nPython"), (Icon::Script, "Editor"), (Icon::Settings, "Initialization"), (Icon::Redo, "Reset")],
         "Data" => &[(Icon::Picture, "From\nPicture"), (Icon::Sheet, "Workbook\nLinks"), (Icon::Note, "Convert to\nLinked Data")],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
-        "View" => &[(Icon::Book, "Switch\nSheet View"), (Icon::Book, "Keep"), (Icon::Minus, "Exit")],
-        "Automate" => &[(Icon::Script, "Office\nScripts")],
-        "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
+        "View" => &[(Icon::Book, "Switch\nSheet View"), (Icon::Save, "Keep"), (Icon::Close, "Exit")],
+        "Automate" => &[(Icon::Script, "Cloud\nScripts")],
+        "Help" => &[(Icon::Book, "Blog"), (Icon::Mobile, "Get\nMobile App"), (Icon::Training, "Show\nTraining")],
         "Format" => &[(Icon::Group, "Group")],
         "Shape Format" => &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Remove\nBackground")],
-        "Slicer" => &[(Icon::Group, "Group"), (Icon::Filter, "Report\nConnections")],
-        "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Filter, "Filter\nConnections")],
+        "Slicer" => &[(Icon::Group, "Group"), (Icon::Link, "Report\nConnections")],
+        "PivotTable Analyze" => &[(Icon::Filter, "Insert\nSlicer..."), (Icon::Link, "Filter\nConnections")],
         _ => &[],
     }
 }
