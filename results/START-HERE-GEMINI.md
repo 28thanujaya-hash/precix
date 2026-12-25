@@ -177,9 +177,30 @@ Codex could not settle these, or its note was lost, or they need a second look. 
 - [x] Normal Text
 - [x] Equation options
 
+## Where to start again (25 December 2026)
+
+- Part 1 (PreseW) is finished. Do not press PreseW again.
+- PrezoP: Home is finished (69 rows). On Insert, 9 buttons are finished: Table, Icons, Diagram, Chart, Shapes, Photo Album, Photo Album options, Link and Text Box. **Start at the 10th Insert button, the one after Text Box**, then the other Insert buttons and all later tabs. Do not press the 78 finished rows again, nor the buttons in "PrezoP buttons to skip" below.
+- PreciX: wait. PreciX is getting new buttons now. Start PreciX only when a new line here says that apps/precix holds the new build.
+
+## PrezoP buttons to skip (added 25 December 2026)
+
+The owner decided that these PrezoP buttons are already settled and must not be pressed again. Do not write rows for them. Every other PrezoP button that has no row yet is yours, on every tab.
+
+- Home: Paste, Cut, New Slide, Section, Increase Font Size, Decrease Font Size, Bold, Italic, Underline, Shadow, Strikethrough, Superscript, Subscript, Text Highlight Color, Font Color, Font Color options, Bullets, Numbering, Increase Indent, Center, Align Right, Text Box, Selection Pane
+- Insert: New Slide, Text Box, Slide Number
+- Draw: Ruler
+- Design: Harbor, Ember, Meadow, Nocturne, DeckCraft 2, DeckCraft 3, DeckCraft 4, Next row
+- Transitions: Morph, Fade, Push, Wipe, Split, Reveal, Cut, Next row, On Mouse Click, After:
+- Animations: Appear, Fly In, Float In, Split, Wipe, Zoom, Pulse, Spin, Grow/Shrink, Fly Out, Lines, Move Earlier, Animation Pane
+- Slide Show and Record: From Beginning (Slide Show), From Current Slide (Slide Show), Use Presenter View (Slide Show), Hide Slide (Slide Show), Rehearse Timings (Slide Show), From Beginning (Record), From Current Slide (Record)
+- Review: Hide Ink
+- View: Outline View, Slide Sorter, Notes Page, Reading View, Ruler, Gridlines, Guides, Notes, Dark Mode, New Window
+- Picture Format: Simple Frame, White, Beveled Matte, White, Metal Frame, Drop Shadow Rectangle, Rounded Diagonal Corner, White, Snip Diagonal Corner, White
+
 ## Part 2. PrezoP
 
-Nobody has checked it. Start at the first tab. Press every button on every tab, also the grey ones. Write in results/prezop.md.
+Home and 9 Insert buttons are done (see above). Carry on from there. Press every button on every tab, also the grey ones. Write in results/prezop.md.
 
 ## Part 3. PreciX
 

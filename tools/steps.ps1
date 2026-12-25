@@ -10,6 +10,7 @@
 #   SetBox 'name' '12'      types a new value in a box and presses Enter
 #   Key 'Enter'  TypeText 'words'  Drag x1 y1 x2 y2   (points in the window)
 #   Run 'command' @{...}     runs a setup command. It says so if the command fails
+#   DragFrom 'name' 40 20   drags the middle of a named thing by 40 right and 20 down
 #   Mark                    start comparing from here (use it after extra setup)
 param([string]$App,[string]$ListFile,[string]$RunName='steps-run',[int]$Port=8205,[string]$Exe)
 $listPath=(Resolve-Path $ListFile).Path; $runName=$RunName; $appName=$App; $thePort=$Port; $theExe=$Exe
@@ -29,9 +30,10 @@ function Seen { $o=@(); foreach($e in Els){ try{ $c=$e.Current; $r=$c.BoundingRe
 function State { [pscustomobject]@{doc=(DocJson);ui=(Raw 'ui.inspect');seen=@(Seen)} }
 # Pictures come from the program itself, never from the screen, so other windows are never in them.
 function Photo($f){ if($appName -ne 'presew'){ $m=Shot $f; if($m){ "   no window picture: $m" } } else {
-  try{ $proc.Refresh(); $h=$proc.MainWindowHandle; $r=[W.Q+R4]::new(); [void][W.Q]::GetWindowRect($h,[ref]$r); $b=[Drawing.Bitmap]::new($r.R-$r.L,$r.B-$r.T); $g=[Drawing.Graphics]::FromImage($b); $dc=$g.GetHdc(); $ok=[W.Q]::PrintWindow($h,$dc,2); $g.ReleaseHdc($dc); if($ok){ $b.Save("$S\roots\$runName\shots\$f.png") }; $g.Dispose(); $b.Dispose() }catch{}
+  try{ $h=Big; $r=[W.Q+R4]::new(); [void][W.Q]::GetWindowRect($h,[ref]$r); $b=[Drawing.Bitmap]::new($r.R-$r.L,$r.B-$r.T); $g=[Drawing.Graphics]::FromImage($b); $dc=$g.GetHdc(); $ok=[W.Q]::PrintWindow($h,$dc,2); $g.ReleaseHdc($dc); if($ok){ $b.Save("$S\roots\$runName\shots\$f.png") }; $g.Dispose(); $b.Dispose() }catch{}
   $null=Send 'ui.render' @{path="$S\roots\$runName\shots\$f-page.png";page=1;scale=1.2} } }
 function Hit($o){ $w=[IntPtr]0; foreach($q in Root){ $z=$q.Current.BoundingRectangle; if($o.x -ge $z.X-1 -and $o.y -ge $z.Y-1 -and $o.x -le $z.Right -and $o.y -le $z.Bottom){ $w=[IntPtr]$q.Current.NativeWindowHandle; if($z.Width -lt 900){break} } }
+ if($w -eq [IntPtr]::Zero){ $p=$null; if($o.e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){ $p.Invoke() } elseif($o.e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern,[ref]$p)){ $p.Toggle() } elseif($o.e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$p)){ $p.Expand() } else { "   cannot reach it: it is past the edge of the window"; $script:fail=1 }; Start-Sleep -Milliseconds 350; return }
  $pt=New-Object W.P+PT; [void][W.P]::ClientToScreen($w,[ref]$pt); $k=[W.P]::GetDpiForWindow($w)/96.0
  $r=Send 'ui.click' @{x=[math]::Round(($o.x+$o.w/2-$pt.X)/$k,1);y=[math]::Round(($o.y+$o.h/2-$pt.Y)/$k,1)}; if(-not $r.ok){ "   click failed: $($r.error)" }; Start-Sleep -Milliseconds 350 }
 function Opened { $k=@{}; foreach($o in $script:prev){$k[$o.key]=1}; @($script:now|?{-not $k.ContainsKey($_.key) -and $_.type -notin 'Group','Pane','Window','Text','Menu','List','Custom'}) }
@@ -50,6 +52,7 @@ function SetBox($name,$v){ $script:now=@(Seen); $o=@($script:now|?{$_.name -like
  if(-not $o){ "   NOT FOUND: no box called $name"; $script:fail=1; return }; if(-not $o.on){ "   GREY: $name"; $script:fail=1; return }
  Hit $o; Key 'a' @('ctrl'); TypeText $v; Key 'Enter'; Settle; "   typed $v in $($o.name) [$($o.type)]" }
 function Drag($x1,$y1,$x2,$y2){ $r=Send 'ui.drag' @{from=@{x=$x1;y=$y1};to=@{x=$x2;y=$y2}}; if(-not $r.ok){"   drag failed: $($r.error)"}; Start-Sleep -Milliseconds 300 }
+function DragFrom($name,$dx,$dy){ $script:now=@(Seen); $o=@($script:now|?{$_.name -eq $name})[0]; if(-not $o){ "   NOT FOUND: $name"; $script:fail=1; return }; $w=[IntPtr](Big); $pt=New-Object W.P+PT; [void][W.P]::ClientToScreen($w,[ref]$pt); $k=[W.P]::GetDpiForWindow($w)/96.0; $x=($o.x+$o.w/2-$pt.X)/$k; $y=($o.y+$o.h/2-$pt.Y)/$k; Drag $x $y ($x+$dx) ($y+$dy); Settle; "   dragged $name from $([int]$x),$([int]$y)" }
 function Run($c,$p=@{}){ $r=Cmd $c $p; if(-not $r.ok){ "   SETUP FAILED $c : $($r.error)"; $script:fail=1 }; $script:last=$r.result }
 function Mark { $script:base=State; $script:now=$script:base.seen; $script:prev=$script:now }
 function Case($title,$setup,$tab,[scriptblock]$steps){ $script:k++; $script:fail=0; $f='{0:d2}-{1}' -f $script:k,($title -replace '[^A-Za-z0-9]',''); "== $f | $setup / $tab / $title"; Setup $setup
@@ -65,6 +68,6 @@ function Case($title,$setup,$tab,[scriptblock]$steps){ $script:k++; $script:fail
 $script:long='The studio opened in spring and it has grown every month since then. Many visitors come to see the potters at work, and they often stay for a class in the afternoon. The team plans a second room next year so that more people can take part in the weekend classes.'
 . "$PSScriptRoot\setups-$appName.ps1"
 $exePath=if($theExe){$theExe}else{"$S\apps\$appName\$appName.exe"}
-try { Start-App $runName $exePath $thePort $script:startArgs; Top; $null=Send 'ui.resize' @{width=1500;height=800}; Start-Sleep -Milliseconds 500
+try { Start-App $runName $exePath $thePort $script:startArgs; $null=Send 'ui.resize' @{width=1500;height=800}; Start-Sleep -Milliseconds 500
  . $listPath
- 'finished' } finally { if($proc -and -not $proc.HasExited){ $proc.Kill() } }
+ 'finished' } finally { if($proc){ "program closed by itself: $($proc.HasExited) $(if($proc.HasExited){$proc.ExitCode})" }; if($proc -and -not $proc.HasExited){ $proc.Kill() } }

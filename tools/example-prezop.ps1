@@ -1,7 +1,7 @@
 ﻿param($exe,$name,$port=8192)
 $E=$exe;$NM=$name;$PT=$port
 . "$PSScriptRoot\lib.ps1"
-$k=0; $script:b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\Pre3\codex-check\tools\sample.png'))
+$k=0; $script:b64=[Convert]::ToBase64String([IO.File]::ReadAllBytes('D:\Claude\Pre3\codex-check\tools\sample.png'))
 function St { $i=(Send 'ui.inspect').result; $d=(Send 'document.inspect'); [pscustomobject]@{doc=[string](J $d.result 9999999).GetHashCode();status=J $i.status 200;dlgs=J @($i.dialogs) 200;tool=J $i.tool 150;ui=J $i.ui 5000;show=J $i.showing 200;docs=@($i.documents).Count} }
 function Setup($c){ $r=Cmd 'slide.new' @{layout='blank'}; switch($c){
  'text'{$r=Cmd 'insert.textBox' @{text='Hello world'}} 'table'{$r=Cmd 'insert.table' @{rows=3;cols=3}} 'chart'{$r=Cmd 'insert.chart' @{}}

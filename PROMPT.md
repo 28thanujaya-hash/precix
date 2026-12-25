@@ -19,7 +19,7 @@ The owner is not a programmer. Write the report in short, simple English.
 Before each press, ask: "If a Word, PowerPoint or Excel user pressed this, what should change?" Then set up the right thing, press the real button, pick a real choice if a menu or box opens, and look at the result.
 
 Example: the picture buttons.
-1. Open a new file. Insert `C:\Pre3\codex-check\tools\sample.png`.
+1. Open a new file. Insert `D:\Claude\Pre3\codex-check\tools\sample.png`.
 2. Select the picture, so the Picture Format tab appears.
 3. Press Picture Border. A colour menu should open. Pick red.
 4. Look at the screenshot. Is there a red border around the picture? Then it works.
@@ -44,15 +44,15 @@ Use only these private copies.
 
 | App | File | Version | Git save |
 |---|---|---|---|
-| PreseW | `C:\Pre3\codex-check\apps\presew\presew.exe` | 0.21.0 | 9ad876e3a |
-| PrezoP | `C:\Pre3\codex-check\apps\prezop\prezop.exe` | 0.20.0 | 77c5a8b2 |
-| PreciX | `C:\Pre3\codex-check\apps\precix\precix.exe` | 0.20.1 | 74ecbde2 |
+| PreseW | `D:\Claude\Pre3\codex-check\apps\presew\presew.exe` | 0.21.0 | 9ad876e3a |
+| PrezoP | `D:\Claude\Pre3\codex-check\apps\prezop\prezop.exe` | 0.20.0 | 77c5a8b2 |
+| PreciX | `D:\Claude\Pre3\codex-check\apps\precix\precix.exe` | 0.20.1 | 74ecbde2 |
 
 Order: PreseW first, then PrezoP, then PreciX.
 
 
 
-A newer build may appear later as `C:\Pre3\codex-check\apps\<app>-new\`. After you finish the first round, look for these folders. If there is one, press again every button you marked wrong, using the new copy, and fill in the "After" column.
+A newer build may appear later as `D:\Claude\Pre3\codex-check\apps\<app>-new\`. After you finish the first round, look for these folders. If there is one, press again every button you marked wrong, using the new copy, and fill in the "After" column.
 
 ### Tabs to cover
 
@@ -64,7 +64,7 @@ Read the button names from the running app, tab by tab. Do not trust only this l
 
 ## 3. How to press
 
-Working PowerShell tools are in `C:\Pre3\codex-check\tools`. Use PowerShell 7 (`pwsh -NoProfile -File ...`). Read these first:
+Working PowerShell tools are in `D:\Claude\Pre3\codex-check\tools`. Use PowerShell 7 (`pwsh -NoProfile -File ...`). Read these first:
 
 - `lib.ps1`: `Start-App name exe port args` opens an app with its own private settings folder. `Cmd` runs an app command, for setting up. `Send` asks the app something. `Els` lists all controls on screen with names, positions and grey or not. `Press 'Name'` presses the real button through Windows. `Shot 'file'` saves a picture in `roots\<name>\shots`.
 - `example-presew.ps1`, `example-prezop.ps1`, `example-precix.ps1`: full working examples, with the setup for a text, table, picture, shape, chart, slicer, pivot, header and equation. Copy one and change the list at the bottom.
@@ -83,7 +83,7 @@ Working PowerShell tools are in `C:\Pre3\codex-check\tools`. Use PowerShell 7 (`
 - Do not change the `press-*.ps1` files. Make a copy in `roots` if you need something different.
 - `sheet.ps1 <shots folder> <out.png> <names>`: puts many screenshots on one page, so that you can look at them quickly.
 
-The control commands are described in `C:\Pre3\presew\docs\control-protocol.md`, and the same file in `prezop` and `precix`. `engine.commands` lists every command and what it needs.
+The control commands are described in `D:\Claude\Pre3\presew\docs\control-protocol.md`, and the same file in `prezop` and `precix`. `engine.commands` lists every command and what it needs.
 
 Rules for a fair test:
 1. **Press the real button with `Press`.** Commands through `Cmd` are only for setting up and for checking. A command that works does not prove that the button works.
@@ -92,7 +92,7 @@ Rules for a fair test:
 4. Start each button from a clean state: new file, or undo everything, and close every open menu, box and pane. An open command search box (from Help or Ink Help in PrezoP) hides all the other buttons, and then every later press says NOT FOUND. Close the app and start it again for each tab, and also after any NOT FOUND.
 5. NOT FOUND is not a result. Scroll the ribbon, make the window bigger, look for the name with `Els`, and try again. Only write "missing" after you looked at the screenshot.
 6. If a button does nothing, try once more with a longer wait (1 second). Only then write "nothing happens".
-7. For five buttons in each tab that change the file, also save the file in `C:\Pre3\codex-check\roots`, close it, open it again and see if the change is still there.
+7. For five buttons in each tab that change the file, also save the file in `D:\Claude\Pre3\codex-check\roots`, close it, open it again and see if the change is still there.
 8. Run one app at a time. The laptop has little free memory.
 
 Known script problem: in PrezoP, the first run gave good results for the first 15 buttons and then NOT FOUND for all the rest, because of the open search box in rule 4. Run those again.
@@ -118,7 +118,7 @@ Never guess. If you did not see it work, do not write WORKS. Do not count a butt
 
 ## 5. Where to save (very important)
 
-You may be stopped at any time, so keep your own records. Save everything in `C:\Pre3\codex-check\results`:
+You may be stopped at any time, so keep your own records. Save everything in `D:\Claude\Pre3\codex-check\results`:
 
 - `presew.md`, `prezop.md`, `precix.md`: one table for each tab, with these columns: Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build).
 - `PROGRESS.md`: the app, tab and button you are on now, what is finished and what is next. **Update it and the table after every 5 buttons at most.** Never keep results only in your memory.
@@ -130,7 +130,7 @@ A small helper on this laptop sends the `.md` files in `results` to GitHub every
 
 ## 6. What you must not do
 
-- Do not change anything outside `C:\Pre3\codex-check`. The folders `C:\Pre3\presew`, `prezop` and `precix` are for reading only. Do not read notes or test results in them.
+- Do not change anything outside `D:\Claude\Pre3\codex-check`. The folders `D:\Claude\Pre3\presew`, `prezop` and `precix` are for reading only. Do not read notes or test results in them.
 - Do not fix code, build, install, use Git, or download anything.
 - Do not close, press or type in the owner's own open windows. PreseW, PrezoP and PreciX windows that were open before you started belong to the owner. Only stop an app that your own script started, by its process number.
 - Do not open the owner's files. Use only new files and the sample files.
