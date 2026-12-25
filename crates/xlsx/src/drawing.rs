@@ -147,14 +147,13 @@ fn read_image_format(obj: &El) -> ImageFormat {
     if let Some(sp) = obj.child("spPr") {
         format.rounded_corners = sp.child("prstGeom").and_then(|g| g.attr("prst")) == Some("roundRect");
         format.shadow = sp.path(&["effectLst", "outerShdw"]).is_some();
-        if let Some(ln) = sp.child("ln") {
-            if ln.child("noFill").is_none()
-                && let Some(color) = ln.child("solidFill").and_then(dml_color)
-            {
-                format.border_color = Some(color);
-                if let Some(w) = ln.attr_i64("w").map(craft_drawingml::emu_to_pt).filter(|w| w.is_finite() && *w >= 0.0) {
-                    format.border_width_pt = w.clamp(0.0, 1584.0) as f32;
-                }
+        if let Some(ln) = sp.child("ln")
+            && ln.child("noFill").is_none()
+            && let Some(color) = ln.child("solidFill").and_then(dml_color)
+        {
+            format.border_color = Some(color);
+            if let Some(w) = ln.attr_i64("w").map(craft_drawingml::emu_to_pt).filter(|w| w.is_finite() && *w >= 0.0) {
+                format.border_width_pt = w.clamp(0.0, 1584.0) as f32;
             }
         }
     }

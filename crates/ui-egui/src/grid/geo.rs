@@ -297,13 +297,6 @@ impl Geo {
         g.split = None;
         Some(g)
     }
-    fn active_pane_geo(&self) -> Option<Geo> {
-        if self.split.is_none() {
-            return None;
-        }
-        let (v, h) = self.split_active;
-        self.pane_geo(v, h).or_else(|| self.pane_geo(0, 0))
-    }
     fn split_pane_showing(&self, sh: &Sheet, c: CellRef) -> Option<(usize, usize)> {
         self.split.as_ref()?;
         let shows = |v: usize, h: usize| -> bool {
@@ -503,9 +496,9 @@ impl Geo {
             let mut out = Vec::new();
             for (v, h, rect) in self.split_panes() {
                 let Some(pg) = self.pane_geo(v, h) else { continue };
-                let r0 = pg.ri.at(pg.scroll.y as f64).max(0);
+                let r0 = pg.ri.at(pg.scroll.y as f64);
                 let r1 = pg.ri.at(pg.scroll.y as f64 + (pg.cells.height() / pg.z.max(0.1)) as f64).min(MAX_ROWS - 1);
-                let c0 = pg.ci.at(pg.scroll.x as f64).max(0);
+                let c0 = pg.ci.at(pg.scroll.x as f64);
                 let c1 = pg.ci.at(pg.scroll.x as f64 + (pg.cells.width() / pg.z.max(0.1)) as f64).min(MAX_COLS - 1);
                 if r.start.row <= r1 && r.end.row >= r0 && r.start.col <= c1 && r.end.col >= c0 {
                     out.push(rect);

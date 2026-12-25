@@ -508,8 +508,7 @@ pub(crate) fn paint_objects(app: &SheetApp, p: &Painter, geo: &Geo, wb: &Arc<Wor
             if radius > 0.5 {
                 // The same rounded outline as the border, with the picture mapped onto it.
                 let pts = rounded_rect_points(r, radius);
-                let mut mesh = egui::Mesh::default();
-                mesh.texture_id = tex.id();
+                let mut mesh = egui::Mesh::with_texture(tex.id());
                 for q in &pts {
                     mesh.vertices.push(egui::epaint::Vertex {
                         pos: *q,

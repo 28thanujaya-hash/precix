@@ -195,7 +195,7 @@ pub(super) fn from_csv(s: &mut Session, p: &Json) -> Result<Json> {
 
 enum Imported {
     Records(Vec<Vec<Json>>),
-    Csv { wb: Workbook, src: RangeRef },
+    Csv { wb: Box<Workbook>, src: RangeRef },
 }
 
 /// Reads an imported source file, saying plainly when it is gone.
@@ -247,7 +247,7 @@ fn parse_import(s: &Session, p: &Json, bytes: &[u8], pasted_at: bool) -> Result<
     if src.count() > MAX_IMPORT_CELLS {
         return Err(too_many_cells());
     }
-    Ok(Imported::Csv { wb, src })
+    Ok(Imported::Csv { wb: Box::new(wb), src })
 }
 
 /// The `delimiter` parameter as the byte the CSV reader splits at: one character other than a

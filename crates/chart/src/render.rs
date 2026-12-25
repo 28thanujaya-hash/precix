@@ -118,12 +118,9 @@ impl Ctx<'_> {
         if lo == 0 { String::new() } else { format!("{}…", s.get(..starts.get(lo).copied().unwrap_or(s.len())).unwrap_or("")) }
     }
     fn text(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, align: (HAlign, VAlign)) {
-        self.draw_text(x, y, s, size, color, align, 0.0);
+        self.text_rotated((x, y), s, size, color, align, 0.0);
     }
-    fn text_rotated(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, align: (HAlign, VAlign), rotation: f32) {
-        self.draw_text(x, y, s, size, color, align, rotation);
-    }
-    fn draw_text(&mut self, x: f32, y: f32, s: &str, size: f32, color: Rgba, (align, valign): (HAlign, VAlign), rotation: f32) {
+    fn text_rotated(&mut self, (x, y): (f32, f32), s: &str, size: f32, color: Rgba, (align, valign): (HAlign, VAlign), rotation: f32) {
         if s.is_empty() {
             return;
         }

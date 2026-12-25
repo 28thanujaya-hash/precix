@@ -582,12 +582,15 @@ struct PanesInput<'a> {
     tokens: &'a Tokens,
 }
 
+/// A pane to paint: its geometry, rows, columns, clip rectangle and selection outline.
+type PaintedPane = (Geo, (u32, u32), (u32, u32), Rect, Rect);
+
 fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit) -> Vec<PaneQuad> {
     let PanesInput { app, painter, geo, workbook: wb, sheet_index: si, sheet: sh, selection: sel, outline, tokens: t } = input;
     let doc = app.session.active().map_or(0, |d| d.uid);
     let background = sh.background.as_deref().map(Vec::as_slice).filter(|data| !data.is_empty());
     // Quadrants: each with its own geometry, rows, columns, clip rectangle and selection outline.
-    let mut quads: Vec<(Geo, (u32, u32), (u32, u32), Rect, Rect)> = Vec::new();
+    let mut quads: Vec<PaintedPane> = Vec::new();
     if geo.split.is_some() {
         for (v, h, clip) in geo.split_panes() {
             let Some(pg) = geo.pane_geo(v, h) else { continue };
@@ -633,7 +636,7 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
         let p = painter.with_clip_rect(*clip);
         let active_row = (app.ui.highlight_active_row || app.ui.focus_cell).then_some(sel.active.row);
         if let Some(data) = background {
-            paint_sheet_background(&p, qgeo, sh, si, doc, data, *rows, *cols);
+            paint_sheet_background(&p, qgeo, sh, (doc, si), data, (rows.0, cols.0));
         }
         paint_quadrant(QuadrantPaint {
             painter: &p,
@@ -679,7 +682,7 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache, label_hit: &mut LabelHit
 
 /// Repeats a sheet's background picture behind the cells of one pane, drawing only the tiles
 /// that touch the pane's clip rectangle.
-fn paint_sheet_background(p: &Painter, geo: &Geo, sh: &Sheet, si: usize, doc: u64, data: &[u8], rows: (u32, u32), cols: (u32, u32)) {
+fn paint_sheet_background(p: &Painter, geo: &Geo, sh: &Sheet, (doc, si): (u64, usize), data: &[u8], (row, col): (u32, u32)) {
     let Some((iw, ih)) = gridcraft_engine::io::image_size(data) else { return };
     if iw == 0 || ih == 0 {
         return;
@@ -689,8 +692,8 @@ fn paint_sheet_background(p: &Painter, geo: &Geo, sh: &Sheet, si: usize, doc: u6
     if !(tw.is_finite() && th.is_finite() && tw > 0.0 && th > 0.0) {
         return;
     }
-    let ox = geo.x(sh, cols.0) - sh.col_left(cols.0) as f32 * geo.z;
-    let oy = geo.y(sh, rows.0) - sh.row_top(rows.0) as f32 * geo.z;
+    let ox = geo.x(sh, col) - sh.col_left(col) as f32 * geo.z;
+    let oy = geo.y(sh, row) - sh.row_top(row) as f32 * geo.z;
     let clip = p.clip_rect();
     // A tiny picture would make hundreds of thousands of tiles on a large window; draw it in
     // larger steps instead of stalling the frame.

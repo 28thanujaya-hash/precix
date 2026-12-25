@@ -456,12 +456,12 @@ fn is_optimizable(rect: Option<RangeRef>, c: CellRef, cell: &gridcraft_model::Ce
 }
 
 fn optimizable_count(sh: &Sheet, rect: Option<RangeRef>) -> usize {
-    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, *cell)).count()
+    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, cell)).count()
 }
 
 fn optimizable_cells(sh: &Sheet) -> Vec<CellRef> {
     let rect = content_rect(sh);
-    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, *cell)).map(|(c, _)| c).collect()
+    sh.cells.iter().filter(|(c, cell)| is_optimizable(rect, *c, cell)).map(|(c, _)| c).collect()
 }
 
 fn check_performance(s: &mut Session, _: &Json) -> Result<Json> {

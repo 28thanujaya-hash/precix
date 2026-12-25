@@ -1060,7 +1060,7 @@ impl ImageFormat {
         let contrast = f32::from(self.contrast.clamp(-100, 100)) / 100.0;
         let alpha = f32::from(100u8.saturating_sub(self.transparency.min(100))) / 100.0;
         let contrast_factor = (1.0 + contrast).max(0.0);
-        for px in rgba.chunks_exact_mut(4) {
+        for px in rgba.as_chunks_mut::<4>().0 {
             let mut c = [f32::from(px[0]), f32::from(px[1]), f32::from(px[2])];
             if self.grayscale {
                 let y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

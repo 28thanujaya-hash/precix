@@ -53,7 +53,7 @@ pub(super) fn axis_titles(ctx: &mut Ctx, chart: &Chart, mut area: Bx) -> Bx {
     if let Some(t) = chart.y_title.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         let t = ctx.fit(t, AXIS_TITLE_SIZE, area.h);
         if !t.is_empty() {
-            ctx.text_rotated(area.x, area.cy(), &t, AXIS_TITLE_SIZE, TEXT, (HAlign::Center, VAlign::Top), -PI / 2.0);
+            ctx.text_rotated((area.x, area.cy()), &t, AXIS_TITLE_SIZE, TEXT, (HAlign::Center, VAlign::Top), -PI / 2.0);
         }
         area.x += lh;
         area.w -= lh;

@@ -541,8 +541,8 @@ fn chart_look_buttons(app: &mut SheetApp, ui: &mut Ui) {
             });
         }
 
-        chart_color_button(app, ui, id, Icon::Fill, "Text\nFill", "Colour of the chart text", "textColor", "Automatic");
-        chart_color_button(app, ui, id, Icon::Pen, "Text\nOutline", "Line around the chart text", "textOutline", "No Outline");
+        chart_color_button(app, ui, id, (Icon::Fill, "Text\nFill", "Colour of the chart text"), "textColor", "Automatic");
+        chart_color_button(app, ui, id, (Icon::Pen, "Text\nOutline", "Line around the chart text"), "textOutline", "No Outline");
 
         let text_effects = big_button(ui, Icon::Settings, "Text\nEffects", "Shadow behind the chart text", true);
         if let Some(id) = id {
@@ -594,7 +594,7 @@ fn chart_look_buttons(app: &mut SheetApp, ui: &mut Ui) {
     });
 }
 
-fn chart_color_button(app: &mut SheetApp, ui: &mut Ui, id: Option<u32>, icon: Icon, label: &str, tip: &str, key: &str, none_label: &str) {
+fn chart_color_button(app: &mut SheetApp, ui: &mut Ui, id: Option<u32>, (icon, label, tip): (Icon, &str, &str), key: &str, none_label: &str) {
     let button = big_button(ui, icon, label, tip, true);
     if let Some(id) = id {
         egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {

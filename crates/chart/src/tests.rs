@@ -1893,11 +1893,11 @@ fn chart_look_theme_colours_follow_the_workbook_theme() {
     let prims = render(&c, &d, 640.0, 400.0, &ApproxMeasure);
     let title = prims
         .iter()
-        .filter_map(|p| match p {
+        .rev()
+        .find_map(|p| match p {
             Prim::Text { text, color, .. } if text == "Quarterly Sales" => Some(*color),
             _ => None,
         })
-        .last()
         .expect("title text");
     assert_eq!(title, [0x12, 0x34, 0x56, 0xFF]);
     assert!(prims.iter().any(|p| matches!(p, Prim::Text { color, .. } if *color == [0xAB, 0xCD, 0xEF, 0xFF])), "theme outline colour is not used");
