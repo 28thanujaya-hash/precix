@@ -6,7 +6,7 @@ ArtCraft apps use descriptive names for their own features. Product names used t
 
 ## Naming map
 
-SmartArt → Diagram; WordArt → Decorative Text. These are catalog labels for pending features, not a claim that the features are implemented.
+SmartArt → Diagram; WordArt → Text Art. These are catalog labels for pending features, not a claim that the features are implemented.
 
 ## Compatibility boundary
 

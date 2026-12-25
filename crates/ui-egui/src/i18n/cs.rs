@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Lineární trend",
         "Growth Trend" => "Exponenciální trend",
         "Diagram" => "Diagram",
-        "Decorative Text" => "Ozdobný text",
+        "Text Art" => "Ozdobný text",
         "Paste" => "Vložit",
         "Paste Values" => "Vložit hodnoty",
         "Paste Formulas" => "Vložit vzorce",

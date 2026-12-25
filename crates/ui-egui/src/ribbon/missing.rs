@@ -84,7 +84,7 @@ pub(super) fn object_params(app: &SheetApp) -> Value {
 
 pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
-    if big_button(ui, Icon::Note, "Office\nClipboard", "Office Clipboard", false).clicked() {
+    if big_button(ui, Icon::Note, "Clipboard\nPane", "Clipboard Pane", false).clicked() {
         app.grid.pane = if app.grid.pane.as_deref() == Some("officeClipboard") { None } else { Some("officeClipboard".into()) };
     }
     dialog(app, ui, Icon::Settings, "Format Cell\nAlignment", "formatCells", json!({"tab": "Alignment"}));
@@ -904,7 +904,7 @@ fn unbuilt(tab: &str) -> &'static [(Icon, &'static str)] {
         "Data" => &[(Icon::Picture, "From\nPicture"), (Icon::Sheet, "Workbook\nLinks"), (Icon::Note, "Convert to\nLinked Data")],
         "Review" => &[(Icon::Book, "Thesaurus..."), (Icon::Lock, "Unshare\nWorkbook")],
         "View" => &[(Icon::Book, "Switch\nSheet View"), (Icon::Book, "Keep"), (Icon::Minus, "Exit")],
-        "Automate" => &[(Icon::Script, "Office\nScripts")],
+        "Automate" => &[(Icon::Script, "Cloud\nScripts")],
         "Help" => &[(Icon::Book, "Excel\nBlog"), (Icon::Sheet, "Get Excel\nMobile App"), (Icon::Book, "Show\nTraining")],
         "Format" => &[(Icon::Group, "Group")],
         "Shape Format" => &[(Icon::Group, "Group"), (Icon::Pen, "Edit\nPoints"), (Icon::Picture, "Remove\nBackground")],

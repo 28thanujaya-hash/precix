@@ -104,7 +104,7 @@ fn move_values_field(cmd: &str, pt: &mut PivotTable, from: &str, to: &str, posit
         return Err(bad(cmd, format!("`{VALUES_FIELD}` isn't in the {from} area")));
     }
     if !matches!(to, "rows" | "columns") {
-        return Err(other("The field you are moving cannot be placed in that PivotTable area."));
+        return Err(other("This field can't go in that part of the PivotTable."));
     }
     pt.values_on_rows = to == "rows";
     pt.values_position = position.filter(|p| pt.values_on_rows && *p < pt.rows.len());

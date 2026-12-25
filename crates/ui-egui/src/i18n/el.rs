@@ -8,7 +8,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Γραμμική τάση",
         "Growth Trend" => "Εκθετική τάση",
         "Diagram" => "Διάγραμμα",
-        "Decorative Text" => "Διακοσμητικό κείμενο",
+        "Text Art" => "Διακοσμητικό κείμενο",
         "Paste" => "Επικόλληση",
         "Paste Values" => "Επικόλληση τιμών",
         "Paste Formulas" => "Επικόλληση τύπων",

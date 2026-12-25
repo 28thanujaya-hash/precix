@@ -44,7 +44,7 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
         sh.tables.iter().any(|t| t.range.end.row >= r.start.row && t.range.start.col <= r.end.col && t.range.end.col >= r.start.col)
     };
     if !header && d.wb.sheet(sheet).is_some_and(moves_a_table) {
-        return Err(EngineError::Other("This operation isn't allowed: it would shift cells in a table on your worksheet.".into()));
+        return Err(EngineError::Other("This would move part of a table on the sheet, so it can't be done.".into()));
     }
     let style = str_param(p, "style").unwrap_or("TableStyleMedium2").to_string();
     let id = d.wb.next_object_id();
@@ -57,7 +57,7 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
             // The header row pushes the data down one row: never off the end of the sheet.
             let last = RangeRef::new(CellRef::new(MAX_ROWS - 1, r.start.col), CellRef::new(MAX_ROWS - 1, r.end.col));
             if sh.cells.iter_range(last).any(|(_, x)| x.has_content()) {
-                return Err(EngineError::Other("To prevent possible loss of data, cells can't be pushed off the end of the worksheet.".into()));
+                return Err(EngineError::Other("There isn't enough room: cells with data would be pushed off the end of the sheet.".into()));
             }
             sh.cells.shift_rows_in_cols(r.start.col, r.end.col, r.start.row, 1);
             // Like Insert Cells > Shift down: move merges, conditional formats, notes, links and pictures, and re-point every formula

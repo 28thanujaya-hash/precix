@@ -32,7 +32,7 @@ pub(crate) const PALETTE_CYCLE: usize = 6 * CYCLE_TINTS.len();
 pub fn series_color(theme: &Theme, i: usize) -> Rgba {
     let accent = i % 6;
     let cycle = (i / 6) % CYCLE_TINTS.len();
-    let base = theme.colors.get(4 + accent).copied().unwrap_or(0x156082);
+    let base = theme.colors.get(4 + accent).copied().unwrap_or(0x2A5C99);
     let rgb = [(base >> 16) as u8, (base >> 8) as u8, base as u8];
     let tint = CYCLE_TINTS.get(cycle).copied().unwrap_or(0.0);
     let [r, g, b] = apply_tint(rgb, tint);

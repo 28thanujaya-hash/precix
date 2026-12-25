@@ -25,7 +25,7 @@ pub(super) fn selection_set(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(sh) = d.wb.sheet(sheet) {
         sel.expand_merges(sh);
         if !cell_selectable(&d.wb, sh, sel.active) {
-            return Err(EngineError::Other("The cell you are trying to change is on a protected sheet that does not allow selecting it.".into()));
+            return Err(EngineError::Other("This cell is on a protected sheet that does not allow selecting it.".into()));
         }
     }
     // Only a valid selection switches the visible worksheet or clears a retained chart tab.

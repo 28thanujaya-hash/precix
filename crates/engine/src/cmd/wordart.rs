@@ -84,7 +84,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(
             "insert.wordArt",
-            "WordArt",
+            "Text Art",
             ["Insert", "Text"],
             None,
             "{style?: preset name or 0-based index (Classic, Midnight, Sunrise, Lagoon, Ember, Mint Outline, Ink Stamp, Orchid, Graphite, Lime Pop), text?, at?, width?, height?, fontSize?, bold?, italic?, fill?: hex, outline?: hex|false, outlineWidth?, shadow?: hex|bool}",
@@ -93,10 +93,10 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             "wordArt.set",
-            "Format WordArt",
+            "Format Text Art",
             [],
             None,
-            "{id: WordArt, text box or shape id, style?, text?, fontSize?, bold?, italic?, fill?: hex, outline?: hex|false, outlineWidth?, shadow?: hex|bool}",
+            "{id: Text Art, text box or shape id, style?, text?, fontSize?, bold?, italic?, fill?: hex, outline?: hex|false, outlineWidth?, shadow?: hex|bool}",
             has_doc,
             set_word_art
         ),
@@ -115,7 +115,7 @@ fn style_param(command: &str, p: &Json) -> Result<Option<&'static WordArtStyle>>
             .iter()
             .find(|s| s.name.eq_ignore_ascii_case(name.trim()))
             .map(Some)
-            .ok_or_else(|| bad(command, format!("unknown WordArt style `{name}`"))),
+            .ok_or_else(|| bad(command, format!("unknown Text Art style `{name}`"))),
         Some(_) => Err(bad(command, "`style` must be a preset name or index")),
     }
 }
@@ -213,13 +213,13 @@ fn insert_word_art(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 fn set_word_art(s: &mut Session, p: &Json) -> Result<Json> {
-    let id = u32_param(p, "id").ok_or_else(|| bad("wordArt.set", "`id` must be a WordArt id"))?;
+    let id = u32_param(p, "id").ok_or_else(|| bad("wordArt.set", "`id` must be a Text Art id"))?;
     let style = style_param("wordArt.set", p)?;
     let text = text_param("wordArt.set", p)?;
     let d = s.doc()?;
     let sheet = d.wb.active_sheet();
-    let sh = d.wb.active().ok_or_else(|| bad("wordArt.set", "no such WordArt"))?;
-    let current = sh.shapes.iter().find(|x| x.id == id).ok_or_else(|| bad("wordArt.set", "no such WordArt"))?;
+    let sh = d.wb.active().ok_or_else(|| bad("wordArt.set", "no such Text Art"))?;
+    let current = sh.shapes.iter().find(|x| x.id == id).ok_or_else(|| bad("wordArt.set", "no such Text Art"))?;
     // The text of an ordinary shape or text box takes the same fill, outline and shadow.
     if !matches!(
         current.kind,
@@ -239,7 +239,7 @@ fn set_word_art(s: &mut Session, p: &Json) -> Result<Json> {
         return ok();
     }
     edit(s, |cx| {
-        let shape = cx.sheet_mut(sheet)?.shapes.iter_mut().find(|x| x.id == id).ok_or_else(|| bad("wordArt.set", "no such WordArt"))?;
+        let shape = cx.sheet_mut(sheet)?.shapes.iter_mut().find(|x| x.id == id).ok_or_else(|| bad("wordArt.set", "no such Text Art"))?;
         *shape = updated;
         Ok(Json::Null)
     })

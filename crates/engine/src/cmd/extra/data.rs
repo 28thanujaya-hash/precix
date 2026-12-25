@@ -17,7 +17,7 @@ pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
         let t = sheet.tables.get(ti).ok_or_else(|| bad("table", "gone"))?;
         if r.start.row != t.range.start.row || !r.intersects(&t.range) {
             return Err(EngineError::Other(
-                "The headers must remain in the same row, and the resulting table range must overlap the original table range.".into(),
+                "Keep the table's header row where it is, and pick a range that includes part of the current table.".into(),
             ));
         }
         // Like Excel, the new range can't take in another table, a merged area, a PivotTable or a

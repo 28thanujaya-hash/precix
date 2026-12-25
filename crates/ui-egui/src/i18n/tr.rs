@@ -7,7 +7,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Doğrusal Eğilim",
         "Growth Trend" => "Büyüme Eğilimi",
         "Diagram" => "Diyagram",
-        "Decorative Text" => "Dekoratif Metin",
+        "Text Art" => "Dekoratif Metin",
         "Paste" => "Yapıştır",
         "Paste Values" => "Değerleri Yapıştır",
         "Paste Formulas" => "Formülleri Yapıştır",

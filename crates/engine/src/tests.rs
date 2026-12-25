@@ -3553,7 +3553,7 @@ fn deleting_only_a_table_header_row_is_refused() {
     assert_eq!(before.1, [Value::Number(60.0), Value::Number(3.0), Value::Number(60.0)]);
     for rows in ["1:1", "1:2", "1:4"] {
         let e = s.execute("home.deleteRows", json!({"rows": rows})).unwrap_err();
-        assert!(e.to_string().contains("shift cells in a table"), "{rows}: {e}");
+        assert!(e.to_string().contains("move part of a table"), "{rows}: {e}");
     }
     let d = s.doc().unwrap();
     let t = &d.wb.active().unwrap().tables[0];
@@ -3586,11 +3586,11 @@ fn a_whole_column_table_without_headers_stays_on_the_sheet() {
 }
 
 #[test]
-fn inserting_a_column_next_to_far_right_data_names_gridcraft_in_the_refusal() {
+fn inserting_a_column_next_to_far_right_data_says_so_without_naming_excel() {
     let mut sess = s();
     sess.execute("cell.set", json!({"cell": "XFD1", "input": "2"})).unwrap();
     let e = sess.execute("home.insertColumns", json!({"cols": "A:A"})).unwrap_err();
-    assert!(e.to_string().contains("PreciX cannot shift nonblank cells"), "{e}");
+    assert!(e.to_string().contains("pushed off the end of the sheet"), "{e}");
     assert!(!e.to_string().contains("Excel"), "{e}");
 }
 
@@ -3601,8 +3601,8 @@ fn inserting_cells_refuses_to_push_values_off_the_sheet() {
         sess.execute("cell.set", json!({"cell": "A1", "input": "1"})).unwrap();
         sess.execute("cell.set", json!({"cell": edge, "input": "2"})).unwrap();
         let e = sess.execute("home.insertCells", json!({"range": "A1", "shift": shift})).unwrap_err();
-        assert!(e.to_string().contains("loss of data"), "{e}");
-        assert!(e.to_string().contains("PreciX") && !e.to_string().contains("Excel"), "{e}");
+        assert!(e.to_string().contains("pushed off the end"), "{e}");
+        assert!(!e.to_string().contains("Excel"), "{e}");
         assert_eq!(v(&sess, "A1"), Value::Number(1.0));
         assert_eq!(v(&sess, edge), Value::Number(2.0));
         // A value that still fits moves to the last valid cell.
@@ -3722,7 +3722,7 @@ fn insert_and_delete_cells_never_shift_part_of_a_table() {
         ("home.insertCells", "A9:B9", "right"),
     ] {
         let e = s.execute(cmd, json!({"range": range, "shift": shift})).unwrap_err();
-        assert!(e.to_string().contains("shift cells in a table"), "{cmd} {range} {shift}: {e}");
+        assert!(e.to_string().contains("move part of a table"), "{cmd} {range} {shift}: {e}");
     }
     // Whole table columns: the table loses (or gains) columns with them.
     s.execute("home.deleteCells", json!({"range": "E7:E12", "shift": "left"})).unwrap();
@@ -3735,7 +3735,7 @@ fn insert_and_delete_cells_never_shift_part_of_a_table() {
     let e = s.execute("insert.table", json!({"range": "H1:H2", "name": "T1"})).unwrap_err();
     assert!(e.to_string().contains("not valid"), "a cell reference isn't a table name: {e}");
     let e = s.execute("insert.table", json!({"range": "D5:F6", "header": false})).unwrap_err();
-    assert!(e.to_string().contains("shift cells in a table"), "{e}");
+    assert!(e.to_string().contains("move part of a table"), "{e}");
 }
 
 #[test]

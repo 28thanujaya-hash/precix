@@ -98,7 +98,7 @@ pub(super) fn flash_fill(s: &mut Session, p: &Json) -> Result<Json> {
     })?;
     if n == 0 {
         return Err(EngineError::Other(
-            "We looked at all the data next to your selection and didn't see a pattern for filling in values for you.".into(),
+            "No pattern found in the columns beside your selection. Type one or two more examples, then try again.".into(),
         ));
     }
     Ok(json!({"filled": n}))

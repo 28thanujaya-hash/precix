@@ -6,7 +6,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "선형 추세",
         "Growth Trend" => "지수 추세",
         "Diagram" => "다이어그램",
-        "Decorative Text" => "장식 텍스트",
+        "Text Art" => "장식 텍스트",
         "Paste" => "붙여넣기",
         "Paste Values" => "값 붙여넣기",
         "Paste Formulas" => "수식 붙여넣기",

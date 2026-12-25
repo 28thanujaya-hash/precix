@@ -437,7 +437,7 @@ mod tests {
         }
     }
 
-    /// Every shipped catalog names GridCraft's own Diagram and Decorative Text features, and
+    /// Every shipped catalog names GridCraft's own Diagram and Text Art features, and
     /// Diagram never repeats that catalog's chart word (both sit on the Insert tab).
     #[test]
     fn every_catalog_has_distinct_diagram_and_decorative_text() {
@@ -445,7 +445,7 @@ mod tests {
             let code = language.code();
             let diagram = language.translated("Diagram");
             assert!(diagram.is_some(), "{code}: Diagram");
-            assert!(language.translated("Decorative Text").is_some(), "{code}: Decorative Text");
+            assert!(language.translated("Text Art").is_some(), "{code}: Text Art");
             for chart in ["Chart", "Charts"] {
                 if let Some(chart_text) = language.translated(chart) {
                     assert_ne!(diagram, Some(chart_text), "{code}: Diagram equals {chart}");

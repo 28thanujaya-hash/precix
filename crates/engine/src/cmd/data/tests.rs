@@ -130,7 +130,7 @@ fn subtotal_clamps_bold_endpoint_at_last_column_and_keeps_overflow_refusal() {
     s.execute("cell.set", json!({"cell": "XFD1", "input": "edge"})).unwrap();
     let undo_before = s.doc().unwrap().undo.len();
     let err = s.execute("data.subtotal", json!({"range": "A1:XFD4", "groupBy": "A", "columns": ["A"], "function": "count"})).unwrap_err();
-    assert!(err.to_string().contains("shift nonblank cells off of the worksheet"), "{err}");
+    assert!(err.to_string().contains("pushed off the end of the sheet"), "{err}");
     let get = |s: &mut Session, a: &str| s.execute("cell.get", json!({"cell": a})).unwrap();
     assert_eq!(get(&mut s, "A1")["value"], json!("Group"));
     assert_eq!(get(&mut s, "B1")["value"], json!("Amount"));

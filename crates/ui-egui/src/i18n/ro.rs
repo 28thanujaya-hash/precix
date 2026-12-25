@@ -11,7 +11,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Linear Trend" => "Tendință liniară",
         "Growth Trend" => "Tendință de creștere",
         "Diagram" => "Schemă",
-        "Decorative Text" => "Text decorativ",
+        "Text Art" => "Text decorativ",
         "Paste" => "Lipire",
         "Paste Values" => "Lipire valori",
         "Paste Formulas" => "Lipire formule",

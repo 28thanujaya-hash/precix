@@ -624,7 +624,7 @@ fn displayed_updates(
 pub(crate) const TOUCH_LOG_LIMIT: usize = 1_000_000;
 
 /// Excel's message for an edit of a locked cell on a protected sheet.
-pub(crate) const PROTECTED: &str = "The cell or chart you're trying to change is on a protected sheet.";
+pub(crate) const PROTECTED: &str = "This cell or chart is on a protected sheet, so it can't be changed.";
 
 /// Refuses an edit that changed what a locked cell on a protected sheet holds (its value or
 /// formula), or that unlocked it, whichever command made it. Sheets are matched by name, so

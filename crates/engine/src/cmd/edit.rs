@@ -117,7 +117,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(noundo "edit.clearClipboard", "Cancel Copy", [], Some("Escape"), "{}", has_doc, clear_clipboard),
         cmd!(
             query "officeClipboard.list",
-            "Office Clipboard",
+            "Clipboard Pane",
             [],
             None,
             "{} → {entries: [{index, summary, range, cut}]}",
@@ -126,7 +126,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             "officeClipboard.paste",
-            "Paste from Office Clipboard",
+            "Paste from Clipboard Pane",
             [],
             None,
             "{index, at?, sheet?}: pastes the entry with its values, formulas and formats",
@@ -135,7 +135,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             "officeClipboard.pasteAll",
-            "Paste All from Office Clipboard",
+            "Paste All from Clipboard Pane",
             [],
             None,
             "{at?, sheet?}: pastes every entry one under another, as one undo step",
@@ -144,14 +144,14 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             noundo "officeClipboard.remove",
-            "Remove from Office Clipboard",
+            "Remove from Clipboard Pane",
             [],
             None,
             "{index}",
             has_office_clipboard,
             office_remove
         ),
-        cmd!(noundo "officeClipboard.clear", "Clear Office Clipboard", [], None, "{}", has_office_clipboard, office_clear),
+        cmd!(noundo "officeClipboard.clear", "Clear Clipboard Pane", [], None, "{}", has_office_clipboard, office_clear),
         cmd!("edit.clearAll", "Clear All", ["Home", "Editing", "Clear"], None, "{range?}", has_doc, |s, p| clear(s, p, "all")),
         cmd!("edit.clearFormats", "Clear Formats", ["Home", "Editing", "Clear"], None, "{range?}", has_doc, |s, p| clear(s, p, "formats")),
         cmd!("edit.clearContents", "Clear Contents", ["Home", "Editing", "Clear"], Some("Delete"), "{range?}", has_doc, |s, p| clear(
@@ -208,7 +208,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 fn has_office_clipboard(s: &Session) -> std::result::Result<(), String> {
-    if s.office_clipboard.is_empty() { Err("the Office Clipboard is empty".into()) } else { Ok(()) }
+    if s.office_clipboard.is_empty() { Err("the Clipboard pane is empty".into()) } else { Ok(()) }
 }
 
 fn can_paste_office_clipboard(s: &Session) -> std::result::Result<(), String> {
