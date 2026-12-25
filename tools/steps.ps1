@@ -43,7 +43,13 @@ function Settle { $script:prev=$script:now; $was=''; foreach($z in 1..8){ $scrip
 function Click($name,$nr=0){ $script:now=@(Seen); $m=@($script:now|?{$_.name -eq $name -and $_.type -notin 'Text','Group','Menu','Pane','Window'}); if(-not $m){ $m=@($script:now|?{$_.name -like "$name*" -and $_.type -notin 'Text','Group','Menu','Pane','Window','TitleBar'}) }
  $fresh=@(); if($m.Count -gt 1 -and $script:prev){ $keys=@{}; Opened|%{$keys[$_.key]=1}; $fresh=@($m|?{$keys.ContainsKey($_.key)}) }; if($fresh){$m=$fresh}
  if($m.Count -le $nr){ "   NOT FOUND: $name. Use Names to see the real names"; $script:fail=1; return }; $o=$m[$nr]; if(-not $o.on){ "   GREY: $name"; $script:fail=1; return }
+ $o=Reach $o
  "   click $($o.name) [$($o.type)]$(if($m.Count -gt 1){" ($($m.Count) with this name)"})"; Hit $o; Settle }
+# A button past the right edge of the ribbon is scrolled into view first, as a person would do (added 25 Dec 2026).
+function Reach($o){ $big=@(Root) | sort { $_.Current.BoundingRectangle.Width } -Desc | select -First 1; if(-not $big){return $o}; $edge=$big.Current.BoundingRectangle.Right
+ for($s=0;$s -lt 10 -and ($o.x+$o.w) -gt ($edge-30);$s++){ $sr=@(Seen | ? { $_.name -like 'Scroll ribbon right*' -and $_.on }); if(-not $sr){break}; "   scroll the ribbon right to reach it"; Hit $sr[0]; Start-Sleep -Milliseconds 300
+  $n=@(Seen | ? { $_.name -eq $o.name -and $_.type -eq $o.type } | sort { [math]::Abs($_.y-$o.y) }); if($n){$o=$n[0]} }
+ $o }
 function Names { $i=0; foreach($o in Opened){ "   #$i $($o.name) [$($o.type)$(if(-not $o.on){',grey'})]"; $i++; if($i -gt 80){break} }; if($i -eq 0){'   nothing new opened'} }
 function PickNew($nr){ $l=@(Opened); if($l.Count -le $nr){ "   only $($l.Count) new things"; $script:fail=1; return }; "   pick #$nr $($l[$nr].name) [$($l[$nr].type)]"; Hit $l[$nr]; Settle }
 function Key($k,$mods=@()){ $p=@{key=$k}; foreach($m in $mods){$p[$m]=$true}; $r=Send 'ui.key' $p; if(-not $r.ok){"   key failed: $($r.error)"}; Start-Sleep -Milliseconds 200 }
