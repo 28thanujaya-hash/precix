@@ -261,3 +261,7 @@ The list file has one Case for each button: name, content to start with, tab, st
    - Look for code that can crash, hang, lose work or fail without a message. Write down each place, how to make it happen, and how sure you are.
 
 If the buttons of one stage are finished and the next stage is not open yet, say so in `PROGRESS.md`. Do not write DONE before a person or the checking AI has confirmed the buttons.
+
+## Look check (standing rule, 25 December 2026)
+
+Judge how every tab and everything a press opens **looks**, as well as what it does. Follow **LOOK-RULES.md** in this folder (codex-check). It is the one set of look rules for every checker. Tabs already pressed still get the look check, but their buttons are not pressed again.

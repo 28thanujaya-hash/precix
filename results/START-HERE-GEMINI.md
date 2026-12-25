@@ -209,3 +209,9 @@ Nobody has checked it. Start at the first tab. Press every button on every tab, 
 ## Keep your place
 
 After each tab, write in results/PROGRESS.md under the heading "Gemini": the last tab you finished, the next tab, and the time. If you are stopped, begin there. Do not start again from the beginning. When all three parts are finished, write BUTTONS FINISHED on its own line. Do not start any coding.
+
+## Look check (standing rule, 25 December 2026)
+
+Judge how every tab and everything a press opens **looks**, as well as what it does. Follow **LOOK-RULES.md** in the codex-check folder (one level up from results). It is the one set of look rules for every checker. Tabs already pressed still get the look check, but their buttons are not pressed again.
+
+For PrezoP, do the look check for the tabs you have already pressed too (Home to Help, Shape Format, Picture Format, Table Design), before you go on with new buttons. It is one picture and a few lines per tab.
