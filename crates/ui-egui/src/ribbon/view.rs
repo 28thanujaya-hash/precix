@@ -138,6 +138,8 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     }
     switch_windows(app, ui);
     ui.vertical(|ui| {
+        // In a narrow window the ribbon scrolls; its labels must not wrap letter by letter.
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
         let label_response = ui.label(lang.tr("Display theme"));
         let mode = app.ui.theme_mode();
         let label = match mode {
@@ -166,6 +168,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     sep(ui);
     // Interface size (issue #230): scales the whole window on top of the desktop's scale.
     ui.vertical(|ui| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
         let label = ui.label(egui::RichText::new(lang.tr("Interface size")).font(theme::ui_font(11.5)).color(t.text_dim));
         let current = app.ui.interface_scale;
         let text = |v: u16| if v == 100 { lang.tr("Auto").to_string() } else { format!("{v}%") };
@@ -185,6 +188,7 @@ pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
     // Interface language: settings live in the View tab, like Excel's Options. The label follows
     // the current language so it stays readable; the choices are always shown in their own script.
     ui.vertical(|ui| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
         let label = ui.label(egui::RichText::new(lang.tr("Interface language")).font(theme::ui_font(11.5)).color(t.text_dim));
         egui::ComboBox::from_id_salt("ui_language")
             .width(120.0)

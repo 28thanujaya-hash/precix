@@ -97,6 +97,24 @@ fn the_scroll_arrows_stay_inside_a_narrow_window() {
 }
 
 #[test]
+fn the_last_buttons_of_every_tab_are_reachable_in_half_a_screen() {
+    // Two windows side by side on a small screen: the labels of the View tab's boxes keep to one
+    // line, and the right arrow leads to the end of every tab.
+    let h = app_at(667.0, "View");
+    let label = h.get_all_by_label("Display theme").next().expect("the theme box has a label").rect();
+    assert!(label.width() > label.height(), "the label wrapped: {label:?}");
+    for tab in TABS {
+        let mut h = app_at(667.0, tab);
+        let mut presses = 0;
+        while h.query_by_label("Scroll ribbon right").is_some() {
+            h.get_by_label("Scroll ribbon right").click();
+            h.run_steps(3);
+            presses += 1;
+            assert!(presses < 30, "{tab}: the right arrow never reaches the end");
+        }
+    }
+}
+#[test]
 fn ribbon_size_menu_sets_model_paper_names() {
     let mut h = app_at(1440.0, "Page Layout");
     h.state_mut().run("app.language.set", serde_json::json!({"language": Language::Fr.code()})).unwrap();

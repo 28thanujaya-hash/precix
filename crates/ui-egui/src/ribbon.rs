@@ -138,7 +138,8 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 // egui 0.37 keeps `ScrollArea`'s offset private; `scroll_offset` is the supported
                 // way to move it. An arrow click records the requested offset for the next frame.
                 // Expire it if this tab stops rendering, rather than replaying it much later.
-                if let Some((frame, x)) = ui.ctx().data_mut(|d| d.remove_temp::<(u64, f32)>(RibbonOverflow::scroll_target_id(tab.as_str())))
+                let target = RibbonOverflow::scroll_target_id(ui.ctx().viewport_id(), tab.as_str());
+                if let Some((frame, x)) = ui.ctx().data_mut(|d| d.remove_temp::<(u64, f32)>(target))
                     && ui.ctx().cumulative_frame_nr().saturating_sub(frame) <= 1
                 {
                     area = area.horizontal_scroll_offset(x);
@@ -192,18 +193,20 @@ pub struct RibbonOverflow {
 
 impl RibbonOverflow {
     /// Returns the stable id for the ribbon overflow state.
-    fn id() -> egui::Id {
-        egui::Id::unique("ribbon_overflow")
+    fn id(window: egui::ViewportId) -> egui::Id {
+        egui::Id::unique(("ribbon_overflow", window))
     }
 
-    /// Where an arrow click asks the next frame's `ScrollArea` to scroll to.
-    fn scroll_target_id(tab: &str) -> egui::Id {
-        egui::Id::unique(("ribbon_scroll_target", tab))
+    /// Where an arrow click asks the next frame's `ScrollArea` to scroll to. Each window has its own:
+    /// another window showing the same tab must not take the request.
+    fn scroll_target_id(window: egui::ViewportId, tab: &str) -> egui::Id {
+        egui::Id::unique(("ribbon_scroll_target", window, tab))
     }
 
     /// Last frame's overflow.
     pub fn get(ctx: &egui::Context) -> RibbonOverflow {
-        ctx.data(|d| d.get_temp(Self::id())).unwrap_or_default()
+        let id = Self::id(ctx.viewport_id());
+        ctx.data(|d| d.get_temp(id)).unwrap_or_default()
     }
 
     /// Whether the groups are wider than the card.
@@ -224,7 +227,8 @@ fn scroll_arrows(ui: &mut Ui, t: &Tokens, tab: &str, scroll: egui::scroll_area::
         content_height: scroll.content_size.y,
         visible_height: inner.height(),
     };
-    ui.ctx().data_mut(|d| d.insert_temp(RibbonOverflow::id(), overflow));
+    let window = ui.ctx().viewport_id();
+    ui.ctx().data_mut(|d| d.insert_temp(RibbonOverflow::id(window), overflow));
     if !overflow.overflows() {
         return;
     }
@@ -251,7 +255,7 @@ fn scroll_arrows(ui: &mut Ui, t: &Tokens, tab: &str, scroll: egui::scroll_area::
     }
     if let Some(x) = target {
         let frame = ui.ctx().cumulative_frame_nr();
-        ui.ctx().data_mut(|d| d.insert_temp(RibbonOverflow::scroll_target_id(tab), (frame, x.clamp(0.0, max))));
+        ui.ctx().data_mut(|d| d.insert_temp(RibbonOverflow::scroll_target_id(window, tab), (frame, x.clamp(0.0, max))));
         ui.ctx().request_repaint();
     }
 }
