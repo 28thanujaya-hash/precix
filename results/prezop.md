@@ -87,3 +87,33 @@
 | Photo Album options | Open Photo Album menu/options | Blank slide | Opened same menu (New Photo Album., Edit Photo Album.) and Photo Album dialog. (Gemini) | WORKS | roots/prezop-insert-b1/shots/03-PhotoAlbumoptions-b.png | |
 | Link | Insert hyperlink on selected text | Text box with "The studio" selected | Opened Insert Hyperlink dialog; typed https://example.com and clicked OK, applying link run properties (33 places changed). (Gemini) | WORKS | roots/prezop-insert-b3/shots/04-Link-b.png | |
 | Text Box | Insert a text box on the slide | Blank slide | Inserted TextBox 1 on slide 1 (216 x 28.8). (Gemini) | WORKS | roots/prezop-insert-b3/shots/07-TextBox-b.png | |
+| New Slide options | Open layout gallery and add a new slide | Blank slide | Opened layout gallery; picking Title Slide added Slide 2 of 2 with layout Title Slide (130 places changed). (Gemini) | WORKS | roots/prezop-insert-b4b/shots/01-NewSlideoptions-b.png | |
+| Screenshot | Capture and insert a screenshot | Blank slide, then picture selected | Button is grey in both states (cannot press). (Gemini) | NOT BUILT | roots/prezop-insert-b4b/shots/06-Screenshot-b.png | |
+| Action | Insert an action button or configure action settings | Rectangle shape on slide | Opened Action options menu; picking Action Button: home inserted Action Button 2 (48x48, preset actionButtonHome). (Gemini) | WORKS | roots/prezop-insert-b4b/shots/03-Action-b.png | |
+| Comment | Add a comment on the slide | Text box with "The studio" selected | Opened New Comment dialog; typed "Review this line" and clicked Post, adding comment #1 and opening Comments pane. (Gemini) | WORKS | roots/prezop-insert-b4b/shots/04-Comment-b.png | |
+| Header & Footer | Add footer text, date, or slide number | Blank slide | Opened Header and Footer dialog; checked Footer, typed "Studio Deck" (Enter committed dialog) and added Footer Placeholder with text "Studio Deck". (Gemini) | WORKS | roots/prezop-insert-b4b/shots/05-HeaderFooter-b.png | |
+| Zoom | Insert a zoom link thumbnail to another slide | 3 slides, on slide 1 | Opened Zoom destinations dialog; checked slide 1 and clicked Insert, adding zoom-1.png thumbnail (altText "Slide 1"). (Gemini) | WORKS | roots/prezop-insert-b5/shots/01-Zoom-b.png | |
+| WordArt | Insert decorative WordArt text box | Text box with "The studio" selected | Opened WordArt menu; picking Decorative Text style 1 inserted TextBox 2 ("Your text here", 576x72). (Gemini) | WORKS | roots/prezop-insert-b5/shots/02-WordArt-b.png | |
+| Date & Time | Insert formatted date/time field | Text box with "The studio" selected | Opened Date and Time dialog; picked 12/25/2026 and clicked OK, inserting datetime1 field "12/25/2026". (Gemini) | WORKS | roots/prezop-insert-b5/shots/03-DateTime-b.png | |
+| Equation | Insert a formatted math equation | Blank slide | Opened Equation dialog; typed "a^2+b^2=c^2" (Enter inserted TextBox 1), but "+" was rendered raised as part of the superscript ("a²⁺b²=c²"). (Gemini) | WRONG | roots/prezop-insert-b6/shots/01-Equation-b.png | |
+| Symbol | Insert a special symbol at the caret | Text box with "The studio" selected | Opened Symbol dialog; clicking "$" replaced "The studio" with "$". (Gemini) | WORKS | roots/prezop-insert-b6/shots/02-Symbol-b.png | |
+| 3D Models | Insert a 3D model file | Blank slide | Showed status message: "A 3D model file cannot be placed yet. There is no reader in this app." (Gemini) | MESSAGE ONLY | roots/prezop-insert-b6/shots/05-3DModels-b.png | |
+| Cameo | Insert live camera feed | Blank slide | Showed status message: "A camera picture is not part of this file editor." (Gemini) | MESSAGE ONLY | roots/prezop-insert-b6/shots/06-Cameo-b.png | |
+| Object. | Embed another program's object | Blank slide | Showed status message: "Embedding another program's object needs the operating system, and is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-insert-b6/shots/07-Object-b.png | |
+| Screen Recording. | Record screen and insert video | Blank slide | Showed status message: "Screen recording is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-insert-b7/shots/01-ScreenRecording-b.png | |
+| Audio | Open file picker to insert audio | Blank slide | Opened the Windows Open file dialog (native picker cannot be driven with SetBox). (Gemini) | WORKS | roots/prezop-insert-b7/shots/02-Audio-b.png | |
+| Video | Open file picker to insert video | Blank slide (scrolled ribbon right) | Clicked twice with 1-second wait; nothing opened, no status message, and file did not change. (Gemini) | NOTHING | roots/prezop-insert-b8v/shots/01-Video-b.png | |
+| Pictures | Open file picker to insert a picture | Blank slide | Opened the Windows Open file dialog (native picker cannot be driven with SetBox). (Gemini) | WORKS | roots/prezop-insert-b8p/shots/01-Pictures-b.png | |
+
+## Draw
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Pen | Draw freehand ink stroke | Blank slide | Switched to pen mode (rgb 20,20,20, width 1.5); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/01-Pen-b.png | |
+| Black Pen | Draw with black pen | Blank slide | Kept black pen (rgb 20,20,20, width 1.5); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/02-BlackPen-b.png | |
+| Red Pen | Draw with red pen | Blank slide | Switched ink color to red (rgb 216,63,63); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/03-RedPen-b.png | |
+| Blue Pen | Draw with blue pen | Blank slide | Switched ink color to blue (rgb 46,111,216); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/04-BluePen-b.png | |
+| Pencil | Draw with pencil tool | Blank slide | Switched to grey pencil (rgb 90,90,90, width 1.0); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/05-Pencil-b.png | |
+| Highlighter | Draw with yellow highlighter | Blank slide | Switched to highlighter mode (rgb 255,230,0, width 10.0); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/06-Highlighter-b.png | |
+| Brush Pen | Draw with thick brush pen | Blank slide | Switched to pen mode (rgb 31,78,121, width 4.5); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/07-BrushPen-b.png | |
+| Fountain Pen | Draw with fountain pen | Blank slide | Switched to black ink (rgb 0,0,0, width 2.25); dragging drew an Ink shape (83 places changed). (Gemini) | WORKS | roots/prezop-draw-b1/shots/08-FountainPen-b.png | |
