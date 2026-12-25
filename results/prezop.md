@@ -138,3 +138,37 @@
 | Background Styles | Apply preset slide background style | Blank slide | Opened gallery (Styles 1-12); picking Style 3 changed slide background #FFFFFF to #1E2B3C. (Gemini) | WORKS | roots/prezop-design-b2/shots/06-BackgroundStyles-b.png | |
 | Slide Size | Switch slide aspect ratio or open Page Setup | Blank slide | Opened Slide Size menu; picking Standard (4:3) changed slide width 960.0 to 720.0. (Gemini) | WORKS | roots/prezop-design-b2/shots/07-SlideSize-b.png | |
 | Format Background | Open Format Background pane | Blank slide | Opened Format Background pane (ui.pane = background) with fill radios, Color, Transparency, Hide background graphics, and Reset Background. (Gemini) | WORKS | roots/prezop-design-b2/shots/08-FormatBackground-b.png | |
+| DeckCraft (Theme) | Apply the DeckCraft theme | Rectangle shape, switched to Paper theme first | Switched theme Paper to DeckCraft, fonts Playfair Display/Lato to Inter/Inter, shape fill #595959 to #2E6FD8. (Gemini) | WORKS | roots/prezop-design-b3/shots/01-DeckCraftTheme-b.png | |
+| More (Variants) | Open theme variants gallery and apply a variant | Rectangle shape on slide | Opened Variants list; picking DeckCraft 4 changed slide background #FFFFFF to #000000. (Gemini) | WORKS | roots/prezop-design-b3/shots/02-MoreVariants-b.png | |
+| Effects | Change theme effects for shapes | Rectangle shape on slide | Opened Effects menu; picking Soft (b2) and Glow (b3) made no change to the file on two tries. (Gemini) | NOTHING | roots/prezop-design-b3/shots/03-Effects-b.png | |
+| Browse for Themes. | Open file picker to load a theme | Blank slide | Opened the Windows Open file dialog (native picker cannot be driven with SetBox). (Gemini) | WORKS | roots/prezop-design-b3/shots/06-BrowseforThemes-b.png | |
+| Design Ideas | Open Design Ideas pane | Blank slide | Opened Design Ideas pane (ui.pane = designer) with layout ideas prompt and Presentation themes list. (Gemini) | WORKS | roots/prezop-design-b3/shots/07-DesignIdeas-b.png | |
+| Previous row (Themes) | Scroll themes gallery back to the previous row | Blank slide, scrolled forward with Next row first | Pressing Previous row scrolled back to show Harbor and Ember. (Gemini) | WORKS | roots/prezop-design-b4/shots/01-PreviousrowThemes-b.png | |
+| Previous row (Variants) | Scroll variants gallery back to the previous row | Blank slide (only 4 variants fit on 1 row) | Stayed grey because all 4 variants fit on one row (Next row is also grey). (Gemini) | GREY OK | roots/prezop-design-b4/shots/02-PreviousrowVariants-b.png | |
+| DeckCraft (Variant) | Apply the first DeckCraft variant | Rectangle shape, switched to DeckCraft 4 (#000000) first | Changed slide background #000000 back to #FFFFFF. (Gemini) | WORKS | roots/prezop-design-b4/shots/03-DeckCraftVariant-b.png | |
+| Design Suggestions | Open Design Suggestions pane | Blank slide | Clicked twice (600 ms and 1 s waits); nothing opened and file did not change. (Gemini) | NOTHING | roots/prezop-transitions-inv/shots/01-DesignSuggestions-b.png | |
+
+## Transitions
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Preview | Preview the current slide transition | 3 slides with Fade transition on slide 1 | Started transition preview in slide show view (`showing.slide = 1`, `presenterSecs = 2.71`) with Previous/Next/Close. (Gemini) | WORKS | roots/prezop-transitions-b1/shots/01-Preview-b.png | |
+| None | Remove the transition from the current slide | Blank slide with Fade transition applied | Removed transition from slide 0 (`transition: fade => empty`, cleared duration/option/advance). (Gemini) | WORKS | roots/prezop-transitions-b1/shots/02-None-b.png | |
+| Previous row | Scroll transitions gallery back to previous row | Blank slide, scrolled forward with Next row first | Pressing Previous row scrolled back to show None, Morph, Fade, and Push. (Gemini) | WORKS | roots/prezop-transitions-b1/shots/03-Previousrow-b.png | |
+| Duration | Set slide transition duration | Blank slide with Fade transition | Typed 2.5 in Duration spinner; changed `durationMs` 700 to 2500. (Gemini) | WORKS | roots/prezop-transitions-b1/shots/07-Duration-b.png | |
+| After | Set time before auto-advancing slide | Blank slide with After: checked | Typed 5 in After spinner; changed `advanceAfterMs` 0 to 5000. (Gemini) | WORKS | roots/prezop-transitions-b1/shots/08-After-b.png | |
+| Apply To All | Copy current transition to all slides | 3 slides, Fade transition applied on slide 1 | Applied Fade to slides 0 and 2 as well; slide thumbnails showed "Has animation or transition". (Gemini) | WORKS | roots/prezop-transitions-b1/shots/09-ApplyToAll-b.png | |
+| More | Open full transitions gallery and apply transition | Blank slide | Opened 29-item transitions list; picking Dissolve set `transition.kind = dissolve`, `durationMs = 1200`. (Gemini) | WORKS | roots/prezop-transitions-b2/shots/01-More-b.png | |
+| Effect Options | Change direction/variant of current transition | Blank slide with Push transition | Opened Effect Options menu; picking From Top changed `transition.option` from `u` to `d`. (Gemini) | WORKS | roots/prezop-transitions-b2/shots/02-EffectOptions-b.png | |
+| Sound | Attach a sound to the slide transition | Blank slide | Opened Sound list; picking Chime embedded `Chime.wav` (52,964 bytes) and set `transition.sound = 258`. (Gemini) | WORKS | roots/prezop-transitions-b2/shots/03-Sound-b.png | |
+
+## Animations
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Preview | Preview animations on the current slide | 2 shapes with Fade and Fly animations | Showed status "Previewing animations". (Gemini) | WORKS | roots/prezop-animations-b1/shots/01-Preview-b.png | |
+| Animation Duration | Set duration of selected animation | 2 shapes with animations, first selected | Typed 2.5 in Animation Duration spinner; changed `durationMs` 500 to 2500. (Gemini) | WORKS | roots/prezop-animations-b1/shots/03-AnimationDuration-b.png | |
+| Animation Delay | Set delay before selected animation starts | 2 shapes with animations, first selected | Typed 1.5 in Animation Delay spinner; changed `delayMs` 0 to 1500. (Gemini) | WORKS | roots/prezop-animations-b1/shots/04-AnimationDelay-b.png | |
+| Move Later | Move selected animation later in play order | 2 shapes with Fade (258) then Fly (259), first selected | Swapped order so shape 259 Fly became #0 and shape 258 Fade became #1. (Gemini) | WORKS | roots/prezop-animations-b1/shots/05-MoveLater-b.png | |
+| Fade (Entrance) | Add Fade entrance animation to shape | Rectangle shape with no animation | Added entrance animation (`class = entrance`, `effect = fade`, `presetId = 10`). (Gemini) | WORKS | roots/prezop-animations-b1/shots/06-FadeEntrance-b.png | |
+| Fade (Exit) | Add Fade exit animation to shape | Rectangle shape with no animation | Added exit animation (`class = exit`, `effect = fadeOut`, `presetId = 10`). (Gemini) | WORKS | roots/prezop-animations-b1/shots/07-FadeExit-b.png | |
