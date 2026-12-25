@@ -229,3 +229,31 @@
 | Show Comments | Open or toggle the Comments pane | 2 comments on slide | Opened Comments pane (`ui.pane = comments`) listing both comments. (Gemini) | WORKS | roots/prezop-review-b3/shots/05-ShowComments-b.png | |
 | Mark All as Read | Mark all comments as read/resolved | 2 unresolved comments on slide | Set `resolved: False => True` on both comments. (Gemini) | WORKS | roots/prezop-review-b3/shots/06-MarkAllasRead-b.png | |
 | Show Changes | Show shared-file change history | 2 comments on slide | Showed status message: "Shared-file history is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-review-b3/shots/07-ShowChanges-b.png | |
+
+## View
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Normal | Switch back to Normal slide view | Started in Slide Master view (3 slides) | Clicked View > Normal twice (with 1 s wait); stayed in Slide Master view and did not return to Normal view. (Gemini) | NOTHING | roots/prezop-view-b2/shots/01-Normal-b.png | |
+| Slide Master | Open Slide Master view | 3 slides | Switched to Slide Master view (`target.kind: slides => layout`), opened Slide Master tab and Masters layout tree. (Gemini) | WORKS | roots/prezop-view-b1/shots/02-SlideMaster-b.png | |
+| Handout Master | Open Handout Master view | 3 slides | Switched to Handout Master view (`target.kind: slides => handout`) and opened Handout Master tab. (Gemini) | WORKS | roots/prezop-view-b1/shots/03-HandoutMaster-b.png | |
+| Notes Master | Open Notes Master view | 3 slides | Switched to Notes Master view (`target.kind: slides => notesMaster`) and opened Notes Master tab. (Gemini) | WORKS | roots/prezop-view-b1/shots/04-NotesMaster-b.png | |
+| Grid Options | Open dialog to change grid and guide settings | 3 slides | Opened Grid Options dialog, checked Display grid on screen and typed 12 in Spacing (pt): (Enter submitted dialog); reopening showed `gridlines=True`, `spacing=12.0`, and `ui.gridlines: False => True`. (Gemini) | WORKS | roots/prezop-view-b2/shots/02-GridOptions-b.png | |
+| Zoom | Open zoom menu and change slide zoom | 3 slides (82.22% fit) | Opened Zoom menu (`400%` to `33%`, `Fit`); picked `150%`, changing `canvasScale` from 0.8222 to 1.5 and `ui.zoom` to 1.5. (Gemini) | WORKS | roots/prezop-view-b2/shots/03-Zoom-b.png | |
+| Fit to Window | Zoom slide back to fit the window | 3 slides zoomed to 150% | Changed `canvasScale` from 1.5 back to 0.8222 and cleared `ui.zoom`. (Gemini) | WORKS | roots/prezop-view-b2/shots/04-FittoWindow-b.png | |
+| Grayscale | Display the slide in grayscale | Slide with color sample picture | Set `ui.grayscale: False => True`; screenshot shows the picture in grayscale on both the slide and thumbnail. (Gemini) | WORKS | roots/prezop-view-b2/shots/05-Grayscale-b.png | |
+| Arrange All | Arrange open presentation windows side by side | 3 slides | Showed status message: "Arranging windows is not in this app. New Window opens a second view of this presentation." (Gemini) | MESSAGE ONLY | roots/prezop-view-b2/shots/06-ArrangeAll-b.png | |
+| Cascade | Cascade open presentation windows | 3 slides | Showed status message: "Cascading windows is not in this app. New Window opens a second view of this presentation." (Gemini) | MESSAGE ONLY | roots/prezop-view-b2/shots/07-Cascade-b.png | |
+| Switch Windows | Show open windows so user can switch | 3 slides | Immediately opened a second window (`Presentation8:2`) instead of offering a list of open windows to switch between. (Gemini) | WRONG | roots/prezop-view-b2/shots/08-SwitchWindows-b.png | |
+| Move Split | Move the split bar between panes | 3 slides | Showed status message: "There is no split in this app to move." (Gemini) | MESSAGE ONLY | roots/prezop-view-b2/shots/09-MoveSplit-b.png | |
+
+## Help
+
+| Button | What it should do | What I set up | What happened | Result | Screenshot file | After (new build) |
+|---|---|---|---|---|---|---|
+| Help | Open help documentation or guide | 3 slides | Opened the Command Palette (`Search commands`, `.result.palette: False => True`) instead of a help guide or documentation. (Gemini) | WRONG | roots/prezop-help-and-ctx-inv/shots/01-HelpButton-b.png | |
+| Contact Support | Open support contact page or dialog | 3 slides | Showed status message: "Contact Support is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/03-ContactSupport-b.png | |
+| Feedback | Open feedback form or dialog | 3 slides | Showed status message: "Feedback is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/04-Feedback-b.png | |
+| Show Training | Show training tutorials | 3 slides | Showed status message: "Training is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/05-ShowTraining-b.png | |
+| What's New | Show recent release notes or changes | 3 slides | Showed status message: "What's New is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/06-WhatsNew-b.png | |
+| Get PowerPoint Mobile App | Show link/info for the mobile app | 3 slides | Showed status message: "The PowerPoint mobile app is not in this app." (Gemini) | MESSAGE ONLY | roots/prezop-help-and-view-scroll/shots/07-GetMobileApp-b.png | |
